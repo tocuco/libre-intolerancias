@@ -1,10 +1,11 @@
 /**
  * Worker "libre-api" — API de Libre sobre Cloudflare D1.
  *
- * Dos partes:
+ * Tres partes:
  *  1) CATÁLOGO DE PRODUCTOS (solo lectura): GET /productos  (sustituye a PostgREST de Supabase).
  *  2) MAPA COMUNITARIO DE RESTAURANTES (lectura + escritura): /restaurantes, /valoraciones,
  *     /perfil, /reportes  (sustituye a comunidad.ts sobre Supabase Auth/RLS).
+ *  3) PRODUCTOS AÑADIDOS POR USUARIOS: /aportaciones (los que no están en ningún catálogo).
  *
  * Identidad: la app no usa login con contraseña. Cada móvil genera un id de usuario anónimo
  * (UUID) y lo guarda en el dispositivo; lo envía en cada escritura para atribuir sus aportaciones
@@ -13,6 +14,11 @@
  */
 
 const TAM_PAGINA = 24;
+/** Personas distintas que deben avisar de cierre o cambio para ocultar un restaurante. */
+const AVISOS_PARA_OCULTAR = 3;
+const MOTIVOS_CIERRE = ['cerrado', 'cambiado'];
+/** Provincia de Barcelona, zona de lanzamiento. */
+const BARCELONA = { sur: 41.19, norte: 42.33, oeste: 1.35, este: 2.78 };
 
 const ID_A_ALERGENOS = {
   gluten: ['gluten'], lactosa: ['milk'], huevo: ['eggs'], pescado: ['fish'],
@@ -166,7 +172,12 @@ const aResumen = (r) => ({
   creado_en: r.creado_en, fuente: r.fuente || 'comunidad',
   analisis: jobj(r.analisis), analisis_fecha: r.analisis_fecha,
   media_estrellas: Number(r.media_estrellas), num_valoraciones: Number(r.num_valoraciones),
+  ultima_opinion: r.ultima_opinion ?? null,
 });
+
+const ULTIMA_OPINION =
+  '(select max(v.actualizado_en) from valoraciones v where v.restaurante_id = s.id) as ultima_opinion';
+const ACTIVO = "exists (select 1 from restaurantes r where r.id = s.id and r.estado = 'activo')";
 
 /** Alta/actualización de un restaurante analizado desde OSM (uso del rastreador, no de la app). */
 async function importarOsm(env, request) {
@@ -277,6 +288,10 @@ const aValoracion = (r) => ({
   id: r.id, restaurante_id: r.restaurante_id, usuario_id: r.usuario_id,
   estrellas: Number(r.estrellas), intolerancias_ok: jarr(r.intolerancias_ok),
   comentario: r.comentario, creado_en: r.creado_en, actualizado_en: r.actualizado_en,
+  opciones_sin_gluten: r.opciones_sin_gluten ?? null,
+  opciones_sin_lactosa: r.opciones_sin_lactosa ?? null,
+  contaminacion_cruzada: r.contaminacion_cruzada ?? null,
+  me_sento_bien: r.me_sento_bien ?? null,
   apodo: r.apodo ?? undefined,
 });
 
@@ -284,15 +299,39 @@ async function listarRestaurantes(env, q) {
   const norte = parseFloat(q.get('norte')), sur = parseFloat(q.get('sur'));
   const este = parseFloat(q.get('este')), oeste = parseFloat(q.get('oeste'));
   if ([norte, sur, este, oeste].some((n) => Number.isNaN(n))) return json({ error: 'bounds inválidos' }, 400);
+  // todos=1 incluye también los que no tienen ni reseñas ni datos de gluten o lactosa en su web
+  const conInfo = q.get('todos') === '1' ? '' : `and (num_valoraciones > 0
+    or analisis like '%"gluten":"apto"%' or analisis like '%"lactosa":"apto"%')`;
   const rows = await env.DB.prepare(
-    `select ${RESUMEN_COLS} from restaurantes_resumen
-     where lat >= ? and lat <= ? and lon >= ? and lon <= ? limit 300`
+    `select ${RESUMEN_COLS}, ${ULTIMA_OPINION} from restaurantes_resumen s
+     where lat >= ? and lat <= ? and lon >= ? and lon <= ? ${conInfo} and ${ACTIVO}
+     order by ultima_opinion desc limit 300`
   ).bind(sur, norte, oeste, este).all();
   return json((rows.results || []).map(aResumen));
 }
 
+/**
+ * Búsqueda por nombre. Si el mapa está en la provincia de Barcelona se busca en toda ella; fuera,
+ * unos 30 km alrededor del centro. Se acota para no recorrer los 160.000 restaurantes cada vez.
+ */
+async function buscarRestaurantes(env, q) {
+  const texto = (q.get('q') || '').trim().replace(/[%_]/g, '').slice(0, 60);
+  const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
+  if (texto.length < 3 || Number.isNaN(lat) || Number.isNaN(lon)) return json([]);
+  const enBarcelona = lat >= BARCELONA.sur && lat <= BARCELONA.norte && lon >= BARCELONA.oeste && lon <= BARCELONA.este;
+  const zona = enBarcelona ? BARCELONA : { sur: lat - 0.3, norte: lat + 0.3, oeste: lon - 0.4, este: lon + 0.4 };
+  const rows = await env.DB.prepare(
+    `select ${RESUMEN_COLS}, ${ULTIMA_OPINION} from restaurantes_resumen s
+     where lat >= ? and lat <= ? and lon >= ? and lon <= ? and nombre like ? and ${ACTIVO}
+     order by num_valoraciones desc, nombre limit 20`
+  ).bind(zona.sur, zona.norte, zona.oeste, zona.este, `%${texto}%`).all();
+  return json((rows.results || []).map(aResumen));
+}
+
 async function obtenerRestaurante(env, id) {
-  const r = await env.DB.prepare(`select ${RESUMEN_COLS} from restaurantes_resumen where id = ?`).bind(id).first();
+  const r = await env.DB.prepare(
+    `select ${RESUMEN_COLS}, ${ULTIMA_OPINION} from restaurantes_resumen s where id = ?`
+  ).bind(id).first();
   return json(r ? aResumen(r) : null);
 }
 
@@ -338,14 +377,25 @@ async function guardarValoracion(env, b) {
   if (!(estrellas >= 1 && estrellas <= 5)) return json({ error: 'estrellas 1-5' }, 400);
   const ahora = new Date().toISOString();
   const okJson = JSON.stringify(Array.isArray(b.intoleranciasOk) ? b.intoleranciasOk : []);
+  const respuesta = (v) => (['si', 'no', 'nose'].includes(v) ? v : null);
+  // coalesce: una versión antigua de la app (sin preguntas) no borra respuestas ya guardadas
   await env.DB.prepare(
-    `insert into valoraciones (id, restaurante_id, usuario_id, estrellas, intolerancias_ok, creado_en, actualizado_en)
-     values (?,?,?,?,?,?,?)
+    `insert into valoraciones (id, restaurante_id, usuario_id, estrellas, intolerancias_ok, creado_en, actualizado_en,
+       opciones_sin_gluten, contaminacion_cruzada, me_sento_bien, opciones_sin_lactosa)
+     values (?,?,?,?,?,?,?,?,?,?,?)
      on conflict(restaurante_id, usuario_id) do update set
        estrellas = excluded.estrellas,
        intolerancias_ok = excluded.intolerancias_ok,
-       actualizado_en = excluded.actualizado_en`
-  ).bind(crypto.randomUUID(), b.restauranteId, b.usuarioId, estrellas, okJson, ahora, ahora).run();
+       actualizado_en = excluded.actualizado_en,
+       opciones_sin_gluten = coalesce(excluded.opciones_sin_gluten, opciones_sin_gluten),
+       contaminacion_cruzada = coalesce(excluded.contaminacion_cruzada, contaminacion_cruzada),
+       me_sento_bien = coalesce(excluded.me_sento_bien, me_sento_bien),
+       opciones_sin_lactosa = coalesce(excluded.opciones_sin_lactosa, opciones_sin_lactosa)`
+  ).bind(
+    crypto.randomUUID(), b.restauranteId, b.usuarioId, estrellas, okJson, ahora, ahora,
+    respuesta(b.opcionesSinGluten), respuesta(b.contaminacionCruzada), respuesta(b.meSentoBien),
+    respuesta(b.opcionesSinLactosa)
+  ).run();
   return json({ ok: true });
 }
 
@@ -373,6 +423,48 @@ async function crearReporte(env, b) {
   await env.DB.prepare(
     'insert into reportes (id, objeto_tipo, objeto_id, usuario_id, motivo, creado_en) values (?,?,?,?,?,?)'
   ).bind(crypto.randomUUID(), b.objetoTipo, String(b.objetoId), b.usuarioId, recortar(b.motivo, 300), new Date().toISOString()).run();
+
+  let oculto = false;
+  if (b.objetoTipo === 'restaurante' && MOTIVOS_CIERRE.includes(b.motivo)) {
+    const r = await env.DB.prepare(
+      `select count(distinct usuario_id) as n from reportes
+       where objeto_tipo = 'restaurante' and objeto_id = ? and motivo in (?, ?)`
+    ).bind(String(b.objetoId), ...MOTIVOS_CIERRE).first();
+    if (Number(r?.n) >= AVISOS_PARA_OCULTAR) {
+      await env.DB.prepare("update restaurantes set estado = 'oculto' where id = ?").bind(String(b.objetoId)).run();
+      oculto = true;
+    }
+  }
+  return json({ ok: true, oculto });
+}
+
+// ============================================================================
+// PRODUCTOS AÑADIDOS POR USUARIOS
+// ============================================================================
+
+const esEAN = (s) => typeof s === 'string' && /^\d{8,14}$/.test(s);
+
+async function obtenerAportacion(env, q) {
+  const ean = q.get('ean');
+  if (!esEAN(ean)) return json(null);
+  const r = await env.DB.prepare(
+    'select ean, nombre, ingredientes, actualizado_en from aportaciones_producto where ean = ? order by actualizado_en desc limit 1'
+  ).bind(ean).first();
+  return json(r || null);
+}
+
+async function guardarAportacion(env, b) {
+  const nombre = String(b.nombre || '').trim();
+  const ingredientes = String(b.ingredientes || '').trim();
+  if (!esEAN(b.ean) || !esUUID(b.usuarioId)) return json({ error: 'datos no válidos' }, 400);
+  if (nombre.length < 2 || nombre.length > 120) return json({ error: 'El nombre debe tener entre 2 y 120 caracteres.' }, 400);
+  if (ingredientes.length < 10 || ingredientes.length > 3000)
+    return json({ error: 'Los ingredientes deben tener entre 10 y 3000 caracteres.' }, 400);
+  await env.DB.prepare(
+    `insert into aportaciones_producto (ean, usuario_id, nombre, ingredientes, actualizado_en) values (?,?,?,?,?)
+     on conflict(ean, usuario_id) do update set
+       nombre = excluded.nombre, ingredientes = excluded.ingredientes, actualizado_en = excluded.actualizado_en`
+  ).bind(b.ean, b.usuarioId, nombre, ingredientes, new Date().toISOString()).run();
   return json({ ok: true });
 }
 
@@ -394,6 +486,7 @@ export default {
 
       if (path === '/restaurantes' && m === 'GET') return listarRestaurantes(env, q);
       if (path === '/restaurantes' && m === 'POST') return crearRestaurante(env, await body());
+      if (path === '/restaurantes/buscar' && m === 'GET') return buscarRestaurantes(env, q);
       if (path.startsWith('/restaurantes/') && m === 'GET')
         return obtenerRestaurante(env, decodeURIComponent(path.slice('/restaurantes/'.length)));
 
@@ -408,6 +501,9 @@ export default {
       if (path === '/perfil' && m === 'POST') return guardarPerfil(env, await body());
 
       if (path === '/reportes' && m === 'POST') return crearReporte(env, await body());
+
+      if (path === '/aportaciones' && m === 'GET') return obtenerAportacion(env, q);
+      if (path === '/aportaciones' && m === 'POST') return guardarAportacion(env, await body());
 
       if (path === '/admin/restaurantes' && m === 'POST') return importarOsm(env, request);
       if (path === '/admin/pendientes-web' && m === 'GET') return listarPendientesWeb(env, request, q);

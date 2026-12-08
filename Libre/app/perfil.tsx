@@ -20,10 +20,12 @@ export default function PerfilScreen() {
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [intolerancias, setIntolerancias] = useState<IntoleranciaId[]>([]);
   const [dietas, setDietas] = useState<DietaId[]>([]);
+  const [toleraSinLactosa, setToleraSinLactosa] = useState(false);
   const [preferencias, setPreferencias] = useState('');
   const [numPersonas, setNumPersonas] = useState('1');
   const [ubicacion, setUbicacion] = useState('');
   const [disclaimerAceptado, setDisclaimerAceptado] = useState(false);
+  const [consentimientoSalud, setConsentimientoSalud] = useState(false);
 
   useEffect(() => {
     if (!cargando) {
@@ -33,10 +35,12 @@ export default function PerfilScreen() {
       setEdad(perfil.edad != null ? String(perfil.edad) : '');
       setIntolerancias(perfil.intolerancias);
       setDietas(perfil.dietas);
+      setToleraSinLactosa(perfil.toleraSinLactosa);
       setPreferencias(perfil.preferencias);
       setNumPersonas(String(perfil.numPersonas || 1));
       setUbicacion(perfil.ubicacion);
       setDisclaimerAceptado(perfil.disclaimerAceptado);
+      setConsentimientoSalud(perfil.consentimientoSalud);
     }
   }, [cargando, perfil.id]);
 
@@ -70,6 +74,13 @@ export default function PerfilScreen() {
       );
       return;
     }
+    if (intolerancias.length > 0 && !consentimientoSalud) {
+      Alert.alert(
+        'Falta tu consentimiento',
+        'Las alergias e intolerancias son datos de salud. Para guardarlas y usarlas necesitamos que lo autorices.'
+      );
+      return;
+    }
     // Edad: entero entre 0 y 120; vacío o inválido => null (sin especificar).
     const edadLimpia = parseInt(edad, 10);
     const edadFinal = Number.isNaN(edadLimpia) ? null : Math.min(120, Math.max(0, edadLimpia));
@@ -79,11 +90,13 @@ export default function PerfilScreen() {
       avatar,
       edad: edadFinal,
       intolerancias,
+      toleraSinLactosa,
       dietas,
       preferencias,
       numPersonas: Number(numPersonas) || 1,
       ubicacion,
       disclaimerAceptado,
+      consentimientoSalud,
     });
     // Confirmación breve que se cierra sola, sin pasos extra.
     if (Platform.OS === 'android') ToastAndroid.show('Guardado ✓', ToastAndroid.SHORT);
@@ -198,6 +211,17 @@ export default function PerfilScreen() {
           })}
         </View>
 
+        {intolerancias.includes('lactosa') && (
+          <View style={[styles.lista, { marginTop: 10 }]}>
+            <View style={[styles.fila, { borderBottomWidth: 0 }]}>
+              <Text style={styles.filaTexto}>
+                Es intolerancia a la lactosa, no alergia a la leche: los productos &quot;sin lactosa&quot; me sirven
+              </Text>
+              <Switch value={toleraSinLactosa} onValueChange={setToleraSinLactosa} />
+            </View>
+          </View>
+        )}
+
         <Text style={styles.seccion}>Tipo de dieta</Text>
         <Text style={styles.ayuda}>Se aplicará como filtro en productos y recetas:</Text>
         <View style={styles.chips}>
@@ -257,6 +281,26 @@ export default function PerfilScreen() {
             <Switch value={disclaimerAceptado} onValueChange={setDisclaimerAceptado} />
             <Text style={styles.switchTexto}>He leído y acepto este aviso</Text>
           </View>
+        </View>
+
+        <View style={styles.avisoBox}>
+          <Text style={styles.avisoTitulo}>🔒 Tus datos de salud</Text>
+          <Text style={styles.avisoTexto}>
+            El perfil se guarda en este móvil. Para filtrar productos, la lista de intolerancias se envía
+            con cada búsqueda, sin tu nombre. Puedes retirar el permiso quitando las intolerancias.
+          </Text>
+          <View style={styles.switchFila}>
+            <Switch value={consentimientoSalud} onValueChange={setConsentimientoSalud} />
+            <Text style={styles.switchTexto}>
+              Consiento que Libre use las alergias e intolerancias de este perfil. Si es de un menor, soy su
+              madre, padre o tutor.
+            </Text>
+          </View>
+          <Pressable onPress={() => router.push('/privacidad')}>
+            <Text style={[styles.avisoTexto, { marginTop: 10, textDecorationLine: 'underline' }]}>
+              Leer la política de privacidad
+            </Text>
+          </Pressable>
         </View>
 
         <SoftPressable style={styles.botonGuardar} onPress={guardar} haptica>

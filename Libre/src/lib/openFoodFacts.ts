@@ -1,4 +1,4 @@
-import { IntoleranciaId } from '../data/intolerancias';
+import { DietaId, IntoleranciaId } from '../data/intolerancias';
 import { Producto } from '../data/productos';
 import { limpiarTexto } from './texto';
 import { traducirCategoria } from './categorias';
@@ -37,8 +37,20 @@ function aProducto(p: any, codigoBarras: string, supermercados: string[] = []): 
     .map((t) => MAPEO_ALERGENOS[t])
     .filter((x): x is IntoleranciaId => Boolean(x));
 
+  const analisis: string[] = p.ingredients_analysis_tags ?? [];
+  const dietas: DietaId[] = [];
+  const noCumple: DietaId[] = [];
+  if (analisis.includes('en:vegan')) dietas.push('vegano');
+  if (analisis.includes('en:vegetarian')) dietas.push('vegetariano');
+  if (analisis.includes('en:non-vegan')) noCumple.push('vegano');
+  if (analisis.includes('en:non-vegetarian')) noCumple.push('vegetariano');
+
   return {
     id: `off-${codigoBarras}`,
+    dietas,
+    noCumple,
+    // Sin ingredientes no se puede comprobar nada: el veredicto nunca será "apto"
+    datosIncompletos: !limpiarTexto(p.ingredients_text),
     nombre: limpiarTexto(p.product_name) || 'Producto sin nombre',
     categoria: traducirCategoria(limpiarTexto(p.categories?.split(',')[0]?.replace(/^\w\w:/, '').replace(/-/g, ' '))),
     codigoBarras,
@@ -83,7 +95,7 @@ const EXCLUSION_OFF: Partial<Record<IntoleranciaId, string[]>> = {
 };
 
 const CAMPOS_OFF =
-  'code,product_name,categories,ingredients_text,allergens_tags,traces_tags,image_front_small_url,image_small_url';
+  'code,product_name,categories,ingredients_text,allergens_tags,traces_tags,ingredients_analysis_tags,image_front_small_url,image_small_url';
 
 export interface PaginaProductos {
   productos: Producto[];

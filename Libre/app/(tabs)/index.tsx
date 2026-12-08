@@ -42,6 +42,7 @@ export default function InicioScreen() {
             <View style={styles.heroBurbuja2} />
             <Text style={styles.saludo}>Hola, {perfil.nombre} 👋</Text>
             <Text style={styles.titulo}>Come sin miedo,{'\n'}vive sin límites</Text>
+            <Text style={styles.saludo}>Sin gluten, sin lactosa, alergias y vegano</Text>
             {perfil.intolerancias.length > 0 && (
               <View style={styles.heroPill}>
                 <Icono nombre="shield" tamano={14} color="#fff" grosor={2.2} />
@@ -56,6 +57,20 @@ export default function InicioScreen() {
 
         <Aparece retraso={80} style={{ marginTop: 16 }}>
           <SelectorPerfil />
+          <SoftPressable style={styles.principal} onPress={() => router.push('/escaner')} haptica>
+            <Icono nombre="barcode" tamano={26} color="#fff" grosor={2.2} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.principalTitulo}>Escanear un producto</Text>
+              <Text style={styles.principalTexto}>Verde si es apto, rojo si no y por qué</Text>
+            </View>
+          </SoftPressable>
+          <SoftPressable style={[styles.principal, styles.secundario]} onPress={() => router.push('/tiendas')} haptica>
+            <Icono nombre="pin" tamano={26} color="#fff" grosor={2.2} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.principalTitulo}>Dónde comer</Text>
+              <Text style={styles.principalTexto}>Restaurantes con reseñas de la comunidad</Text>
+            </View>
+          </SoftPressable>
           <SoftPressable style={styles.buscador} onPress={() => router.push('/productos')} escala={0.98} haptica>
             <Icono nombre="search" tamano={19} color={colors.accent} grosor={2} />
             <Text style={styles.buscadorTexto}>Buscar productos, recetas…</Text>
@@ -140,6 +155,19 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   heroPillTexto: { color: '#fff', fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  principal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: colors.accent,
+    borderRadius: radius.xl,
+    padding: 18,
+    marginBottom: 12,
+    ...sombra,
+  },
+  secundario: { backgroundColor: '#2F6BD6' },
+  principalTitulo: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  principalTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 2 },
   buscador: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,7 +1,8 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
 import { colors, radius } from '../../src/theme';
 
@@ -21,6 +22,13 @@ export default function ProductoNoEncontrado() {
         <Text style={styles.aviso}>
           Revisa el etiquetado físico del producto para confirmar sus ingredientes y alérgenos.
         </Text>
+        <SoftPressable
+          style={styles.boton}
+          onPress={() => router.replace({ pathname: '/aportar', params: { codigo } })}
+          haptica
+        >
+          <Text style={styles.botonTexto}>Añadirlo para todos</Text>
+        </SoftPressable>
       </View>
     </SafeAreaView>
   );
@@ -35,6 +43,8 @@ const styles = StyleSheet.create({
   },
   titulo: { fontSize: 20, fontWeight: '700', color: colors.textOnDark, marginBottom: 10 },
   texto: { fontSize: 14, color: colors.textMutedOnDark, textAlign: 'center', lineHeight: 20 },
+  boton: { marginTop: 20, backgroundColor: colors.accent, borderRadius: radius.lg, paddingVertical: 13, paddingHorizontal: 22 },
+  botonTexto: { color: '#fff', fontWeight: '700' },
   aviso: {
     marginTop: 16,
     fontSize: 13,

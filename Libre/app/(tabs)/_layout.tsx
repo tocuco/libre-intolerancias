@@ -54,7 +54,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="tiendas"
-        options={{ title: 'Tiendas', tabBarIcon: ({ color, focused }) => <TabIcon nombre="pin" color={color} focused={focused} /> }}
+        options={{ title: 'Mapa', tabBarIcon: ({ color, focused }) => <TabIcon nombre="pin" color={color} focused={focused} /> }}
       />
       <Tabs.Screen
         name="recetas"

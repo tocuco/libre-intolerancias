@@ -55,10 +55,10 @@ export default function CadenaScreen() {
         ? PRODUCTOS.filter(
             (p) =>
               p.supermercados.includes(cadena.nombreCatalogo) &&
-              evaluarCompatibilidad(p, perfil.intolerancias).estado !== 'no_apto'
+              evaluarCompatibilidad(p, perfil.intolerancias, [], perfil.toleraSinLactosa).estado !== 'no_apto'
           )
         : [],
-    [cadena, perfil.intolerancias]
+    [cadena, perfil.intolerancias, perfil.toleraSinLactosa]
   );
 
   if (!cadena) return null;

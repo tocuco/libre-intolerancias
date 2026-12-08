@@ -7,6 +7,8 @@ import { INTOLERANCIAS, IntoleranciaId } from '../../src/data/intolerancias';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import {
   GoogleInfo,
+  Respuesta,
+  Respuestas,
   RestauranteResumen,
   Valoracion,
   asegurarSesion,
@@ -17,8 +19,10 @@ import {
   obtenerGoogle,
   obtenerRestaurante,
   reportar,
+  textoUltimaOpinion,
   valorar,
 } from '../../src/lib/comunidad';
+import { esLocal } from '../../src/lib/datosLocales';
 import { colors, radius, sombra } from '../../src/theme';
 
 const NOMBRE_INTOL: Record<string, { nombre: string; emoji: string }> = Object.fromEntries(
@@ -42,6 +46,19 @@ const colorApto = (e: string) =>
     : e === 'no'
       ? { bg: colors.noAptoBg, fg: colors.noApto }
       : { bg: colors.precaucionBg, fg: colors.precaucion };
+
+const PREGUNTAS: { clave: keyof Respuestas; columna: 'opciones_sin_gluten' | 'opciones_sin_lactosa' | 'contaminacion_cruzada' | 'me_sento_bien'; texto: string; resumen: string }[] = [
+  { clave: 'opcionesSinGluten', columna: 'opciones_sin_gluten', texto: '¿Tienen opciones sin gluten?', resumen: 'Opciones sin gluten' },
+  { clave: 'opcionesSinLactosa', columna: 'opciones_sin_lactosa', texto: '¿Tienen opciones sin lactosa?', resumen: 'Opciones sin lactosa' },
+  { clave: 'contaminacionCruzada', columna: 'contaminacion_cruzada', texto: '¿Cuidan la contaminación cruzada?', resumen: 'Cuidan la contaminación cruzada' },
+  { clave: 'meSentoBien', columna: 'me_sento_bien', texto: '¿Te sentó bien?', resumen: 'Les sentó bien' },
+];
+
+const OPCIONES: { valor: Respuesta; texto: string }[] = [
+  { valor: 'si', texto: 'Sí' },
+  { valor: 'no', texto: 'No' },
+  { valor: 'nose', texto: 'No lo sé' },
+];
 
 /** Fila de estrellas, opcionalmente pulsables. */
 function Estrellas({ valor, onChange, tam = 16 }: { valor: number; onChange?: (n: number) => void; tam?: number }) {
@@ -78,6 +95,7 @@ export default function RestauranteScreen() {
   const [modal, setModal] = useState(false);
   const [estrellas, setEstrellas] = useState(0);
   const [intolOk, setIntolOk] = useState<IntoleranciaId[]>([]);
+  const [respuestas, setRespuestas] = useState<Partial<Respuestas>>({});
   const [apodo, setApodo] = useState('');
   const [apodoGuardado, setApodoGuardado] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -112,7 +130,15 @@ export default function RestauranteScreen() {
     return () => ctrl.abort();
   }, [id]);
 
+  /** Mientras el sitio venga de los datos de la app (sin servidor) no se puede escribir sobre él. */
+  function sinServidor() {
+    if (!esLocal(id!)) return false;
+    Alert.alert('Todavía no disponible', 'Las reseñas y los avisos funcionarán cuando conectemos el servidor.');
+    return true;
+  }
+
   async function abrirValorar() {
+    if (sinServidor()) return;
     try {
       const usuarioId = await asegurarSesion();
       const [previa, apo] = await Promise.all([miValoracion(id!), obtenerApodo(usuarioId)]);
@@ -120,6 +146,12 @@ export default function RestauranteScreen() {
       setApodo(apo ?? '');
       setEstrellas(previa?.estrellas ?? 0);
       setIntolOk(previa?.intolerancias_ok ?? []);
+      setRespuestas({
+        opcionesSinGluten: previa?.opciones_sin_gluten ?? undefined,
+        opcionesSinLactosa: previa?.opciones_sin_lactosa ?? undefined,
+        contaminacionCruzada: previa?.contaminacion_cruzada ?? undefined,
+        meSentoBien: previa?.me_sento_bien ?? undefined,
+      });
       setModal(true);
     } catch (e) {
       Alert.alert('Error', (e as Error)?.message ?? 'No se pudo preparar la valoración.');
@@ -127,6 +159,11 @@ export default function RestauranteScreen() {
   }
 
   async function enviarValoracion() {
+    const { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien } = respuestas;
+    if (!opcionesSinGluten || !opcionesSinLactosa || !contaminacionCruzada || !meSentoBien) {
+      Alert.alert('Faltan respuestas', 'Contesta todas las preguntas. Si no lo sabes, marca "No lo sé".');
+      return;
+    }
     if (estrellas < 1) {
       Alert.alert('Falta la puntuación', 'Elige de 1 a 5 estrellas.');
       return;
@@ -138,7 +175,11 @@ export default function RestauranteScreen() {
     setEnviando(true);
     try {
       if (!apodoGuardado) await guardarApodo(apodo);
-      await valorar(id!, estrellas, intolOk);
+      // Gluten y lactosa solo se marcan como cubiertos si hay opciones y además sentó bien
+      const cubre: IntoleranciaId[] = intolOk.filter((i) => i !== 'gluten' && i !== 'lactosa');
+      if (meSentoBien === 'si' && opcionesSinGluten === 'si') cubre.push('gluten');
+      if (meSentoBien === 'si' && opcionesSinLactosa === 'si') cubre.push('lactosa');
+      await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien });
       setModal(false);
       await cargar();
     } catch (e) {
@@ -148,26 +189,36 @@ export default function RestauranteScreen() {
     }
   }
 
-  function confirmarReporte() {
-    Alert.alert('Reportar restaurante', '¿Quieres avisar de que este sitio tiene datos incorrectos o inapropiados?', [
+  async function avisar(motivo: string) {
+    if (sinServidor()) return;
+    try {
+      const { oculto } = await reportar('restaurante', id!, motivo);
+      Alert.alert(
+        'Gracias',
+        oculto ? 'Con tu aviso, este sitio deja de mostrarse en el mapa.' : 'Hemos anotado tu aviso.'
+      );
+    } catch (e) {
+      Alert.alert('Error', (e as Error)?.message ?? 'No se pudo enviar el aviso.');
+    }
+  }
+
+  function avisarCambio() {
+    Alert.alert('¿Qué ha pasado?', 'Cuando avisan varias personas, el sitio se oculta del mapa.', [
       { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Reportar',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await reportar('restaurante', id!, 'Reportado desde la ficha');
-            Alert.alert('Gracias', 'Lo revisaremos.');
-          } catch (e) {
-            Alert.alert('Error', (e as Error)?.message ?? 'No se pudo enviar el reporte.');
-          }
-        },
-      },
+      { text: 'Ha cambiado', onPress: () => avisar('cambiado') },
+      { text: 'Ha cerrado', onPress: () => avisar('cerrado') },
     ]);
   }
 
   function toggleIntol(x: IntoleranciaId) {
     setIntolOk((a) => (a.includes(x) ? a.filter((i) => i !== x) : [...a, x]));
+  }
+
+  function confirmarReporte() {
+    Alert.alert('Reportar restaurante', '¿Quieres avisar de que este sitio tiene datos incorrectos o inapropiados?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Reportar', style: 'destructive', onPress: () => avisar('Reportado desde la ficha') },
+    ]);
   }
 
   if (cargando) {
@@ -206,9 +257,30 @@ export default function RestauranteScreen() {
               ? `${restaurante.media_estrellas.toFixed(1)} · ${restaurante.num_valoraciones} valoración${
                   restaurante.num_valoraciones === 1 ? '' : 'es'
                 }`
-              : 'Aún sin valoraciones'}
+              : 'Sin reseñas todavía'}
           </Text>
         </View>
+        {textoUltimaOpinion(restaurante.ultima_opinion) ? (
+          <Text style={styles.meta}>{textoUltimaOpinion(restaurante.ultima_opinion)}</Text>
+        ) : null}
+
+        {PREGUNTAS.some((p) => valoraciones.some((v) => v[p.columna])) && (
+          <View style={styles.analisisBox}>
+            <Text style={styles.analisisTit}>Lo que dice la gente</Text>
+            {PREGUNTAS.map((p) => {
+              const contestadas = valoraciones.filter((v) => v[p.columna] === 'si' || v[p.columna] === 'no');
+              const si = contestadas.filter((v) => v[p.columna] === 'si').length;
+              return (
+                <View key={p.clave} style={styles.resumenFila}>
+                  <Text style={styles.resumenTexto}>{p.resumen}</Text>
+                  <Text style={styles.resumenCifra}>
+                    {contestadas.length > 0 ? `${si} de ${contestadas.length} sí` : 'sin datos'}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
 
         {delPerfil.length > 0 && (
           <View style={[styles.perfilBox, cubiertasPerfil.length > 0 ? styles.perfilOk : styles.perfilNeutro]}>
@@ -294,8 +366,15 @@ export default function RestauranteScreen() {
         )}
 
         <Pressable style={styles.botonValorar} onPress={abrirValorar}>
-          <Text style={styles.botonValorarTexto}>★ Valorar este sitio</Text>
+          <Text style={styles.botonValorarTexto}>¿Has comido aquí? Reseña</Text>
         </Pressable>
+
+        <Pressable style={styles.botonCambio} onPress={avisarCambio}>
+          <Text style={styles.botonCambioTexto}>Ha cerrado / ha cambiado</Text>
+        </Pressable>
+        <Text style={styles.avisoLegal}>
+          La información es orientativa. Pregunta siempre en el restaurante antes de pedir.
+        </Text>
 
         <Text style={styles.seccion}>Valoraciones</Text>
         {valoraciones.length === 0 ? (
@@ -327,12 +406,29 @@ export default function RestauranteScreen() {
             <ScrollView keyboardShouldPersistTaps="handled">
               <Text style={styles.modalTitulo}>Valorar {restaurante.nombre}</Text>
 
-              <Text style={styles.modalEtiqueta}>Tu puntuación</Text>
-              <Estrellas valor={estrellas} onChange={setEstrellas} tam={34} />
+              {PREGUNTAS.map((p) => (
+                <View key={p.clave}>
+                  <Text style={styles.modalEtiqueta}>{p.texto}</Text>
+                  <View style={styles.chips}>
+                    {OPCIONES.map((o) => {
+                      const activo = respuestas[p.clave] === o.valor;
+                      return (
+                        <Pressable
+                          key={o.valor}
+                          onPress={() => setRespuestas((r) => ({ ...r, [p.clave]: o.valor }))}
+                          style={[styles.chip, activo && styles.chipActivo]}
+                        >
+                          <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{o.texto}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
 
-              <Text style={styles.modalEtiqueta}>¿Qué intolerancias cubre bien?</Text>
+              <Text style={styles.modalEtiqueta}>¿Qué otras intolerancias cubre bien? (opcional)</Text>
               <View style={styles.chips}>
-                {INTOLERANCIAS.map((it) => {
+                {INTOLERANCIAS.filter((it) => it.id !== 'gluten' && it.id !== 'lactosa').map((it) => {
                   const activo = intolOk.includes(it.id);
                   return (
                     <Pressable
@@ -347,6 +443,9 @@ export default function RestauranteScreen() {
                   );
                 })}
               </View>
+
+              <Text style={styles.modalEtiqueta}>Tu puntuación</Text>
+              <Estrellas valor={estrellas} onChange={setEstrellas} tam={34} />
 
               {!apodoGuardado && (
                 <>
@@ -425,6 +524,12 @@ const styles = StyleSheet.create({
   valCabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   valApodo: { fontSize: 14, fontWeight: '700', color: colors.textDark },
   valIntol: { fontSize: 12, color: colors.textMuted, marginTop: 6 },
+  resumenFila: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 4 },
+  resumenTexto: { flex: 1, fontSize: 13, color: colors.textDark },
+  resumenCifra: { fontSize: 13, fontWeight: '700', color: colors.textDark },
+  botonCambio: { marginTop: 10, paddingVertical: 12, alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.bgAlt },
+  botonCambioTexto: { color: colors.textOnDark, fontWeight: '700', fontSize: 13 },
+  avisoLegal: { marginTop: 10, fontSize: 11, color: colors.textMuted, textAlign: 'center' },
   reportar: { marginTop: 20, paddingVertical: 10, alignItems: 'center' },
   reportarTexto: { color: colors.textMutedOnDark, fontSize: 12, textDecorationLine: 'underline' },
   // Modal

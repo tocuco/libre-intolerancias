@@ -2,7 +2,7 @@ import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PRODUCTOS, Producto } from '../../src/data/productos';
 import { nombreIntolerancia } from '../../src/data/intolerancias';
 import FotoProducto from '../../src/components/FotoProducto';
@@ -32,7 +32,7 @@ export default function ProductoScreen() {
     );
   }
 
-  const resultado = evaluarCompatibilidad(producto, perfil.intolerancias);
+  const resultado = evaluarCompatibilidad(producto, perfil.intolerancias, perfil.dietas, perfil.toleraSinLactosa);
   const avisosEdad = avisosCategoria(producto.categoria, perfil.edad);
   const enConflicto = new Set(resultado.intoleranciasEnConflicto);
 
@@ -72,6 +72,17 @@ export default function ProductoScreen() {
         <View style={{ marginTop: 16 }}>
           <Veredicto estado={resultado.estado} variante="barra" motivo={resultado.motivo} />
         </View>
+
+        {producto.datosIncompletos && producto.codigoBarras && (
+          <SoftPressable
+            style={styles.boton}
+            haptica
+            onPress={() => router.push({ pathname: '/aportar', params: { codigo: producto.codigoBarras! } })}
+          >
+            <Icono nombre="camera" tamano={18} color="#fff" grosor={2.4} />
+            <Text style={styles.botonTexto}>Añadir sus ingredientes</Text>
+          </SoftPressable>
+        )}
 
         {/* Chips de alérgenos declarados / trazas */}
         {(producto.alergenos.length > 0 || producto.trazas.length > 0) && (

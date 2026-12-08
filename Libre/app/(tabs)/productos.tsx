@@ -130,7 +130,7 @@ export default function ProductosScreen() {
           estado === 'todos'
             ? r.productos
             : r.productos.filter((p) => {
-                const e = evaluarCompatibilidad(p, perfil.intolerancias).estado;
+                const e = evaluarCompatibilidad(p, perfil.intolerancias, [], perfil.toleraSinLactosa).estado;
                 return estado === 'compatibles' ? e === 'apto' : e !== 'no_apto';
               });
         validos.forEach(guardarEnCache);
@@ -149,7 +149,7 @@ export default function ProductosScreen() {
         if (id === pedido.current) setCargando(false);
       }
     },
-    [textoBuscado, supermercado, categoria, precio, nutri, orden, estado, perfil.intolerancias]
+    [textoBuscado, supermercado, categoria, precio, nutri, orden, estado, perfil.intolerancias, perfil.toleraSinLactosa]
   );
 
   // Nueva búsqueda al cambiar cualquier filtro (cargar actualiza estado de forma intencionada)
@@ -167,7 +167,7 @@ export default function ProductosScreen() {
       if (max > 0 && p.precioAprox > max) return false;
       if (!cumpleDietas(p.dietas, dietas as DietaId[])) return false;
       if (estado !== 'todos') {
-        const e = evaluarCompatibilidad(p, perfil.intolerancias).estado;
+        const e = evaluarCompatibilidad(p, perfil.intolerancias, [], perfil.toleraSinLactosa).estado;
         if (estado === 'compatibles' && e !== 'apto') return false;
         if (estado === 'sin_no_aptos' && e === 'no_apto') return false;
       }
@@ -176,7 +176,7 @@ export default function ProductosScreen() {
     if (orden === 'precio') lista = [...lista].sort((a, b) => a.precioAprox - b.precioAprox);
     else if (orden === 'nombre') lista = [...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     return lista;
-  }, [textoBuscado, precio, dietas, estado, orden, perfil.intolerancias]);
+  }, [textoBuscado, precio, dietas, estado, orden, perfil.intolerancias, perfil.toleraSinLactosa]);
 
   const usaLocal = !supabaseConfigurado || (sinConexion && items.length === 0);
   const datos = usaLocal ? local : items;

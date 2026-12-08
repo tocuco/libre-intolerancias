@@ -105,7 +105,7 @@ export default function NuevoRestauranteScreen() {
         <Campo etiqueta="Nombre *" valor={nombre} onChange={setNombre} placeholder="Ej: La Tavola Sin Gluten" max={80} />
         <Campo etiqueta="Tipo de cocina" valor={tipoCocina} onChange={setTipoCocina} placeholder="Ej: Italiano, sin gluten" max={40} />
         <Campo etiqueta="Dirección" valor={direccion} onChange={setDireccion} placeholder="Calle y número" max={160} />
-        <Campo etiqueta="Ciudad" valor={ciudad} onChange={setCiudad} placeholder="Ej: Valencia" max={80} />
+        <Campo etiqueta="Ciudad" valor={ciudad} onChange={setCiudad} placeholder="Ej: Barcelona" max={80} />
         <Campo etiqueta="Teléfono" valor={telefono} onChange={setTelefono} placeholder="Opcional" max={30} keyboard="phone-pad" />
         <Campo etiqueta="Sitio web" valor={web} onChange={setWeb} placeholder="https://…" max={200} keyboard="url" />
 

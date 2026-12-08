@@ -7,6 +7,8 @@ import { router } from 'expo-router';
 import { buscarProductoPorCodigoBarras } from '../src/data/productos';
 import { buscarEnOpenFoodFacts } from '../src/lib/openFoodFacts';
 import { guardarEnCache } from '../src/lib/productCache';
+import { buscarAportacion } from '../src/lib/comunidad';
+import { productoDeAportacion } from '../src/lib/productoAportado';
 import SoftPressable from '../src/components/SoftPressable';
 import Icono from '../src/components/Icono';
 import { colors, radius } from '../src/theme';
@@ -30,7 +32,12 @@ export default function EscanerScreen() {
       return;
     }
 
-    const remoto = await buscarEnOpenFoodFacts(codigo);
+    let remoto = await buscarEnOpenFoodFacts(codigo);
+    // Si no está, o está sin ingredientes, se mira si algún usuario lo ha añadido
+    if (!remoto || remoto.datosIncompletos) {
+      const aportado = await buscarAportacion(codigo);
+      if (aportado) remoto = productoDeAportacion(aportado);
+    }
     setBuscando(false);
     if (remoto) {
       guardarEnCache(remoto);

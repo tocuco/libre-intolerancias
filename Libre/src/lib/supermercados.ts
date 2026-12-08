@@ -1,4 +1,5 @@
 import { Cadena, cadenaDe } from '../data/cadenas';
+import { supermercadosLocales } from './datosLocales';
 
 export interface Tienda {
   id: string;
@@ -46,6 +47,10 @@ export function redondear(b: Bounds): Bounds {
 }
 
 export async function cargarSupermercados(area: Bounds, signal?: AbortSignal): Promise<Tienda[]> {
+  // En la provincia de Barcelona los datos van dentro de la app; fuera se consulta OpenStreetMap
+  const locales = supermercadosLocales(area);
+  if (locales.length > 0) return locales;
+
   const b = redondear(area);
   const clave = claveCelda(b);
   const previo = cache.get(clave);
@@ -71,17 +76,20 @@ export async function cargarSupermercados(area: Bounds, signal?: AbortSignal): P
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           Accept: 'application/json',
+          // Los servidores públicos bloquean el identificador genérico de Android
+          'User-Agent': 'app-intolerancias/1.0',
         },
         body: `data=${encodeURIComponent(consulta)}`,
         signal: ctrl.signal,
       });
       if (!res.ok) throw new Error(`${new URL(url).host} respondió ${res.status}`);
       const data = await res.json();
+      if (!Array.isArray(data.elements)) throw new Error(`${new URL(url).host} no devolvió datos`);
       if (data.remark && /error|timed out|out of memory/i.test(data.remark)) {
         throw new Error(`${new URL(url).host}: ${data.remark}`);
       }
       const tiendas: Tienda[] = [];
-      for (const el of data.elements ?? []) {
+      for (const el of data.elements) {
         const lat = el.lat ?? el.center?.lat;
         const lon = el.lon ?? el.center?.lon;
         if (lat == null || lon == null) continue;

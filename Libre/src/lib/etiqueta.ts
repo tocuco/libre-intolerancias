@@ -1,5 +1,5 @@
-import { IntoleranciaId } from '../data/intolerancias';
-import { intoleranciasEnIngredientes } from './compatibilidad';
+import { DietaId, IntoleranciaId } from '../data/intolerancias';
+import { diceSinLactosa, intoleranciasEnIngredientes, palabraQueIncumple } from './compatibilidad';
 
 export type VeredictoEtiqueta = 'apto' | 'no_apto' | 'precaucion' | 'ilegible';
 
@@ -40,7 +40,9 @@ function separarTrazas(texto: string): { ingredientes: string; trazas: string } 
 export function analizarEtiqueta(
   textoCompleto: string,
   lineas: LineaOcr[],
-  intolerancias: IntoleranciaId[]
+  intolerancias: IntoleranciaId[],
+  dietas: DietaId[] = [],
+  toleraSinLactosa = false
 ): ResultadoEtiqueta {
   const texto = textoCompleto.replace(/\s+/g, ' ').trim();
   const pareceEtiqueta = /ingredient|ingrédient|zutaten|contiene|alergen|composici/i.test(texto) || (texto.match(/,/g)?.length ?? 0) >= 5;
@@ -56,7 +58,9 @@ export function analizarEtiqueta(
     };
   }
 
-  if (intolerancias.length === 0) {
+  const comprobables = dietas.filter((d): d is 'vegano' | 'vegetariano' => d === 'vegano' || d === 'vegetariano');
+
+  if (intolerancias.length === 0 && comprobables.length === 0) {
     return {
       veredicto: 'precaucion',
       conflictos: [],
@@ -80,6 +84,18 @@ export function analizarEtiqueta(
     marcas.push({ caja: l.boundingBox, nivel: enTrazas ? 'ambar' : 'rojo' });
   }
 
+  // La etiqueta dice "sin lactosa" y lo único encontrado es leche: se avisa, sin darlo por apto
+  const soloLeche = conflictos.length === 1 && conflictos[0] === 'lactosa';
+  if (toleraSinLactosa && soloLeche && diceSinLactosa(texto)) {
+    return {
+      veredicto: 'precaucion',
+      conflictos: [],
+      trazas,
+      marcas: marcas.map((m) => ({ ...m, nivel: 'ambar' as const })),
+      mensaje: 'Lleva leche, pero la etiqueta dice "sin lactosa". Comprueba que se refiere a todo el producto.',
+    };
+  }
+
   if (conflictos.length > 0) {
     return {
       veredicto: 'no_apto',
@@ -89,6 +105,18 @@ export function analizarEtiqueta(
       mensaje: 'Esta etiqueta menciona ingredientes de tu perfil. No lo consumas.',
     };
   }
+  for (const dieta of comprobables) {
+    const palabra = palabraQueIncumple(ingredientes, dieta);
+    if (palabra) {
+      return {
+        veredicto: 'no_apto',
+        conflictos,
+        trazas,
+        marcas,
+        mensaje: `No es ${dieta}: la etiqueta menciona "${palabra}".`,
+      };
+    }
+  }
   if (trazas.length > 0) {
     return {
       veredicto: 'precaucion',
@@ -96,6 +124,16 @@ export function analizarEtiqueta(
       trazas,
       marcas,
       mensaje: 'No aparecen en los ingredientes, pero puede contener trazas de alguna de tus intolerancias.',
+    };
+  }
+  // Que no se vea nada animal en una foto no basta para asegurar que sea vegano o vegetariano
+  if (comprobables.length > 0) {
+    return {
+      veredicto: 'precaucion',
+      conflictos,
+      trazas,
+      marcas,
+      mensaje: `No he visto nada que lo descarte, pero con una foto no puedo confirmar que sea ${comprobables.join(' ni ')}.`,
     };
   }
   return {

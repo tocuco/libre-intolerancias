@@ -52,6 +52,8 @@ export default function RootLayout() {
           <Stack.Screen name="perfil" options={{ title: 'Mis perfiles' }} />
           <Stack.Screen name="escaner" options={{ title: 'Escanear producto' }} />
           <Stack.Screen name="etiqueta" options={{ title: 'Analizar etiqueta' }} />
+          <Stack.Screen name="aportar" options={{ title: 'Añadir producto' }} />
+          <Stack.Screen name="privacidad" options={{ title: 'Privacidad' }} />
           <Stack.Screen name="restaurante/[id]" options={{ title: 'Restaurante' }} />
           <Stack.Screen name="restaurante/nuevo" options={{ title: 'Añadir restaurante' }} />
         </Stack>

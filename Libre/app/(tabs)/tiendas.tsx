@@ -4,7 +4,7 @@ import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
 import * as Location from 'expo-location';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { CADENAS } from '../../src/data/cadenas';
 import { PRODUCTOS } from '../../src/data/productos';
 import { evaluarCompatibilidad } from '../../src/lib/compatibilidad';
@@ -17,11 +17,20 @@ import {
   cargarSupermercados,
   distanciaKm,
 } from '../../src/lib/supermercados';
-import { RestauranteResumen, cargarRestaurantes } from '../../src/lib/comunidad';
+import {
+  FIABILIDAD_INFO,
+  RestauranteResumen,
+  buscarRestaurantes,
+  cargarRestaurantes,
+  fiabilidad,
+  textoUltimaOpinion,
+} from '../../src/lib/comunidad';
 import Aparece from '../../src/components/Aparece';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
 import { colors, fuente, radius, sombra } from '../../src/theme';
+import { VIEWBOX_LANZAMIENTO } from '../../src/config';
+import { MAX_MARCADORES } from '../../src/lib/datosLocales';
 
 // Carga tolerante: si la app instalada no incluye el módulo nativo (falta recompilar),
 // la pestaña avisa en vez de tumbar toda la app con una pantalla en blanco.
@@ -33,7 +42,7 @@ try {
   WebView = null;
 }
 
-// Color de los marcadores de restaurantes (coral), para distinguirlos de los supermercados.
+// Color del botón de añadir restaurante.
 const COLOR_REST = '#E8615A';
 
 // Etiquetas legibles para las banderas del análisis automático de la web.
@@ -55,7 +64,9 @@ export default function TiendasScreen() {
   const abortRef = useRef<AbortController | null>(null);
   const ultimoBounds = useRef<(Bounds & { zoom: number }) | null>(null);
 
-  const [modo, setModo] = useState<'supermercados' | 'restaurantes'>('supermercados');
+  const [modo, setModo] = useState<'supermercados' | 'restaurantes'>('restaurantes');
+  const [verTodos, setVerTodos] = useState(false);
+  const [resultados, setResultados] = useState<RestauranteResumen[] | null>(null);
   const [tiendas, setTiendas] = useState<Tienda[]>([]);
   const [restaurantes, setRestaurantes] = useState<RestauranteResumen[]>([]);
   const [cargando, setCargando] = useState(false);
@@ -79,8 +90,11 @@ export default function TiendasScreen() {
     () =>
       modo === 'supermercados'
         ? visibles.map((t) => [t.id, t.lat, t.lon, t.cadena.color, t.nombre])
-        : restaurantes.map((r) => [r.id, r.lat, r.lon, COLOR_REST, r.nombre]),
-    [modo, visibles, restaurantes]
+        : // El elegido en el buscador se pinta aunque todavía no tenga reseñas
+          (restSel && !restaurantes.some((r) => r.id === restSel.id) ? [...restaurantes, restSel] : restaurantes).map(
+            (r) => [r.id, r.lat, r.lon, FIABILIDAD_INFO[fiabilidad(r)].color, r.nombre, '🍽️']
+          ),
+    [modo, visibles, restaurantes, restSel]
   );
 
   // Enviar marcadores al mapa cuando cambian
@@ -112,8 +126,8 @@ export default function TiendasScreen() {
     async (b: Bounds & { zoom: number }) => {
       ultimoBounds.current = b;
       const span = Math.max(b.norte - b.sur, b.este - b.oeste);
-      // Los supermercados salen de Overpass (pesado): solo se cargan de cerca. Los restaurantes
-      // salen de nuestra base (consulta acotada con límite), así que se pueden ver más alejados.
+      // Los supermercados solo se cargan de cerca (fuera de Barcelona salen de Overpass, que es pesado).
+      // Los restaurantes van acotados con límite, así que se pueden ver más alejados.
       if (modo === 'supermercados' && span > MAX_SPAN_GRADOS) {
         setLejos(true);
         return;
@@ -128,7 +142,7 @@ export default function TiendasScreen() {
         if (modo === 'supermercados') {
           setTiendas(await cargarSupermercados(b, ctrl.signal));
         } else {
-          setRestaurantes(await cargarRestaurantes(b, ctrl.signal));
+          setRestaurantes(await cargarRestaurantes(b, verTodos, ctrl.signal));
         }
       } catch (e) {
         // Una petición cancelada por otra más reciente (al mover el mapa) no es un error
@@ -140,7 +154,14 @@ export default function TiendasScreen() {
         if (abortRef.current === ctrl) setCargando(false);
       }
     },
-    [modo]
+    [modo, verTodos]
+  );
+
+  // Al volver de una ficha (p. ej. tras dejar una reseña) se refresca la zona visible
+  useFocusEffect(
+    useCallback(() => {
+      if (listo.current && ultimoBounds.current) alCambiarBounds(ultimoBounds.current);
+    }, [alCambiarBounds])
   );
 
   // Al cambiar de modo, limpia la selección y recarga la zona visible con el otro conjunto (reset intencionado).
@@ -148,8 +169,8 @@ export default function TiendasScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSeleccion(null);
     setRestSel(null);
-    if (listo.current && ultimoBounds.current) alCambiarBounds(ultimoBounds.current);
-  }, [modo, alCambiarBounds]);
+    setResultados(null);
+  }, [modo]);
 
   const alMensaje = useCallback(
     (e: WebViewMessageEvent) => {
@@ -161,7 +182,7 @@ export default function TiendasScreen() {
         alCambiarBounds(m);
       } else if (m.type === 'select') {
         if (modo === 'supermercados') setSeleccion(tiendas.find((t) => t.id === m.id) ?? null);
-        else setRestSel(restaurantes.find((r) => r.id === m.id) ?? null);
+        else setRestSel((actual) => restaurantes.find((r) => r.id === m.id) ?? (actual?.id === m.id ? actual : null));
       }
     },
     [alCambiarBounds, centrarEnUsuario, tiendas, restaurantes, modo]
@@ -171,9 +192,26 @@ export default function TiendasScreen() {
     const q = busqueda.trim();
     if (!q) return;
     Keyboard.dismiss();
+    setError(null);
+    // En restaurantes se busca primero por nombre cerca de lo que se está viendo
+    const b = ultimoBounds.current;
+    if (modo === 'restaurantes' && b) {
+      try {
+        const encontrados = await buscarRestaurantes(q, (b.norte + b.sur) / 2, (b.este + b.oeste) / 2);
+        if (encontrados.length > 0) {
+          setRestSel(null);
+          setResultados(encontrados);
+          return;
+        }
+      } catch {
+        // si falla, se intenta como nombre de lugar
+      }
+      setResultados(null);
+    }
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&q=${encodeURIComponent(q)}`
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&viewbox=${VIEWBOX_LANZAMIENTO}&q=${encodeURIComponent(q)}`,
+        { headers: { 'User-Agent': 'app-intolerancias/1.0' } }
       );
       const r = await res.json();
       if (r[0]) run(`irA(${r[0].lat},${r[0].lon},14)`);
@@ -183,10 +221,16 @@ export default function TiendasScreen() {
     }
   };
 
+  const elegirResultado = (r: RestauranteResumen) => {
+    setResultados(null);
+    setRestSel(r);
+    run(`irA(${r.lat},${r.lon},17)`);
+  };
+
   const infoProductos = (t: Tienda) => {
     const catalogo = PRODUCTOS.filter((p) => p.supermercados.includes(t.cadena.nombreCatalogo));
     const aptos = catalogo.filter(
-      (p) => evaluarCompatibilidad(p, perfil.intolerancias).estado === 'apto'
+      (p) => evaluarCompatibilidad(p, perfil.intolerancias, [], perfil.toleraSinLactosa).estado === 'apto'
     ).length;
     return { total: catalogo.length, aptos };
   };
@@ -219,7 +263,7 @@ export default function TiendasScreen() {
         <View style={styles.filaBusqueda}>
           <TextInput
             style={styles.input}
-            placeholder="Busca ciudad, barrio o código postal"
+            placeholder={modo === 'restaurantes' ? 'Restaurante, ciudad o código postal' : 'Busca ciudad, barrio o código postal'}
             placeholderTextColor={colors.textMutedOnDark}
             value={busqueda}
             onChangeText={setBusqueda}
@@ -230,6 +274,17 @@ export default function TiendasScreen() {
             <Icono nombre="pin" tamano={19} color={colors.accent} grosor={2.1} />
           </SoftPressable>
         </View>
+        {modo === 'restaurantes' && (
+          <View style={styles.leyenda}>
+            <Chip texto="Ver todos" activo={verTodos} onPress={() => setVerTodos((v) => !v)} />
+            {(verTodos ? (['reciente', 'antigua', 'web', 'sin_datos'] as const) : (['reciente', 'antigua', 'web'] as const)).map((f) => (
+              <View key={f} style={styles.leyendaItem}>
+                <View style={[styles.leyendaPunto, { backgroundColor: FIABILIDAD_INFO[f].color }]} />
+                <Text style={styles.leyendaTexto}>{FIABILIDAD_INFO[f].leyenda}</Text>
+              </View>
+            ))}
+          </View>
+        )}
         {modo === 'supermercados' && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             <Chip texto="Todas" activo={filtro === null} onPress={() => setFiltro(null)} />
@@ -265,16 +320,44 @@ export default function TiendasScreen() {
           </View>
         )}
         <View style={styles.estado} pointerEvents="none">
-          {cargando && <ActivityIndicator color="#fff" size="small" />}
+          {cargando && <ActivityIndicator color={colors.accent} size="small" />}
           <Text style={styles.estadoTexto}>
             {lejos
               ? 'Acerca el mapa (o busca una ciudad) para ver supermercados'
               : error ??
                 (modo === 'supermercados'
                   ? `${visibles.length} supermercados en esta zona`
-                  : `${restaurantes.length} restaurantes en esta zona`)}
+                  : restaurantes.length >= MAX_MARCADORES
+                    ? 'Acerca el mapa para ver todos los restaurantes'
+                  : restaurantes.length === 0 && !verTodos
+                    ? 'Aún no hay información aquí. Busca un sitio y deja la primera reseña'
+                    : `${restaurantes.length} restaurantes ${verTodos ? 'en esta zona' : 'con información'}`)}
           </Text>
         </View>
+
+        {modo === 'restaurantes' && resultados && (
+          <View style={[styles.hoja, { maxHeight: '70%' }]}>
+            <View style={styles.hojaCabecera}>
+              <Text style={[styles.hojaNombre, { flex: 1 }]}>Restaurantes encontrados</Text>
+              <Pressable onPress={() => setResultados(null)} hitSlop={10}>
+                <Icono nombre="close" tamano={16} color={colors.textMuted} grosor={2.2} />
+              </Pressable>
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              {resultados.map((r) => (
+                <Pressable key={r.id} style={styles.resultado} onPress={() => elegirResultado(r)}>
+                  <View style={[styles.punto, { backgroundColor: FIABILIDAD_INFO[fiabilidad(r)].color }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.hojaNombre}>{r.nombre}</Text>
+                    <Text style={styles.hojaMeta}>
+                      {[r.direccion, r.ciudad].filter(Boolean).join(' · ') || FIABILIDAD_INFO[fiabilidad(r)].leyenda}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {seleccion && resumen && (
           <Aparece key={seleccion.id} style={styles.hoja}>
@@ -309,7 +392,7 @@ export default function TiendasScreen() {
           </Aparece>
         )}
 
-        {modo === 'restaurantes' && !restSel && (
+        {modo === 'restaurantes' && !restSel && !resultados && (
           <SoftPressable style={styles.botonAnadir} onPress={() => router.push('/restaurante/nuevo')} haptica>
             <Icono nombre="plus" tamano={16} color="#fff" grosor={2.6} />
             <Text style={styles.botonAnadirTexto}>Añadir restaurante</Text>
@@ -319,7 +402,7 @@ export default function TiendasScreen() {
         {modo === 'restaurantes' && restSel && (
           <Aparece key={restSel.id} style={styles.hoja}>
             <View style={styles.hojaCabecera}>
-              <View style={[styles.punto, { backgroundColor: COLOR_REST }]} />
+              <View style={[styles.punto, { backgroundColor: FIABILIDAD_INFO[fiabilidad(restSel)].color }]} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.hojaNombre}>{restSel.nombre}</Text>
                 <Text style={styles.hojaMeta}>
@@ -330,8 +413,11 @@ export default function TiendasScreen() {
                     ? `★ ${restSel.media_estrellas.toFixed(1)} · ${restSel.num_valoraciones} valoración${
                         restSel.num_valoraciones === 1 ? '' : 'es'
                       }`
-                    : 'Aún sin valoraciones'}
+                    : 'Sin reseñas todavía'}
                 </Text>
+                {textoUltimaOpinion(restSel.ultima_opinion) ? (
+                  <Text style={styles.hojaMeta}>{textoUltimaOpinion(restSel.ultima_opinion)}</Text>
+                ) : null}
               </View>
               <Pressable onPress={() => setRestSel(null)} hitSlop={10}>
                 <Icono nombre="close" tamano={16} color={colors.textMuted} grosor={2.2} />
@@ -358,7 +444,9 @@ export default function TiendasScreen() {
               style={styles.boton}
               onPress={() => router.push({ pathname: '/restaurante/[id]', params: { id: restSel.id } })}
             >
-              <Text style={styles.botonTexto}>Ver ficha y valorar</Text>
+              <Text style={styles.botonTexto}>
+                {restSel.num_valoraciones > 0 ? 'Ver ficha y reseñar' : '¿Has comido aquí? Reseña'}
+              </Text>
             </Pressable>
           </Aparece>
         )}
@@ -435,6 +523,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   chips: { gap: 8, paddingTop: 10, paddingBottom: 4 },
+  leyenda: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingTop: 10 },
+  leyendaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  leyendaPunto: { width: 10, height: 10, borderRadius: 5 },
+  leyendaTexto: { color: colors.textMutedOnDark, fontSize: 11 },
+  resultado: { flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: colors.border },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -449,14 +542,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
-    backgroundColor: 'rgba(34,37,46,0.85)',
+    backgroundColor: colors.card,
+    ...sombra,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
     maxWidth: '92%',
   },
   sinMapa: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  estadoTexto: { color: '#fff', fontSize: 12 },
+  estadoTexto: { color: colors.textDark, fontSize: 12 },
   hoja: {
     position: 'absolute',
     left: 12,

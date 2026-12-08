@@ -15,6 +15,10 @@ export interface Producto {
   calidad: 1 | 2 | 3 | 4 | 5;
   supermercados: string[];
   dietas?: DietaId[];
+  /** Dietas que la fuente indica expresamente que NO cumple (análisis de Open Food Facts) */
+  noCumple?: DietaId[];
+  /** true si los datos los ha escrito un usuario y nadie los ha comprobado: nunca se da por apto */
+  sinVerificar?: boolean;
   /** URL de foto real (Open Food Facts); si falta se muestra una ilustración */
   imagen?: string;
   /** 'real' viene de Open Prices; 'estimado' es una mediana por categoría */

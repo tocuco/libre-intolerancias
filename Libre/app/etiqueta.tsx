@@ -7,6 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -46,6 +47,8 @@ async function leerTexto(uri: string) {
 
 export default function EtiquetaScreen() {
   const { perfil } = usePerfil();
+  // Con código de barras: la foto sirve además para añadir el producto al catálogo común
+  const { codigo } = useLocalSearchParams<{ codigo?: string }>();
   const { width, height } = useWindowDimensions();
   const [permiso, pedirPermiso] = useCameraPermissions();
   const camara = useRef<CameraView>(null);
@@ -70,7 +73,7 @@ export default function EtiquetaScreen() {
         ancho: dims.w,
         alto: dims.h,
         texto: ocr.text,
-        resultado: analizarEtiqueta(ocr.text, lineas, perfil.intolerancias),
+        resultado: analizarEtiqueta(ocr.text, lineas, perfil.intolerancias, perfil.dietas, perfil.toleraSinLactosa),
       });
     } catch {
       setError(
@@ -181,6 +184,16 @@ export default function EtiquetaScreen() {
             Libre lee la foto de forma automática y puede equivocarse (reflejos, letra pequeña, idiomas).
             Revisa siempre la etiqueta tú mismo, sobre todo si tienes una alergia grave.
           </Text>
+
+          {codigo && resultado.veredicto !== 'ilegible' && (
+            <SoftPressable
+              style={styles.boton}
+              haptica
+              onPress={() => router.replace({ pathname: '/aportar', params: { codigo, texto: analisis.texto } })}
+            >
+              <Text style={styles.botonTexto}>Revisar el texto y añadirlo para todos</Text>
+            </SoftPressable>
+          )}
 
           <SoftPressable style={styles.boton} onPress={otraFoto} haptica>
             <Icono nombre="camera" tamano={18} color="#fff" grosor={2.2} />

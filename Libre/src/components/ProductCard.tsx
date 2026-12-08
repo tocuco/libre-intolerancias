@@ -4,6 +4,7 @@ import { Text } from './Texto';
 import { Producto } from '../data/productos';
 import { evaluarCompatibilidad } from '../lib/compatibilidad';
 import { IntoleranciaId } from '../data/intolerancias';
+import { usePerfil } from '../lib/PerfilContext';
 import FotoProducto from './FotoProducto';
 import SoftPressable from './SoftPressable';
 import NutriScore from './NutriScore';
@@ -20,7 +21,8 @@ function ProductCard({
   intolerancias: IntoleranciaId[];
   onPress: () => void;
 }) {
-  const resultado = evaluarCompatibilidad(producto, intolerancias);
+  const { perfil } = usePerfil();
+  const resultado = evaluarCompatibilidad(producto, intolerancias, perfil.dietas, perfil.toleraSinLactosa);
 
   return (
     <SoftPressable style={styles.card} onPress={onPress} escala={0.975} haptica>

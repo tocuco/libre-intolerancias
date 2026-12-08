@@ -18,11 +18,15 @@ export interface Perfil {
   /** Edad en años; null si no se ha indicado. Se usa para las recomendaciones por edad. */
   edad: number | null;
   intolerancias: IntoleranciaId[];
+  /** true: es intolerancia a la lactosa (no alergia a la leche), los productos "sin lactosa" le sirven */
+  toleraSinLactosa: boolean;
   dietas: DietaId[];
   preferencias: string;
   numPersonas: number;
   ubicacion: string;
   disclaimerAceptado: boolean;
+  /** Consentimiento explícito para tratar alergias e intolerancias (datos de salud, art. 9 RGPD) */
+  consentimientoSalud: boolean;
 }
 
 export interface AlmacenPerfiles {
@@ -36,11 +40,13 @@ export const PERFIL_VACIO: Perfil = {
   avatar: AVATARES[0],
   edad: null,
   intolerancias: [],
+  toleraSinLactosa: false,
   dietas: [],
   preferencias: '',
   numPersonas: 1,
   ubicacion: '',
   disclaimerAceptado: false,
+  consentimientoSalud: false,
 };
 
 export const ALMACEN_VACIO: AlmacenPerfiles = { activoId: ID_PRINCIPAL, perfiles: [PERFIL_VACIO] };

@@ -12,6 +12,7 @@ const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
   { icono: 'barcode', label: 'Escanear producto', ruta: '/escaner' },
   { icono: 'camera', label: 'Analizar etiqueta con la cámara', ruta: '/etiqueta' },
   { icono: 'list', label: 'Lista de la compra', ruta: '/lista' },
+  { icono: 'shield', label: 'Privacidad y aviso legal', ruta: '/privacidad' },
 ];
 
 export default function MasScreen() {
@@ -56,8 +57,8 @@ export default function MasScreen() {
 
         <View style={styles.avisoBox}>
           <Text style={styles.avisoTexto}>
-            Libre es una herramienta de apoyo informativo. Verifica siempre el etiquetado físico
-            del producto antes de consumirlo.
+            Libre es una herramienta de apoyo informativo. La información es orientativa: comprueba
+            siempre la etiqueta y pregunta en el restaurante.
           </Text>
           <Text style={[styles.avisoTexto, { marginTop: 12 }]}>
             Datos de productos: © colaboradores de Open Food Facts, licencia ODbL. Fotos: licencia

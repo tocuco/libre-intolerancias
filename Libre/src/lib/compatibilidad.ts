@@ -1,4 +1,4 @@
-import { IntoleranciaId, nombreIntolerancia } from '../data/intolerancias';
+import { DietaId, IntoleranciaId, nombreIntolerancia } from '../data/intolerancias';
 import { Producto } from '../data/productos';
 import { colors } from '../theme';
 import type { NombreIcono } from '../components/Icono';
@@ -75,6 +75,49 @@ export function intoleranciasEnIngredientes(
   return encontradas;
 }
 
+/** Dietas que se pueden comprobar en los ingredientes. Las demás son preferencias, no un veredicto. */
+type DietaComprobable = 'vegano' | 'vegetariano';
+
+const NOMBRE_DIETA: Record<DietaComprobable, string> = { vegano: 'vegano', vegetariano: 'vegetariano' };
+
+const CARNE_Y_PESCADO = [
+  'carne', 'pollo', 'pavo', 'cerdo', 'ternera', 'vacuno', 'jamon', 'tocino', 'bacon', 'gelatina',
+  'pescado', 'atun', 'salmon', 'anchoa', 'bacalao', 'marisco', 'gamba', 'langostino', 'calamar',
+];
+
+const PALABRAS_DIETA: Record<DietaComprobable, string[]> = {
+  vegetariano: CARNE_Y_PESCADO,
+  vegano: [...CARNE_Y_PESCADO, 'leche', 'lactosa', 'lactosuero', 'nata', 'mantequilla', 'queso', 'yogur', 'caseina', 'caseinato', 'huevo', 'yema', 'miel'],
+};
+
+/** "Leche de coco" o "mantequilla de cacahuete" no son de origen animal. */
+const SUCEDANEO_VEGETAL = /(leche|bebida|mantequilla|manteca|nata) (vegetal )?de (coco|almendras?|soja|avena|arroz|cacao|cacahuetes?|karite)/g;
+
+/** Primera palabra de origen animal que descarta la dieta, o null si no se ve ninguna. */
+export function palabraQueIncumple(ingredientes: string, dieta: DietaComprobable): string | null {
+  if (!ingredientes || ingredientes.startsWith('Ingredientes no disponibles')) return null;
+  const texto = sinTildes(ingredientes).replace(SUCEDANEO_VEGETAL, ' ');
+  return (
+    PALABRAS_DIETA[dieta].find((p) => {
+      const re = new RegExp(`(^|[^a-z])${p}s?($|[^a-z])`, 'g');
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(texto)) !== null) {
+        const antes = texto.slice(Math.max(0, m.index - 12), m.index + m[1].length);
+        if (!/(sin|libre de|exento de|sans)\s*$/.test(antes)) return true;
+      }
+      return false;
+    }) ?? null
+  );
+}
+
+const dietasComprobables = (dietas: DietaId[]): DietaComprobable[] =>
+  dietas.filter((d): d is DietaComprobable => d === 'vegano' || d === 'vegetariano');
+
+const DICE_SIN_LACTOSA = /(sin|sense|0 ?%( de)?) ?lactos[ae]|sin gluten (ni|y) lactosa|lactose[ -]?free/;
+
+/** Si el texto (nombre del producto o etiqueta) se anuncia como sin lactosa. */
+export const diceSinLactosa = (texto: string) => DICE_SIN_LACTOSA.test(sinTildes(texto));
+
 /**
  * "no_apto" pesa más que "precaucion": basta un alérgeno declarado (o citado en los ingredientes)
  * de cualquier intolerancia del perfil para descartar el producto, aunque otra intolerancia
@@ -82,14 +125,18 @@ export function intoleranciasEnIngredientes(
  */
 export function evaluarCompatibilidad(
   producto: Producto,
-  intoleranciasUsuario: IntoleranciaId[]
+  intoleranciasUsuario: IntoleranciaId[],
+  dietasUsuario: DietaId[] = [],
+  toleraSinLactosa = false
 ): ResultadoCompatibilidad {
   const base = {
     fuente: producto.fuente,
     fechaVerificacion: producto.fechaVerificacion,
   };
 
-  if (intoleranciasUsuario.length === 0) {
+  const dietas = dietasComprobables(dietasUsuario);
+
+  if (intoleranciasUsuario.length === 0 && dietas.length === 0) {
     return {
       ...base,
       estado: 'apto',
@@ -98,8 +145,14 @@ export function evaluarCompatibilidad(
     };
   }
 
-  const declarados = producto.alergenos.filter((a) => intoleranciasUsuario.includes(a));
-  const enTexto = intoleranciasEnIngredientes(producto.ingredientes, intoleranciasUsuario).filter(
+  // Solo se fía del NOMBRE del producto: un "sin lactosa" suelto en los ingredientes puede
+  // referirse a uno solo de ellos. Quien es alérgico a la leche no activa esta opción.
+  const sinLactosaOk =
+    toleraSinLactosa && intoleranciasUsuario.includes('lactosa') && diceSinLactosa(producto.nombre);
+  const aComprobar = intoleranciasUsuario.filter((i) => !(sinLactosaOk && i === 'lactosa'));
+
+  const declarados = producto.alergenos.filter((a) => aComprobar.includes(a));
+  const enTexto = intoleranciasEnIngredientes(producto.ingredientes, aComprobar).filter(
     (i) => !declarados.includes(i)
   );
   if (declarados.length > 0 || enTexto.length > 0) {
@@ -119,7 +172,21 @@ export function evaluarCompatibilidad(
     };
   }
 
-  const trazasConflicto = producto.trazas.filter((t) => intoleranciasUsuario.includes(t));
+  for (const dieta of dietas) {
+    const palabra = palabraQueIncumple(producto.ingredientes, dieta);
+    if (palabra || producto.noCumple?.includes(dieta)) {
+      return {
+        ...base,
+        estado: 'no_apto',
+        motivo: palabra
+          ? `No es ${NOMBRE_DIETA[dieta]}: sus ingredientes mencionan "${palabra}".`
+          : `La fuente indica que no es ${NOMBRE_DIETA[dieta]}.`,
+        intoleranciasEnConflicto: [],
+      };
+    }
+  }
+
+  const trazasConflicto = producto.trazas.filter((t) => aComprobar.includes(t));
   if (trazasConflicto.length > 0) {
     return {
       ...base,
@@ -139,10 +206,35 @@ export function evaluarCompatibilidad(
     };
   }
 
+  if (producto.sinVerificar) {
+    return {
+      ...base,
+      estado: 'precaucion',
+      motivo:
+        'Ficha añadida por un usuario y sin comprobar. No hemos detectado nada de tu perfil, pero revisa la etiqueta.',
+      intoleranciasEnConflicto: [],
+    };
+  }
+
+  // Vegano implica vegetariano. Sin confirmación expresa de la fuente no se da por bueno.
+  const sinConfirmar = dietas.filter(
+    (d) => !(producto.dietas?.includes(d) || (d === 'vegetariano' && producto.dietas?.includes('vegano')))
+  );
+  if (sinConfirmar.length > 0) {
+    return {
+      ...base,
+      estado: 'precaucion',
+      motivo: `No podemos confirmar que sea ${sinConfirmar.map((d) => NOMBRE_DIETA[d]).join(' ni ')}. Revisa la etiqueta.`,
+      intoleranciasEnConflicto: [],
+    };
+  }
+
   return {
     ...base,
     estado: 'apto',
-    motivo: 'No se han detectado alérgenos ni trazas relacionados con tu perfil, según los datos disponibles.',
+    motivo: sinLactosaOk
+      ? 'Se anuncia como sin lactosa y no se ha detectado nada más de tu perfil. Puede llevar proteína de leche.'
+      : 'No se han detectado alérgenos ni trazas relacionados con tu perfil, según los datos disponibles.',
     intoleranciasEnConflicto: [],
   };
 }
