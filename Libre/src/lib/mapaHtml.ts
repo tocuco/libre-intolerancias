@@ -42,6 +42,13 @@ export const MAPA_HTML = `<!doctype html>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script>
+  function aviso(t){ if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:t})); }
+  // Si no han llegado ni los componentes del mapa, se avisa a la app para que muestre "Reintentar"
+  if (!window.L) { aviso('sinRed'); }
+  window.addEventListener('online', function(){ aviso('online'); });
+</script>
+<script>
+  if (!window.L) { throw new Error('mapa sin conexión'); }
   var map = L.map('m', {zoomControl:false, maxZoom:19}).setView([41.6, 2.0], 9); // provincia de Barcelona, zona de lanzamiento
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('© OpenStreetMap · OpenMapTiles · OpenFreeMap');
@@ -49,9 +56,9 @@ export const MAPA_HTML = `<!doctype html>
   var calles = L.layerGroup().addTo(map);
   var satelite = L.layerGroup([
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, attribution: 'Imágenes © Esri, Maxar' }),
+      { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false, attribution: 'Imágenes © Esri, Maxar' }),
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19 })
+      { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false })
   ]);
 
   // Colores del mapa: tierra clara, calles blancas, parques y agua suaves
@@ -75,15 +82,31 @@ export const MAPA_HTML = `<!doctype html>
     highway_motorway_bridge_inner: ['line-color', '#FFE3A1']
   };
 
+  // Teselas con margen de seguridad: se pintan antes de moverse, se reintentan y avisan si nada llega
+  var ajustesTeselas = { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false, updateWhenZooming: false, crossOrigin: true };
+  var fallosTeselas = 0, hayTeselas = false;
+  function vigilar(capaTeselas){
+    capaTeselas.on('tileload', function(){ hayTeselas = true; fallosTeselas = 0; aviso('conRed'); });
+    capaTeselas.on('tileerror', function(e){
+      // Un solo reintento por tesela
+      if (e.tile && !e.tile.__otra) { e.tile.__otra = 1; var u = e.tile.src; setTimeout(function(){ e.tile.src = u; }, 1500); return; }
+      fallosTeselas++;
+      if (!hayTeselas && fallosTeselas >= 6) aviso('sinRed');
+    });
+    return capaTeselas;
+  }
   function respaldo(){
     calles.clearLayers();
-    calles.addLayer(L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, detectRetina: true }));
+    calles.addLayer(vigilar(L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', Object.assign({ detectRetina: true }, ajustesTeselas))));
   }
 
   function fondoVectorial(){
     if (!window.maplibregl || !L.maplibreGL) return respaldo();
-    fetch('https://tiles.openfreemap.org/styles/positron')
-      .then(function(r){ return r.json(); })
+    // Si el estilo tarda más de 7 s, se pasa al mapa de respaldo en vez de dejar la pantalla en blanco
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var espera = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 7000);
+    fetch('https://tiles.openfreemap.org/styles/positron', ctrl ? { signal: ctrl.signal } : undefined)
+      .then(function(r){ clearTimeout(espera); if (!r.ok) throw new Error('estilo'); return r.json(); })
       .then(function(estilo){
         estilo.layers = estilo.layers.filter(function(c){ return c.id.indexOf('shield') < 0; });
         estilo.layers.forEach(function(c){
@@ -101,7 +124,15 @@ export const MAPA_HTML = `<!doctype html>
             c.layout['text-field'] = ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']];
           }
         });
-        calles.addLayer(L.maplibreGL({ style: estilo }));
+        var vectorial = L.maplibreGL({ style: estilo });
+        calles.addLayer(vectorial);
+        // Si el mapa vectorial no llega a pintar nada en 10 s (WebGL caído o sin red), se usa el de respaldo
+        var gl = vectorial.getMaplibreMap && vectorial.getMaplibreMap();
+        if (gl) {
+          var pintado = false;
+          gl.on('load', function(){ pintado = true; aviso('conRed'); });
+          setTimeout(function(){ if (!pintado) respaldo(); }, 10000);
+        }
       })
       .catch(respaldo);
   }

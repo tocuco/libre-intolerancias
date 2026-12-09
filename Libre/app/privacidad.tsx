@@ -1,4 +1,6 @@
-import { StyleSheet, ScrollView } from 'react-native';
+import { StyleSheet, ScrollView, Alert, View } from 'react-native';
+import SoftPressable from '../src/components/SoftPressable';
+import { borrarMisDatos } from '../src/lib/comunidad';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../src/components/Texto';
 import { colors } from '../src/theme';
@@ -13,7 +15,7 @@ const APARTADOS: [string, string][] = [
   ['Fotos de etiquetas', 'Se leen en el propio móvil. La foto no se envía.'],
   ['Servicios externos', 'Open Food Facts, OpenStreetMap (Nominatim y Overpass), Esri (imágenes de mapa), OpenFreeMap (mapa), jsDelivr y cdnjs (componentes del mapa), MyMemory (traducción automática de fichas de productos en otro idioma; solo se envía texto del envase) y Google Places (ficha de restaurante).'],
   ['Para qué y con qué permiso', 'Para decirte qué es compatible contigo. Las alergias e intolerancias son datos de salud y solo se usan con tu consentimiento explícito.'],
-  ['Tus derechos', 'Acceder, corregir, borrar, oponerte, llevarte tus datos y retirar el consentimiento, escribiendo al responsable. También puedes reclamar ante la AEPD (aepd.es).'],
+  ['Tus derechos', 'Puedes borrar lo que has publicado con el botón de abajo. También acceder, corregir, oponerte, llevarte tus datos y retirar el consentimiento, escribiendo al responsable. También puedes reclamar ante la AEPD (aepd.es).'],
   ['Aviso de responsabilidad', 'La información es orientativa. Comprueba siempre la etiqueta y pregunta en el restaurante.'],
 ];
 
@@ -28,6 +30,35 @@ export default function PrivacidadScreen() {
             {texto}
           </Text>
         ))}
+
+        <View style={styles.borrarCaja}>
+          <Text style={styles.titulo}>Borrar mis datos</Text>
+          <Text style={styles.parrafo}>
+            Elimina tus reseñas, votos, apodo y productos aportados del servidor, y tu identificador de este móvil. No se puede deshacer.
+          </Text>
+          <SoftPressable
+            style={styles.borrarBoton}
+            haptica
+            onPress={() =>
+              Alert.alert('¿Borrar todos tus datos?', 'Se eliminarán tus reseñas, votos y aportaciones. No se puede deshacer.', [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Borrar',
+                  style: 'destructive',
+                  onPress: async () => {
+                    const ok = await borrarMisDatos();
+                    Alert.alert(
+                      ok ? 'Hecho' : 'Borrado solo en este móvil',
+                      ok ? 'Hemos eliminado tus datos.' : 'No hemos podido conectar con el servidor. Inténtalo de nuevo con conexión para borrar también lo publicado.'
+                    );
+                  },
+                },
+              ])
+            }
+          >
+            <Text style={styles.borrarTexto}>Borrar mis datos</Text>
+          </SoftPressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -38,5 +69,8 @@ const styles = StyleSheet.create({
   contenido: { padding: 20, paddingBottom: 60 },
   borrador: { fontSize: 12, color: colors.warningText, backgroundColor: colors.warningBg, padding: 10, borderRadius: 10 },
   titulo: { fontSize: 15, fontWeight: '700', color: colors.textOnDark },
+  borrarCaja: { marginTop: 28, padding: 16, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  borrarBoton: { marginTop: 12, alignSelf: 'flex-start', borderRadius: 999, borderWidth: 1.5, borderColor: colors.noApto, paddingVertical: 10, paddingHorizontal: 20 },
+  borrarTexto: { color: colors.noApto, fontWeight: '700', fontSize: 14 },
   parrafo: { fontSize: 13, color: colors.textDark, lineHeight: 20, marginTop: 16 },
 });

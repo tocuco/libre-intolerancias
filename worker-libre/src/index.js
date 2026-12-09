@@ -39,8 +39,66 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
+const SEGURIDAD = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
+
 const json = (data, status = 200, extra = {}) =>
-  Response.json(data, { status, headers: { ...CORS, ...extra } });
+  Response.json(data, { status, headers: { ...CORS, ...SEGURIDAD, ...extra } });
+
+/** Cuerpo máximo de una petición (las de la app pesan menos de 5 KB). */
+const MAX_CUERPO = 20_000;
+
+/** Quita caracteres de control y espacios sobrantes de un texto escrito por una persona. */
+const limpiar = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+
+const INTOLERANCIAS_VALIDAS = new Set([
+  'gluten', 'lactosa', 'huevo', 'frutos_secos', 'cacahuete', 'soja', 'pescado', 'marisco', 'sesamo', 'mostaza', 'apio',
+  'sulfitos', 'altramuces', 'ajo', 'cebolla', 'tomate', 'maiz', 'legumbres', 'fructosa', 'sorbitol',
+]);
+
+// ----------------------------------------------------------------------------
+// Límites de uso: frenan a quien mande demasiadas peticiones (por IP) o cree demasiado contenido
+// (por usuario). Se guardan en D1 y caducan solos.
+// ----------------------------------------------------------------------------
+const LIMITES = {
+  // [máximo, segundos de ventana]
+  ip_escritura: [40, 60],
+  ip_lectura: [240, 60],
+  resena_dia: [30, 86400],
+  sitio_dia: [8, 86400],
+  aporte_dia: [20, 86400],
+  util_dia: [300, 86400],
+  reporte_dia: [30, 86400],
+  perfil_dia: [10, 86400],
+};
+
+/** true = puede seguir; false = se ha pasado del límite. Si D1 falla, se deja pasar (no se tumba la app). */
+async function dentroDeLimite(env, tipo, quien) {
+  const [max, ventana] = LIMITES[tipo];
+  const ahora = Math.floor(Date.now() / 1000);
+  const bloque = Math.floor(ahora / ventana);
+  const clave = `${tipo}:${quien}:${bloque}`;
+  try {
+    const r = await env.DB.prepare(
+      `insert into limites (clave, n, expira) values (?, 1, ?)
+       on conflict(clave) do update set n = n + 1 returning n`
+    ).bind(clave, (bloque + 1) * ventana + 60).first();
+    // De vez en cuando se limpian los contadores caducados
+    if (Math.random() < 0.01) await env.DB.prepare('delete from limites where expira < ?').bind(ahora).run();
+    return Number(r?.n ?? 1) <= max;
+  } catch {
+    return true;
+  }
+}
+
+const demasiado = () => json({ error: 'Demasiadas peticiones. Inténtalo en un rato.' }, 429, { 'Retry-After': '60' });
+
+/** Comparación que no se corta al primer carácter distinto (para el token de administración). */
+function igual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 
 const jarr = (s) => {
   try { const v = JSON.parse(s); return Array.isArray(v) ? v : []; } catch { return []; }
@@ -160,6 +218,11 @@ async function consultarProductos(env, q) {
 // ============================================================================
 
 const esUUID = (s) => typeof s === 'string' && /^[0-9a-f-]{10,40}$/i.test(s);
+/** Solo enlaces http(s): nada de javascript: ni datos incrustados. */
+const webSegura = (s) => {
+  const t = limpiar(s).slice(0, 200);
+  return /^https?:\/\/[^\s]+$/i.test(t) ? t : null;
+};
 const recortar = (s, max) => (s == null ? null : String(s).slice(0, max));
 
 const RESUMEN_COLS =
@@ -181,7 +244,7 @@ const ACTIVO = "exists (select 1 from restaurantes r where r.id = s.id and r.est
 
 /** Alta/actualización de un restaurante analizado desde OSM (uso del rastreador, no de la app). */
 async function importarOsm(env, request) {
-  if (!env.ADMIN_TOKEN || request.headers.get('x-admin-token') !== env.ADMIN_TOKEN)
+  if (!env.ADMIN_TOKEN || !igual(request.headers.get('x-admin-token') ?? '', env.ADMIN_TOKEN))
     return json({ error: 'no autorizado' }, 401);
   const b = await request.json().catch(() => ({}));
   if (!b.osm_id) return json({ error: 'falta osm_id' }, 400);
@@ -209,7 +272,7 @@ async function importarOsm(env, request) {
 // Lista (paginada por cursor osm_id) los restaurantes que tienen web pero aún
 // no tienen análisis, para reanalizarlos con más palabras clave.
 async function listarPendientesWeb(env, request, q) {
-  if (!env.ADMIN_TOKEN || request.headers.get('x-admin-token') !== env.ADMIN_TOKEN)
+  if (!env.ADMIN_TOKEN || !igual(request.headers.get('x-admin-token') ?? '', env.ADMIN_TOKEN))
     return json({ error: 'no autorizado' }, 401);
   const limite = Math.min(parseInt(q.get('limit') || '500', 10) || 500, 1000);
   const desde = q.get('desde') || '';
@@ -224,7 +287,7 @@ async function listarPendientesWeb(env, request, q) {
 // Lista (paginada por cursor) solo los osm_id, para reconstruir la caché local
 // del rastreador (procesados.json) sin bajarse toda la fila.
 async function listarIds(env, request, q) {
-  if (!env.ADMIN_TOKEN || request.headers.get('x-admin-token') !== env.ADMIN_TOKEN)
+  if (!env.ADMIN_TOKEN || !igual(request.headers.get('x-admin-token') ?? '', env.ADMIN_TOKEN))
     return json({ error: 'no autorizado' }, 401);
   const limite = Math.min(parseInt(q.get('limit') || '20000', 10) || 20000, 50000);
   const desde = q.get('desde') || '';
@@ -300,6 +363,11 @@ async function listarRestaurantes(env, q) {
   const norte = parseFloat(q.get('norte')), sur = parseFloat(q.get('sur'));
   const este = parseFloat(q.get('este')), oeste = parseFloat(q.get('oeste'));
   if ([norte, sur, este, oeste].some((n) => Number.isNaN(n))) return json({ error: 'bounds inválidos' }, 400);
+  // Mismo redondeo que la clave de caché: así todos los que comparten respuesta reciben lo mismo
+  const zona = {
+    norte: haciaAfuera(norte, true), este: haciaAfuera(este, true),
+    sur: haciaAfuera(sur, false), oeste: haciaAfuera(oeste, false),
+  };
   // todos=1 incluye también los que no tienen ni reseñas ni datos de gluten o lactosa en su web
   const conInfo = q.get('todos') === '1' ? '' : `and (num_valoraciones > 0
     or analisis like '%"gluten":"apto"%' or analisis like '%"lactosa":"apto"%')`;
@@ -307,7 +375,7 @@ async function listarRestaurantes(env, q) {
     `select ${RESUMEN_COLS}, ${ULTIMA_OPINION} from restaurantes_resumen s
      where lat >= ? and lat <= ? and lon >= ? and lon <= ? ${conInfo} and ${ACTIVO}
      order by ultima_opinion desc limit 300`
-  ).bind(sur, norte, oeste, este).all();
+  ).bind(zona.sur, zona.norte, zona.oeste, zona.este).all();
   return json((rows.results || []).map(aResumen));
 }
 
@@ -337,18 +405,24 @@ async function obtenerRestaurante(env, id) {
 }
 
 async function crearRestaurante(env, b) {
-  const nombre = (b.nombre || '').trim();
+  const nombre = limpiar(b.nombre);
   if (nombre.length < 2 || nombre.length > 80) return json({ error: 'El nombre debe tener entre 2 y 80 caracteres.' }, 400);
   const lat = Number(b.lat), lon = Number(b.lon);
   if (!(lat >= -90 && lat <= 90) || !(lon >= -180 && lon <= 180)) return json({ error: 'Coordenadas inválidas.' }, 400);
   if (!esUUID(b.usuarioId)) return json({ error: 'usuario no válido' }, 400);
+  if (!(await dentroDeLimite(env, 'sitio_dia', b.usuarioId))) return demasiado();
+  // Evita duplicados: mismo nombre a menos de ~80 m
+  const repe = await env.DB.prepare(
+    `select id from restaurantes where lat between ? and ? and lon between ? and ? and nombre = ? collate nocase limit 1`
+  ).bind(lat - 0.0008, lat + 0.0008, lon - 0.001, lon + 0.001, nombre).first();
+  if (repe) return json({ id: repe.id });
   const id = crypto.randomUUID();
   await env.DB.prepare(
     `insert into restaurantes (id, nombre, direccion, ciudad, lat, lon, tipo_cocina, telefono, sitio_web, estado, creado_por, creado_en)
      values (?,?,?,?,?,?,?,?,?, 'activo', ?, ?)`
   ).bind(
-    id, nombre, recortar(b.direccion, 160), recortar(b.ciudad, 80), lat, lon,
-    recortar(b.tipo_cocina, 40), recortar(b.telefono, 30), recortar(b.sitio_web, 200),
+    id, nombre, recortar(limpiar(b.direccion), 160), recortar(limpiar(b.ciudad), 80), lat, lon,
+    recortar(limpiar(b.tipo_cocina), 40), recortar(limpiar(b.telefono), 30), webSegura(b.sitio_web),
     b.usuarioId, new Date().toISOString()
   ).run();
   return json({ id });
@@ -378,11 +452,16 @@ async function miValoracion(env, q) {
 }
 
 async function guardarValoracion(env, b) {
-  const estrellas = Number(b.estrellas);
+  const estrellas = Math.round(Number(b.estrellas));
   if (!esUUID(b.restauranteId) || !esUUID(b.usuarioId)) return json({ error: 'datos no válidos' }, 400);
   if (!(estrellas >= 1 && estrellas <= 5)) return json({ error: 'estrellas 1-5' }, 400);
+  if (!(await dentroDeLimite(env, 'resena_dia', b.usuarioId))) return demasiado();
+  const existe = await env.DB.prepare("select 1 as ok from restaurantes where id = ? and estado = 'activo'").bind(b.restauranteId).first();
+  if (!existe) return json({ error: 'Ese sitio ya no existe.' }, 404);
   const ahora = new Date().toISOString();
-  const okJson = JSON.stringify(Array.isArray(b.intoleranciasOk) ? b.intoleranciasOk : []);
+  const okJson = JSON.stringify(
+    (Array.isArray(b.intoleranciasOk) ? b.intoleranciasOk : []).filter((i) => INTOLERANCIAS_VALIDAS.has(i)).slice(0, 20)
+  );
   const respuesta = (v) => (['si', 'no', 'nose'].includes(v) ? v : null);
   // coalesce: una versión antigua de la app (sin preguntas) no borra respuestas ya guardadas
   await env.DB.prepare(
@@ -403,13 +482,16 @@ async function guardarValoracion(env, b) {
     respuesta(b.opcionesSinGluten), respuesta(b.contaminacionCruzada), respuesta(b.meSentoBien),
     respuesta(b.opcionesSinLactosa),
     // Cadena vacía = el autor ha borrado su comentario; null = la app antigua no lo envía
-    typeof b.comentario === 'string' ? b.comentario.trim().slice(0, 500) : null
+    typeof b.comentario === 'string' ? limpiar(b.comentario).slice(0, 500) : null
   ).run();
   return json({ ok: true });
 }
 
 async function marcarUtil(env, b) {
   if (!esUUID(b.valoracionId) || !esUUID(b.usuarioId)) return json({ error: 'datos no válidos' }, 400);
+  if (!(await dentroDeLimite(env, 'util_dia', b.usuarioId))) return demasiado();
+  const propia = await env.DB.prepare('select 1 as ok from valoraciones where id = ? and usuario_id = ?').bind(b.valoracionId, b.usuarioId).first();
+  if (propia) return json({ ok: true }); // no vale votarse a uno mismo
   await env.DB.prepare('insert or ignore into utiles (valoracion_id, usuario_id) values (?,?)')
     .bind(b.valoracionId, b.usuarioId).run();
   return json({ ok: true });
@@ -423,8 +505,9 @@ async function obtenerPerfil(env, q) {
 }
 
 async function guardarPerfil(env, b) {
-  const apodo = (b.apodo || '').trim();
+  const apodo = limpiar(b.apodo);
   if (!esUUID(b.usuarioId)) return json({ error: 'usuario no válido' }, 400);
+  if (!(await dentroDeLimite(env, 'perfil_dia', b.usuarioId))) return demasiado();
   if (apodo.length < 2 || apodo.length > 24) return json({ error: 'El apodo debe tener entre 2 y 24 caracteres.' }, 400);
   await env.DB.prepare(
     `insert into perfiles_publicos (usuario_id, apodo, creado_en) values (?,?,?)
@@ -436,9 +519,10 @@ async function guardarPerfil(env, b) {
 async function crearReporte(env, b) {
   if (!['restaurante', 'valoracion'].includes(b.objetoTipo)) return json({ error: 'tipo no válido' }, 400);
   if (!esUUID(b.usuarioId)) return json({ error: 'usuario no válido' }, 400);
+  if (!(await dentroDeLimite(env, 'reporte_dia', b.usuarioId))) return demasiado();
   await env.DB.prepare(
-    'insert into reportes (id, objeto_tipo, objeto_id, usuario_id, motivo, creado_en) values (?,?,?,?,?,?)'
-  ).bind(crypto.randomUUID(), b.objetoTipo, String(b.objetoId), b.usuarioId, recortar(b.motivo, 300), new Date().toISOString()).run();
+    'insert or ignore into reportes (id, objeto_tipo, objeto_id, usuario_id, motivo, creado_en) values (?,?,?,?,?,?)'
+  ).bind(crypto.randomUUID(), b.objetoTipo, String(b.objetoId), b.usuarioId, recortar(limpiar(b.motivo), 300), new Date().toISOString()).run();
 
   let oculto = false;
   if (b.objetoTipo === 'restaurante' && MOTIVOS_CIERRE.includes(b.motivo)) {
@@ -470,9 +554,10 @@ async function obtenerAportacion(env, q) {
 }
 
 async function guardarAportacion(env, b) {
-  const nombre = String(b.nombre || '').trim();
-  const ingredientes = String(b.ingredientes || '').trim();
+  const nombre = limpiar(b.nombre);
+  const ingredientes = limpiar(b.ingredientes);
   if (!esEAN(b.ean) || !esUUID(b.usuarioId)) return json({ error: 'datos no válidos' }, 400);
+  if (!(await dentroDeLimite(env, 'aporte_dia', b.usuarioId))) return demasiado();
   if (nombre.length < 2 || nombre.length > 120) return json({ error: 'El nombre debe tener entre 2 y 120 caracteres.' }, 400);
   if (ingredientes.length < 10 || ingredientes.length > 3000)
     return json({ error: 'Los ingredientes deben tener entre 10 y 3000 caracteres.' }, 400);
@@ -485,6 +570,51 @@ async function guardarAportacion(env, b) {
 }
 
 // ============================================================================
+// DERECHO AL BORRADO: la persona puede eliminar todo lo suyo (exigido por Google Play y el RGPD)
+// ============================================================================
+
+async function borrarUsuario(env, b) {
+  if (!esUUID(b.usuarioId)) return json({ error: 'usuario no válido' }, 400);
+  const u = b.usuarioId;
+  await env.DB.batch([
+    env.DB.prepare('delete from utiles where usuario_id = ? or valoracion_id in (select id from valoraciones where usuario_id = ?)').bind(u, u),
+    env.DB.prepare('delete from valoraciones where usuario_id = ?').bind(u),
+    env.DB.prepare('delete from aportaciones_producto where usuario_id = ?').bind(u),
+    env.DB.prepare('delete from perfiles_publicos where usuario_id = ?').bind(u),
+    env.DB.prepare('delete from reportes where usuario_id = ?').bind(u),
+  ]);
+  return json({ ok: true });
+}
+
+// ============================================================================
+
+/** Lecturas que cambian poco: se sirven desde la caché de Cloudflare para no llegar a la base de datos. */
+const CACHE_LECTURAS = [
+  [/^\/productos$/, 300],
+  [/^\/restaurantes$/, 45],
+  [/^\/restaurantes\/buscar$/, 60],
+];
+
+/** Redondea los límites del mapa para que muchas personas compartan la misma respuesta en caché. */
+const PASO = 0.005; // ~500 m
+const haciaAfuera = (v, arriba) => (arriba ? Math.ceil(v / PASO) : Math.floor(v / PASO)) * PASO;
+
+function claveCache(url) {
+  const u = new URL(url);
+  for (const k of ['norte', 'este']) {
+    const v = parseFloat(u.searchParams.get(k));
+    if (!Number.isNaN(v)) u.searchParams.set(k, haciaAfuera(v, true).toFixed(3));
+  }
+  for (const k of ['sur', 'oeste']) {
+    const v = parseFloat(u.searchParams.get(k));
+    if (!Number.isNaN(v)) u.searchParams.set(k, haciaAfuera(v, false).toFixed(3));
+  }
+  for (const k of ['lat', 'lon']) {
+    const v = parseFloat(u.searchParams.get(k));
+    if (!Number.isNaN(v)) u.searchParams.set(k, (Math.round(v / PASO) * PASO).toFixed(3));
+  }
+  return new Request(u.toString(), { method: 'GET' });
+}
 
 export default {
   async fetch(request, env) {
@@ -494,10 +624,49 @@ export default {
     const m = request.method;
     const q = url.searchParams;
     const body = async () => request.json().catch(() => ({}));
+    const ip = request.headers.get('cf-connecting-ip') || 'sin-ip';
 
     try {
+      if (m !== 'GET' && Number(request.headers.get('content-length') || 0) > MAX_CUERPO)
+        return json({ error: 'Petición demasiado grande.' }, 413);
+
       if (path === '/' || path === '/health') return json({ ok: true, servicio: 'libre-api' });
 
+      // Límite por IP solo en escrituras. Las lecturas no tocan D1 para el límite: las protegen la caché
+      // y la regla de límite de peticiones de Cloudflare (ver PUBLICAR.md).
+      if (m !== 'GET' && !path.startsWith('/admin/')) {
+        if (!(await dentroDeLimite(env, 'ip_escritura', ip))) return demasiado();
+      }
+
+      // Lecturas en caché
+      if (m === 'GET') {
+        const regla = CACHE_LECTURAS.find(([re]) => re.test(path));
+        if (regla) {
+          const cache = caches.default;
+          const llave = claveCache(request.url);
+          const guardada = await cache.match(llave);
+          if (guardada) return guardada;
+          const res = await manejar(request, env, path, m, q, body);
+          if (res.status === 200) {
+            const copia = new Response(res.body, res);
+            copia.headers.set('Cache-Control', `public, max-age=${regla[1]}`);
+            await cache.put(llave, copia.clone());
+            return copia;
+          }
+          return res;
+        }
+      }
+      return await manejar(request, env, path, m, q, body);
+    } catch (e) {
+      console.error(e);
+      return json({ error: 'Error del servidor. Inténtalo en un momento.' }, 500);
+    }
+  },
+};
+
+async function manejar(request, env, path, m, q, body) {
+  {
+    {
       if (path === '/productos' && m === 'GET') return json(await consultarProductos(env, q));
 
       if (path === '/restaurantes' && m === 'GET') return listarRestaurantes(env, q);
@@ -517,6 +686,8 @@ export default {
       if (path === '/perfil' && m === 'GET') return obtenerPerfil(env, q);
       if (path === '/perfil' && m === 'POST') return guardarPerfil(env, await body());
 
+      if (path === '/usuario/borrar' && m === 'POST') return borrarUsuario(env, await body());
+
       if (path === '/reportes' && m === 'POST') return crearReporte(env, await body());
 
       if (path === '/aportaciones' && m === 'GET') return obtenerAportacion(env, q);
@@ -528,8 +699,6 @@ export default {
       if (path === '/google' && m === 'GET') return googlePlaces(env, q);
 
       return json({ error: 'no encontrado' }, 404);
-    } catch (e) {
-      return json({ error: String((e && e.message) || e) }, 500);
     }
-  },
-};
+  }
+}

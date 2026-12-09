@@ -213,6 +213,25 @@ export async function usuarioActual(): Promise<string | null> {
   return id;
 }
 
+/**
+ * Derecho al borrado: elimina del servidor todo lo que esta persona ha publicado y limpia el móvil.
+ * Devuelve false si el servidor no ha podido borrarlo (lo local se borra siempre).
+ */
+export async function borrarMisDatos(): Promise<boolean> {
+  const usuarioId = await usuarioActual();
+  let enServidor = true;
+  if (usuarioId) {
+    try {
+      await pedir('/usuario/borrar', { method: 'POST', body: JSON.stringify({ usuarioId }) });
+    } catch {
+      enServidor = false;
+    }
+  }
+  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo']);
+  usuarioMem = null;
+  return enServidor;
+}
+
 export async function obtenerApodo(usuarioId: string): Promise<string | null> {
   try {
     const r = await leer<{ apodo: string | null }>(`/perfil?usuarioId=${encodeURIComponent(usuarioId)}`);

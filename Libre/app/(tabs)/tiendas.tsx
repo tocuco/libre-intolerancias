@@ -81,6 +81,17 @@ export default function TiendasScreen() {
   const { perfil } = usePerfil();
   const web = useRef<WebViewType>(null);
   const listo = useRef(false);
+  const [sinRed, setSinRed] = useState(false);
+  const sinRedRef = useRef(false);
+  useEffect(() => {
+    sinRedRef.current = sinRed;
+  }, [sinRed]);
+  const [claveMapa, setClaveMapa] = useState(0);
+  const reintentarMapa = useCallback(() => {
+    listo.current = false;
+    setSinRed(false);
+    setClaveMapa((k) => k + 1);
+  }, []);
   const abortRef = useRef<AbortController | null>(null);
   const ultimoBounds = useRef<(Bounds & { zoom: number }) | null>(null);
 
@@ -196,8 +207,17 @@ export default function TiendasScreen() {
   const alMensaje = useCallback(
     (e: WebViewMessageEvent) => {
       const m = JSON.parse(e.nativeEvent.data);
-      if (m.type === 'listo') {
+      if (m.type === 'sinRed') {
+        setSinRed(true);
+      } else if (m.type === 'conRed') {
+        setSinRed(false);
+      } else if (m.type === 'online') {
+        // Vuelve internet: si el mapa estaba caído, se reinicia solo
+        if (!listo.current || sinRedRef.current) reintentarMapa();
+      } else if (m.type === 'listo') {
         listo.current = true;
+        // Tras reiniciar el mapa se vuelven a poner los marcadores
+        run(`setTiendas(${JSON.stringify(marcadores)})`);
         centrarEnUsuario();
       } else if (m.type === 'bounds') {
         alCambiarBounds(m);
@@ -206,7 +226,7 @@ export default function TiendasScreen() {
         else setRestSel((actual) => restaurantes.find((r) => r.id === m.id) ?? (actual?.id === m.id ? actual : null));
       }
     },
-    [alCambiarBounds, centrarEnUsuario, tiendas, restaurantes, modo]
+    [alCambiarBounds, centrarEnUsuario, tiendas, restaurantes, modo, marcadores, reintentarMapa]
   );
 
   const buscarLugar = async () => {
@@ -342,7 +362,12 @@ export default function TiendasScreen() {
       <View style={{ flex: 1 }}>
         {WebView ? (
           <WebView
+            key={claveMapa}
             ref={web}
+            onError={() => setSinRed(true)}
+            onHttpError={() => setSinRed(true)}
+            cacheEnabled
+            setSupportMultipleWindows={false}
             originWhitelist={['*']}
             source={{ html: MAPA_HTML, baseUrl: 'https://libre.local/' }}
             onMessage={alMensaje}
@@ -354,6 +379,15 @@ export default function TiendasScreen() {
             <Text style={styles.estadoTexto}>
               El mapa no está disponible ahora mismo. Actualiza la app e inténtalo de nuevo.
             </Text>
+          </View>
+        )}
+        {sinRed && (
+          <View style={styles.sinRed}>
+            <Text style={styles.sinRedTitulo}>El mapa no se carga</Text>
+            <Text style={styles.sinRedTexto}>Revisa tu conexión. Las tiendas y restaurantes siguen disponibles en la lista.</Text>
+            <SoftPressable style={styles.sinRedBoton} onPress={reintentarMapa} haptica>
+              <Text style={styles.sinRedBotonTexto}>Reintentar</Text>
+            </SoftPressable>
           </View>
         )}
         <View style={styles.estado} pointerEvents="none">
@@ -608,6 +642,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     maxWidth: '92%',
   },
+  sinRed: { position: 'absolute', left: 16, right: 16, top: 70, backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, alignItems: 'center', gap: 6, ...sombra },
+  sinRedTitulo: { fontSize: 15, fontFamily: fuente.titulo, color: colors.textDark },
+  sinRedTexto: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
+  sinRedBoton: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: 22, marginTop: 6 },
+  sinRedBotonTexto: { color: '#fff', fontWeight: '700', fontSize: 13 },
   sinMapa: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   estadoTexto: { color: colors.textDark, fontSize: 12 },
   hoja: {
