@@ -24,7 +24,7 @@ const CADENAS = {
   eroski: ['eroski'],
   elcorteingles: ['el-corte-ingles'],
 };
-const PAGINAS = 3;
+const PAGINAS = 8;
 const CAMPOS = [
   'code', 'lang', 'lc', 'ingredients_lc', 'product_name', 'product_name_es', 'brands', 'categories', 'categories_tags',
   'ingredients_text', 'ingredients_text_es', 'allergens_tags', 'traces_tags', 'ingredients_analysis_tags',

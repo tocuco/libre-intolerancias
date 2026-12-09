@@ -33,6 +33,10 @@ TIENDAS = set(
 LOCALES = set("restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|biergarten".split("|"))
 SI = {"yes", "only", "limited"}
 
+# Posiciones de todos los nodos: se guardan en disco (en RAM no caben en un PC normal)
+import tempfile
+CACHE_NODOS = str(Path(tempfile.gettempdir()) / 'libre-nodos.cache')
+
 RAIZ = Path(__file__).resolve().parent.parent
 DESTINO = RAIZ / "src" / "data" / "osm"
 
@@ -97,7 +101,7 @@ def centro(o):
 def main(pbf):
     casillas = defaultdict(lambda: {"supermercados": [], "restaurantes": []})
     leidos = 0
-    fp = osmium.FileProcessor(pbf, osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(
+    fp = osmium.FileProcessor(pbf, osmium.osm.NODE | osmium.osm.WAY).with_locations(f'sparse_file_array,{CACHE_NODOS}').with_filter(
         osmium.filter.KeyFilter("amenity", "shop")
     )
     for o in fp:
