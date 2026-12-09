@@ -7,17 +7,17 @@ const KEY_ALMACEN = 'libre:perfiles';
 export const MAX_PERFILES = 4;
 export const ID_PRINCIPAL = 'principal';
 
-/** Avatares elegibles para cada miembro de la familia. El primero es el de por defecto. */
+/** Avatares elegibles (dibujos propios de components/Avatar.tsx). El primero es el de por defecto. */
 export const AVATARES = [
-  // Los de la marca primero (dibujos en components/Avatar.tsx); los emojis se mantienen
-  'av:frenchie', 'av:cafe', 'av:lofi', 'av:nube', 'av:aguacate', 'av:matcha', 'av:croissant', 'av:fresa', 'av:planta',
-  'av:luna', 'av:perezoso', 'av:tostada',
-  '🙂', '👦', '👧', '🧒', '👶', '👩', '👨', '🧑', '👵', '👴', '🧔', '👩‍🦰'];
+  'av:frenchie', 'av:cafe', 'av:lofi', 'av:nube', 'av:aguacate', 'av:matcha', 'av:croissant', 'av:fresa',
+  'av:planta', 'av:luna', 'av:perezoso', 'av:tostada', 'av:huevo', 'av:helado', 'av:zanahoria', 'av:limon',
+  'av:sandia', 'av:pizza', 'av:cactus', 'av:rana', 'av:conejo', 'av:pinguino', 'av:sol', 'av:oso',
+];
 
 export interface Perfil {
   id: string;
   nombre: string;
-  /** Emoji que representa al perfil en los chips. Uno de AVATARES. */
+  /** Avatar del perfil en los chips. Uno de AVATARES. */
   avatar: string;
   /** Edad en años; null si no se ha indicado. Se usa para las recomendaciones por edad. */
   edad: number | null;
@@ -63,7 +63,8 @@ export async function cargarAlmacen(): Promise<AlmacenPerfiles> {
       if (Array.isArray(a.perfiles) && a.perfiles.length > 0) {
         return {
           activoId: a.perfiles.some((p) => p.id === a.activoId) ? a.activoId : a.perfiles[0].id,
-          perfiles: a.perfiles.map((p) => ({ ...PERFIL_VACIO, ...p })),
+          // Los avatares antiguos (emojis) se sustituyen por uno de los nuevos
+          perfiles: a.perfiles.map((p) => ({ ...PERFIL_VACIO, ...p, avatar: AVATARES.includes(p.avatar) ? p.avatar : AVATARES[0] })),
         };
       }
     }

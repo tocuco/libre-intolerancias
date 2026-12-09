@@ -10,13 +10,13 @@ import { Platform, ViewStyle } from 'react-native';
  */
 export const colors = {
   // Fondos y superficies
-  bg: '#FBFDFC',
+  bg: '#F6FAF9',
   bgAlt: '#EEF6F4',
   surface2: '#F2F7F6',
   card: '#FFFFFF',
 
   // Marca
-  accent: '#2E9E8F',
+  accent: '#20A08C',
   accentSoft: '#DDF2EE',
   accentDeep: '#1F6F66',
   logo: '#58BCAB',
@@ -80,14 +80,14 @@ export const fuente = {
 /** Escala de espaciado fija (múltiplos de 4). */
 export const espacio = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
-export const radius = { sm: 10, md: 14, lg: 18, xl: 24, pill: 999 };
+export const radius = { sm: 12, md: 16, lg: 20, xl: 28, pill: 999 };
 
 /** Sombra suave y difusa para tarjetas sobre el fondo crema */
 export const sombra: ViewStyle = Platform.select({
   ios: {
     shadowColor: '#2A3D33',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
+    shadowOpacity: 0.09,
+    shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
   },
   default: { elevation: 3, shadowColor: '#2A3D33' },

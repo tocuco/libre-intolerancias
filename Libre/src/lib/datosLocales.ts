@@ -1,10 +1,12 @@
 /**
- * Tiendas, bares y restaurantes de la provincia de Barcelona incluidos en la app (OpenStreetMap,
- * licencia ODbL). Se generan con `node scripts/descargar-osm.mjs`.
+ * Tiendas, bares y restaurantes de TODA ESPAÑA incluidos en la app (OpenStreetMap, licencia ODbL).
+ * Van en un fichero por casilla de 1° x 1° (src/data/osm/<lat>_<lon>.json) que se genera con
+ * `python scripts/extraer-osm-espana.py` y solo se lee cuando el mapa mira esa casilla.
  */
 import { cadenaDe } from '../data/cadenas';
-import datos from '../data/osmBarcelona.json';
-import menciones from '../data/webBarcelona.json';
+import indiceJson from '../data/osm/indice.json';
+import menciones from '../data/webEspana.json';
+import { CARGADORES } from './osmCargadores';
 import { horarioEnCastellano, tipoDeLocal } from './castellano';
 import type { EstadoApto, RestauranteResumen } from './comunidad';
 import type { Tienda } from './supermercados';
@@ -25,8 +27,73 @@ interface Zona {
 
 type Fila = (string | number)[];
 
-const supermercados = datos.supermercados as Fila[];
-const restaurantes = datos.restaurantes as Fila[];
+interface Provincia {
+  cod: string;
+  sur: number;
+  norte: number;
+  oeste: number;
+  este: number;
+}
+interface Datos {
+  fecha: string;
+  supermercados: Fila[];
+  restaurantes: Fila[];
+}
+
+const indice = indiceJson as Provincia[];
+/** Casillas de las que se leen datos a la vez como máximo (las más cercanas al centro de la vista). */
+const MAX_PROVINCIAS = 6;
+/** Casillas que se conservan en memoria. */
+const MAX_EN_MEMORIA = 8;
+const enMemoria = new Map<string, Datos>();
+
+function cargar(cod: string): Datos | null {
+  const previa = enMemoria.get(cod);
+  if (previa) {
+    // Se marca como la más reciente
+    enMemoria.delete(cod);
+    enMemoria.set(cod, previa);
+    return previa;
+  }
+  const lector = CARGADORES[cod];
+  if (!lector) return null;
+  const d = lector() as Datos;
+  enMemoria.set(cod, d);
+  if (enMemoria.size > MAX_EN_MEMORIA) enMemoria.delete(enMemoria.keys().next().value as string);
+  return d;
+}
+
+/** Distancia (aprox., en grados) de un punto a una casilla; 0 si está dentro. */
+function distanciaA(p: Provincia, lat: number, lon: number) {
+  const dy = Math.max(p.sur - lat, 0, lat - p.norte);
+  const dx = Math.max(p.oeste - lon, 0, lon - p.este) * 0.75;
+  return Math.hypot(dx, dy);
+}
+
+/** Casillas que tocan la zona, las más cercanas a su centro primero. */
+function provinciasDe(z: Zona): Datos[] {
+  const lat = (z.sur + z.norte) / 2;
+  const lon = (z.oeste + z.este) / 2;
+  return indice
+    .filter((p) => p.sur <= z.norte && p.norte >= z.sur && p.oeste <= z.este && p.este >= z.oeste)
+    .sort((a, b) => distanciaA(a, lat, lon) - distanciaA(b, lat, lon))
+    .slice(0, MAX_PROVINCIAS)
+    .map((p) => cargar(p.cod))
+    .filter((d): d is Datos => d !== null);
+}
+
+/** Casillas alrededor de un punto (para buscar por nombre). */
+function provinciasCercanas(lat: number, lon: number, n = 3): Datos[] {
+  return [...indice]
+    .sort((a, b) => distanciaA(a, lat, lon) - distanciaA(b, lat, lon))
+    .slice(0, n)
+    .map((p) => cargar(p.cod))
+    .filter((d): d is Datos => d !== null);
+}
+
+const filasDe = (z: Zona, tipo: 'supermercados' | 'restaurantes'): Fila[] => provinciasDe(z).flatMap((d) => d[tipo]);
+/** Fecha de los datos (la más reciente entre las casillas cargadas). */
+const fechaDatos = () => [...enMemoria.values()].map((d) => d.fecha).sort().pop() ?? '';
 
 const texto = (f: Fila, i: number) => String(f[i] ?? '');
 const dentro = (f: Fila, z: Zona) =>
@@ -69,7 +136,7 @@ const conOpciones = (flags: Record<string, EstadoApto>, dieta?: DietaLocal | nul
 
 // [id, lat, lon, nombre, marca, operador, calle, ciudad, horario, tipo, gluten, lactosa, vegano, vegetariano, web]
 export function supermercadosLocales(zona: Zona): Tienda[] {
-  return enZona(supermercados, zona, supermercados.length).map((f) => {
+  return enZona(filasDe(zona, 'supermercados'), zona, 1500).map((f) => {
     const cadena = cadenaDe({ name: texto(f, 3), brand: texto(f, 4), operator: texto(f, 5) });
     const tipo = texto(f, 9);
     return {
@@ -102,7 +169,7 @@ function aRestaurante(f: Fila): RestauranteResumen {
     lat: Number(f[1]),
     lon: Number(f[2]),
     creado_por: 'osm',
-    creado_en: datos.fecha,
+    creado_en: fechaDatos(),
     fuente: 'osm',
     analisis: Object.keys(flags).length > 0 ? { url: web, flags } : null,
     media_estrellas: 0,
@@ -114,17 +181,30 @@ export const esLocal = (id: string) => id.startsWith(PREFIJO);
 
 /** Sin `todos`, solo los que declaran opciones especiales (o las de la dieta elegida). */
 export function restaurantesLocales(zona: Zona, todos: boolean, dieta?: DietaLocal | null): RestauranteResumen[] {
-  const filas = todos && !dieta ? restaurantes : restaurantes.filter((f) => conOpciones(dietasDe(f, 9), dieta));
+  const todas = filasDe(zona, 'restaurantes');
+  const filas = todos && !dieta ? todas : todas.filter((f) => conOpciones(dietasDe(f, 9), dieta));
   return enZona(filas, zona, MAX_MARCADORES).map(aRestaurante);
 }
 
+/** Busca un local por su id: primero en lo ya cargado y, si no, casilla a casilla. */
 export function restauranteLocal(id: string): RestauranteResumen | null {
-  const f = restaurantes.find((r) => PREFIJO + r[0] === id);
-  return f ? aRestaurante(f) : null;
+  const buscar = (d: Datos) => d.restaurantes.find((r) => PREFIJO + r[0] === id);
+  for (const d of enMemoria.values()) {
+    const f = buscar(d);
+    if (f) return aRestaurante(f);
+  }
+  for (const p of indice) {
+    if (enMemoria.has(p.cod)) continue;
+    const d = cargar(p.cod);
+    const f = d && buscar(d);
+    if (f) return aRestaurante(f);
+  }
+  return null;
 }
 
 export function buscarRestaurantesLocales(consulta: string, lat: number, lon: number): RestauranteResumen[] {
   const q = normalizar(consulta);
+  const restaurantes = provinciasCercanas(lat, lon).flatMap((d) => d.restaurantes);
   // Si escriben el nombre de un municipio, el mapa debe ir allí en vez de listar bares
   if (q.length < 2 || restaurantes.some((f) => normalizar(texto(f, 6)) === q)) return [];
   return cercanas(

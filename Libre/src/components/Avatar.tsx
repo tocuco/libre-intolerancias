@@ -180,6 +180,167 @@ const AVATAR: Record<string, { nombre: string; fondo: string; dibujo: React.Reac
       </G>
     ),
   },
+
+  huevo: {
+    nombre: 'Huevo frito',
+    fondo: '#FFF3C9',
+    dibujo: (
+      <G>
+        <Path d="M20 52C14 34 30 20 46 24C60 14 84 26 82 46C92 58 82 82 62 82C50 90 30 88 24 74C14 70 14 58 20 52Z" fill="#fff" {...linea} />
+        <Circle cx={52} cy={54} r={19} fill="#FFC233" {...linea} />
+        {carita(52, 52, 8)}
+      </G>
+    ),
+  },
+  helado: {
+    nombre: 'Helado',
+    fondo: '#FBE0EC',
+    dibujo: (
+      <G>
+        <Path d="M32 52 50 92 68 52Z" fill="#E9B676" {...linea} />
+        <Path d="M38 60l12 12M50 54l12 12M44 70l6 6" {...fina} stroke="#C58F4E" />
+        <Path d="M24 54C14 40 24 22 40 26C42 12 66 10 68 26C84 24 90 44 76 54Z" fill="#F7A6C4" {...linea} />
+        {carita(50, 42, 12)}
+      </G>
+    ),
+  },
+  zanahoria: {
+    nombre: 'Zanahoria',
+    fondo: '#E4F2D6',
+    dibujo: (
+      <G>
+        <Path d="M44 22C40 10 48 6 52 14C56 6 66 10 60 22M52 22C58 14 70 14 72 18" {...fina} stroke="#5FA84A" strokeWidth={5} />
+        <Path d="M30 30C48 18 80 30 76 52C72 70 52 92 40 94C32 94 22 84 20 74C18 60 20 40 30 30Z" fill="#F29A4B" {...linea} />
+        <Path d="M60 44l8 2M54 60l9 1M42 74l8 2" {...fina} stroke="#C9722A" />
+        {carita(46, 52, 9)}
+      </G>
+    ),
+  },
+  limon: {
+    nombre: 'Limón',
+    fondo: '#FFF8CC',
+    dibujo: (
+      <G>
+        <Path d="M12 50C12 32 30 24 50 24S88 32 88 50S70 80 50 80S12 68 12 50Z" fill="#FBE04D" {...linea} />
+        <Path d="M78 30c6-8 14-8 16-6-2 8-8 12-14 12Z" fill="#7FB860" {...linea} />
+        {carita(50, 50, 13)}
+      </G>
+    ),
+  },
+  sandia: {
+    nombre: 'Sandía',
+    fondo: '#E2F3DD',
+    dibujo: (
+      <G>
+        <Path d="M10 40h80c0 28-18 48-40 48S10 68 10 40Z" fill="#F2677E" {...linea} />
+        <Path d="M10 40h80" {...fina} strokeWidth={4} />
+        <Path d="M14 46c3 24 18 38 36 38s33-14 36-38" fill="none" stroke="#7FB860" strokeWidth={5} strokeLinecap="round" opacity={0.0} />
+        <Path d="M32 52h.1M68 52h.1M50 74h.1" stroke="#3B2F2F" strokeWidth={4} strokeLinecap="round" />
+        {carita(50, 58, 11)}
+      </G>
+    ),
+  },
+  pizza: {
+    nombre: 'Pizza',
+    fondo: '#FFE7CF',
+    dibujo: (
+      <G>
+        <Path d="M50 92 14 30C34 14 66 14 86 30Z" fill="#F6C46A" {...linea} />
+        <Path d="M14 30C34 14 66 14 86 30" {...fina} strokeWidth={7} stroke="#D99A55" />
+        <Circle cx={36} cy={38} r={5} fill="#E55D4E" />
+        <Circle cx={64} cy={38} r={5} fill="#E55D4E" />
+        <Circle cx={50} cy={72} r={4} fill="#E55D4E" />
+        {carita(50, 52, 8)}
+      </G>
+    ),
+  },
+  cactus: {
+    nombre: 'Cactus',
+    fondo: '#E6F2DF',
+    dibujo: (
+      <G>
+        <Path d="M30 88V62C22 62 18 56 18 46M70 88V54C78 54 82 48 82 40" {...fina} strokeWidth={9} stroke="#6FB06A" />
+        <Path d="M36 90V30a14 14 0 0 1 28 0V90Z" fill="#7BBF76" {...linea} />
+        <Path d="M44 24h.1M56 36h.1M44 48h.1" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+        <Path d="M44 14q6-8 12 0" {...fina} stroke="#F2677E" />
+        {carita(50, 64, 7)}
+      </G>
+    ),
+  },
+  rana: {
+    nombre: 'Rana',
+    fondo: '#DDF2D2',
+    dibujo: (
+      <G>
+        <Circle cx={30} cy={32} r={13} fill="#8FD07F" {...linea} />
+        <Circle cx={70} cy={32} r={13} fill="#8FD07F" {...linea} />
+        <Ellipse cx={50} cy={60} rx={37} ry={29} fill="#8FD07F" {...linea} />
+        <Circle cx={30} cy={32} r={6} fill="#fff" {...linea} />
+        <Circle cx={70} cy={32} r={6} fill="#fff" {...linea} />
+        <Circle cx={31} cy={33} r={2.5} fill={T} />
+        <Circle cx={69} cy={33} r={2.5} fill={T} />
+        <Path d="M32 64q18 14 36 0" {...fina} />
+        <Ellipse cx={26} cy={62} rx={5} ry={3} fill="#F59AAE" opacity={0.7} />
+        <Ellipse cx={74} cy={62} rx={5} ry={3} fill="#F59AAE" opacity={0.7} />
+      </G>
+    ),
+  },
+  conejo: {
+    nombre: 'Conejito',
+    fondo: '#FBE4EA',
+    dibujo: (
+      <G>
+        <Path d="M34 44C26 20 30 6 38 8C46 10 48 30 46 44ZM66 44C74 20 70 6 62 8C54 10 52 30 54 44Z" fill="#fff" {...linea} />
+        <Path d="M36 40C32 26 34 16 38 16M64 40C68 26 66 16 62 16" {...fina} stroke="#F5A6BA" />
+        <Ellipse cx={50} cy={64} rx={33} ry={26} fill="#fff" {...linea} />
+        {carita(50, 60, 13)}
+        <Path d="M46 68h8l-4 4Z" fill="#F57F93" />
+      </G>
+    ),
+  },
+  pinguino: {
+    nombre: 'Pingüino',
+    fondo: '#D8EAF7',
+    dibujo: (
+      <G>
+        <Ellipse cx={50} cy={56} rx={31} ry={36} fill="#3C4A63" {...linea} />
+        <Ellipse cx={50} cy={64} rx={20} ry={26} fill="#fff" />
+        <Path d="M44 50h12l-6 8Z" fill="#F5A83B" {...linea} />
+        <Circle cx={40} cy={42} r={4} fill="#fff" />
+        <Circle cx={60} cy={42} r={4} fill="#fff" />
+        <Circle cx={40} cy={43} r={2} fill={T} />
+        <Circle cx={60} cy={43} r={2} fill={T} />
+        <Path d="M40 90l-6 3M60 90l6 3" {...fina} stroke="#F5A83B" strokeWidth={5} />
+      </G>
+    ),
+  },
+  sol: {
+    nombre: 'Solecito',
+    fondo: '#FFEFC2',
+    dibujo: (
+      <G>
+        <Path d="M50 8v10M50 82v10M8 50h10M82 50h10M20 20l7 7M73 73l7 7M80 20l-7 7M27 73l-7 7" {...fina} stroke="#F5B301" strokeWidth={5} />
+        <Circle cx={50} cy={50} r={26} fill="#FFD54A" {...linea} />
+        {carita(50, 48, 10)}
+      </G>
+    ),
+  },
+  oso: {
+    nombre: 'Osito',
+    fondo: '#F2E2D3',
+    dibujo: (
+      <G>
+        <Circle cx={24} cy={28} r={12} fill="#B98A62" {...linea} />
+        <Circle cx={76} cy={28} r={12} fill="#B98A62" {...linea} />
+        <Circle cx={24} cy={28} r={5} fill="#E9B993" />
+        <Circle cx={76} cy={28} r={5} fill="#E9B993" />
+        <Circle cx={50} cy={56} r={34} fill="#C99B72" {...linea} />
+        <Ellipse cx={50} cy={66} rx={15} ry={12} fill="#F3DEC6" />
+        <Ellipse cx={50} cy={61} rx={5} ry={3.500} fill={T} />
+        {carita(50, 48, 14)}
+      </G>
+    ),
+  },
 };
 
 export const AVATARES_LIBRE = Object.keys(AVATAR).map((id) => `av:${id}`);

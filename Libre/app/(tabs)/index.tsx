@@ -1,4 +1,5 @@
 import { View, StyleSheet, ScrollView } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Deslizable from '../../src/components/Deslizable';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,11 +19,9 @@ import { colors, radius, sombra, fuente } from '../../src/theme';
 
 const ACCESOS: { icono: NombreIcono; color: string; tinte: string; label: string; ruta: string }[] = [
   { icono: 'search', color: '#2E9E8F', tinte: '#DDF2EE', label: 'Productos', ruta: '/productos' },
-  { icono: 'pin', color: '#C93D6A', tinte: '#FBE0E7', label: 'Tiendas', ruta: '/tiendas' },
   { icono: 'pot', color: '#B46A12', tinte: '#FFEBC7', label: 'Recetas', ruta: '/recetas' },
-  { icono: 'barcode', color: '#1F6F66', tinte: '#E7F4E0', label: 'Escanear', ruta: '/escaner' },
-  { icono: 'user', color: '#B4543A', tinte: '#FFE2D5', label: 'Perfiles', ruta: '/perfil' },
-  { icono: 'list', color: '#2E9E8F', tinte: '#DDF2EE', label: 'Lista', ruta: '/lista' },
+  { icono: 'list', color: '#1F6F66', tinte: '#E7F4E0', label: 'Lista', ruta: '/lista' },
+  { icono: 'user', color: '#B4543A', tinte: '#FFE2D5', label: 'Perfil', ruta: '/perfil' },
 ];
 
 export default function InicioScreen() {
@@ -45,13 +44,13 @@ export default function InicioScreen() {
             <Marca tamano={38} />
             <Text style={styles.logotipo}>libre</Text>
           </View>
-          <View style={styles.hero}>
+          <LinearGradient colors={['#D6F1EB', '#EDE6FA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <View style={styles.heroMarca}>
-              <Marca tamano={190} color="rgba(88,188,171,0.28)" hoja="rgba(88,188,171,0.18)" />
+              <Marca tamano={150} color="rgba(88,188,171,0.28)" hoja="rgba(88,188,171,0.18)" />
             </View>
             <Text style={styles.saludo}>Hola, {perfil.nombre}</Text>
-            <Text style={styles.titulo}>Come sin miedo,{'\n'}vive sin límites</Text>
-            <Text style={styles.lema}>Sin gluten, sin lactosa, alergias y vegano</Text>
+            <Text style={styles.titulo}>Come sin miedo</Text>
+            <Text style={styles.lema}>Sin gluten, sin lactosa, alergias y vegano por toda España</Text>
             {perfil.intolerancias.length > 0 && (
               <View style={styles.heroPill}>
                 <Icono nombre="shield" tamano={14} color={colors.accentDeep} grosor={2.2} />
@@ -61,25 +60,23 @@ export default function InicioScreen() {
                 </Text>
               </View>
             )}
-          </View>
+          </LinearGradient>
         </Aparece>
 
         <Aparece retraso={80} style={{ marginTop: 16 }}>
           <SelectorPerfil />
-          <SoftPressable style={styles.principal} onPress={() => router.push('/escaner')} haptica>
-            <Icono nombre="barcode" tamano={26} color="#fff" grosor={2.2} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.principalTitulo}>Escanear un producto</Text>
-              <Text style={styles.principalTexto}>Verde si es apto, rojo si no y por qué</Text>
-            </View>
-          </SoftPressable>
-          <SoftPressable style={[styles.principal, styles.secundario]} onPress={() => router.push('/tiendas')} haptica>
-            <Icono nombre="pin" tamano={26} color="#fff" grosor={2.2} />
-            <View style={{ flex: 1 }}>
+          <View style={styles.dosCards}>
+            <SoftPressable style={[styles.principal, styles.card2]} onPress={() => router.push('/escaner')} haptica>
+              <Icono nombre="barcode" tamano={30} color="#fff" grosor={2.2} />
+              <Text style={styles.principalTitulo}>Escanear</Text>
+              <Text style={styles.principalTexto}>¿Puedo comerlo? Verde o rojo</Text>
+            </SoftPressable>
+            <SoftPressable style={[styles.principal, styles.card2, styles.secundario]} onPress={() => router.push('/tiendas')} haptica>
+              <Icono nombre="pin" tamano={30} color="#fff" grosor={2.2} />
               <Text style={styles.principalTitulo}>Dónde comer</Text>
-              <Text style={styles.principalTexto}>Restaurantes con reseñas de la comunidad</Text>
-            </View>
-          </SoftPressable>
+              <Text style={styles.principalTexto}>Mapa con reseñas</Text>
+            </SoftPressable>
+          </View>
           <SoftPressable style={styles.buscador} onPress={() => router.push('/productos')} escala={0.98} haptica>
             <Icono nombre="search" tamano={19} color={colors.accent} grosor={2} />
             <Text style={styles.buscadorTexto}>Buscar productos, recetas…</Text>
@@ -159,8 +156,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
     borderRadius: 28,
     borderBottomRightRadius: 72,
-    paddingVertical: 24,
-    paddingHorizontal: 22,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
     overflow: 'hidden',
   },
   heroMarca: { position: 'absolute', right: -44, top: -18, transform: [{ rotate: '14deg' }] },
@@ -191,6 +188,8 @@ const styles = StyleSheet.create({
     ...sombra,
   },
   secundario: { backgroundColor: colors.frambuesa },
+  dosCards: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  card2: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', gap: 6, marginBottom: 0, minHeight: 120 },
   principalTitulo: { color: '#fff', fontSize: 17, fontWeight: '800' },
   principalTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 2 },
   buscador: {
@@ -226,8 +225,8 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
     rowGap: 18,
-    columnGap: 12,
     marginBottom: 8,
   },
   seccionTitulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textOnDark, marginTop: 22, marginBottom: 12 },

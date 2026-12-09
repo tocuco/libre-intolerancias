@@ -64,4 +64,6 @@ Cada móvil crea un identificador anónimo. Es cómodo (no hay registro), pero a
 
 ## 6. Datos propios que viajan en la app
 
-`Libre/src/data/*.json` se genera con `Libre/scripts/` (OpenStreetMap, Open Food Facts, webs de los locales). Repetirlo cada pocos meses y publicar versión nueva. Para extenderlo a toda España, cargar los datos por zonas en vez de un solo fichero.
+Los bares, restaurantes y tiendas de toda España (`Libre/src/data/osm/`) se generan con `Libre/scripts/extraer-osm-espana.py` a partir del fichero de España de Geofabrik. Pasos exactos en el `README.md` (apartado 4). Repetirlo cada pocos meses y publicar versión nueva.
+
+Cuando exista el servidor propio, esos mismos locales se pueden cargar también en la base de datos (para poder mostrarles reseñas de la comunidad de forma centralizada); no es necesario para que el mapa funcione.

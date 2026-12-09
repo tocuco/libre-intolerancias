@@ -49,7 +49,7 @@ export const MAPA_HTML = `<!doctype html>
 </script>
 <script>
   if (!window.L) { throw new Error('mapa sin conexión'); }
-  var map = L.map('m', {zoomControl:false, maxZoom:19}).setView([41.6, 2.0], 9); // provincia de Barcelona, zona de lanzamiento
+  var map = L.map('m', {zoomControl:false, maxZoom:19}).setView([40.2, -3.6], 6); // España entera
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('© OpenStreetMap · OpenMapTiles · OpenFreeMap');
 

@@ -10,12 +10,14 @@ import { AVATARES, ID_PRINCIPAL, MAX_PERFILES } from '../../src/lib/perfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
 import Avatar from '../../src/components/Avatar';
+import Desplegable from '../../src/components/Desplegable';
+import SelectorPerfil from '../../src/components/SelectorPerfil';
 import Deslizable from '../../src/components/Deslizable';
 import IconoAlimento from '../../src/components/IconoAlimento';
 import { colors, fuente, radius, sombra } from '../../src/theme';
 
 export default function PerfilScreen() {
-  const { perfil, perfiles, cargando, actualizarPerfil, cambiarPerfil, anadirPerfil, eliminarPerfil } =
+  const { perfil, perfiles, cargando, actualizarPerfil, anadirPerfil, eliminarPerfil } =
     usePerfil();
   const [nombre, setNombre] = useState('');
   const [avatar, setAvatar] = useState(AVATARES[0]);
@@ -113,223 +115,174 @@ export default function PerfilScreen() {
   // Recomendaciones en vivo según la edad que se está escribiendo.
   const grupo = grupoPorEdad(edad.trim() === '' ? null : parseInt(edad, 10));
 
+  const resumenIntol = intolerancias.length
+    ? intolerancias.slice(0, 3).map((i) => INTOLERANCIAS.find((x) => x.id === i)?.nombre ?? i).join(', ') +
+      (intolerancias.length > 3 ? ` +${intolerancias.length - 3}` : '')
+    : 'Ninguna marcada';
+  const resumenDieta = dietas.length ? dietas.map((d) => DIETAS.find((x) => x.id === d)?.nombre ?? d).join(', ') : 'Sin dieta concreta';
+  const avisosOk = disclaimerAceptado && (intolerancias.length === 0 || consentimientoSalud);
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Deslizable>
-      <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
-        <View style={styles.yo}>
-          <Avatar valor={avatar} tamano={92} />
-          <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
-        </View>
-        <Text style={styles.seccion}>Perfiles ({perfiles.length}/{MAX_PERFILES})</Text>
-        <Text style={styles.ayuda}>
-          Crea un perfil para cada persona (p. ej. tu hijo). Toda la app se adapta al perfil activo.
-        </Text>
-        <View style={styles.chips}>
-          {perfiles.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => cambiarPerfil(p.id)}
-              style={[styles.chip, styles.chipConIcono, p.id === perfil.id && styles.chipActivo]}
-            >
-              <Avatar valor={p.avatar} tamano={20} />
-              <Text style={[styles.chipTexto, p.id === perfil.id && { color: '#fff' }]}>{p.nombre}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {perfiles.length < MAX_PERFILES && (
-          <View style={styles.filaNuevo}>
-            <TextInput
-              style={[styles.input, { flex: 1 }]}
-              placeholder="Nombre del nuevo perfil (ej: Lucas)"
-              placeholderTextColor={colors.textMuted}
-              value={nuevoNombre}
-              onChangeText={setNuevoNombre}
-              maxLength={20}
-            />
-            <Pressable style={styles.botonNuevo} onPress={crearPerfil}>
-              <Text style={styles.botonGuardarTexto}>Añadir</Text>
-            </Pressable>
-          </View>
-        )}
-
-        <Text style={styles.seccion}>Nombre del perfil</Text>
-        <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
-
-        <Text style={styles.seccion}>Avatar</Text>
-        <Text style={styles.ayuda}>Elige el tuyo y toca Guardar.</Text>
-        <View style={styles.avatares}>
-          {AVATARES.map((a) => (
-            <Pressable
-              key={a}
-              onPress={() => setAvatar(a)}
-              style={[styles.avatarOpcion, a === avatar && styles.avatarOpcionActivo]}
-            >
-              <Avatar valor={a} tamano={a.startsWith('av:') ? 56 : 30} />
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.seccion}>Edad</Text>
-        <Text style={styles.ayuda}>Opcional. Sirve para mostrarte recomendaciones adecuadas a la edad.</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="number-pad"
-          placeholder="Ej: 6"
-          placeholderTextColor={colors.textMuted}
-          value={edad}
-          onChangeText={(t) => setEdad(t.replace(/[^0-9]/g, '').slice(0, 3))}
-          maxLength={3}
-        />
-
-        {grupo && (
-          <View style={styles.recoBox}>
-            <Text style={styles.recoTitulo}>
-              Recomendaciones · {grupo.nombre}
-            </Text>
-            <Text style={styles.recoResumen}>{grupo.resumen}</Text>
-            {grupo.consejos.map((c, i) => (
-              <View key={i} style={styles.recoFila}>
-                <Text style={styles.recoBullet}>•</Text>
-                <Text style={styles.recoTexto}>{c}</Text>
-              </View>
-            ))}
-            <Text style={styles.recoPie}>
-              Consejos generales de carácter informativo, no un criterio médico. Ante cualquier duda,
-              consulta con tu médico o pediatra.
-            </Text>
-          </View>
-        )}
-
-        <Text style={styles.seccion}>Intolerancias / alergias de {perfil.nombre}</Text>
-        <Text style={styles.ayuda}>Selecciona las que le afectan:</Text>
-        <View style={styles.lista}>
-          {INTOLERANCIAS.map((it, idx) => {
-            const activo = intolerancias.includes(it.id);
-            return (
-              <Pressable
-                key={it.id}
-                onPress={() => toggleIntolerancia(it.id)}
-                style={[styles.fila, idx === INTOLERANCIAS.length - 1 && { borderBottomWidth: 0 }]}
-              >
-                <IconoAlimento id={it.id} tamano={26} />
-                <Text style={styles.filaTexto}>{it.nombre}</Text>
-                <Switch value={activo} onValueChange={() => toggleIntolerancia(it.id)} />
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {intolerancias.includes('lactosa') && (
-          <View style={[styles.lista, { marginTop: 10 }]}>
-            <View style={[styles.fila, { borderBottomWidth: 0 }]}>
-              <Text style={styles.filaTexto}>
-                Es intolerancia a la lactosa, no alergia a la leche: los productos &quot;sin lactosa&quot; me sirven
-              </Text>
-              <Switch value={toleraSinLactosa} onValueChange={setToleraSinLactosa} />
+        <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.yo}>
+            <Avatar valor={avatar} tamano={72} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
+              <Text style={styles.ayuda}>Toca una sección para abrirla. Todo se adapta a este perfil.</Text>
             </View>
           </View>
-        )}
+          <SelectorPerfil />
 
-        <Text style={styles.seccion}>Tipo de dieta</Text>
-        <Text style={styles.ayuda}>Se aplicará como filtro en productos y recetas:</Text>
-        <View style={styles.chips}>
-          {DIETAS.map((d) => {
-            const activa = dietas.includes(d.id);
-            return (
-              <Pressable
-                key={d.id}
-                onPress={() => setDietas((a) => (activa ? a.filter((x) => x !== d.id) : [...a, d.id]))}
-                style={[styles.chip, styles.chipConIcono, activa && styles.chipActivo]}
-              >
-                <IconoAlimento id={d.id} tamano={18} />
-                <Text style={[styles.chipTexto, activa && { color: '#fff' }]}>{d.nombre}</Text>
+          <Desplegable titulo="Intolerancias y alergias" icono="shield" resumen={resumenIntol} abierto>
+            <View style={styles.chips}>
+              {INTOLERANCIAS.map((it) => {
+                const activo = intolerancias.includes(it.id);
+                return (
+                  <Pressable
+                    key={it.id}
+                    onPress={() => toggleIntolerancia(it.id)}
+                    style={[styles.chip, styles.chipConIcono, activo && styles.chipActivo]}
+                  >
+                    <IconoAlimento id={it.id} tamano={18} />
+                    <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{it.nombre}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {intolerancias.includes('lactosa') && (
+              <View style={[styles.fila, { marginTop: 6 }]}>
+                <Text style={styles.filaTexto}>Es intolerancia a la lactosa, no alergia: los productos &quot;sin lactosa&quot; me sirven</Text>
+                <Switch value={toleraSinLactosa} onValueChange={setToleraSinLactosa} />
+              </View>
+            )}
+          </Desplegable>
+
+          <Desplegable titulo="Tipo de dieta" icono="heart" resumen={resumenDieta}>
+            <View style={styles.chips}>
+              {DIETAS.map((d) => {
+                const activa = dietas.includes(d.id);
+                return (
+                  <Pressable
+                    key={d.id}
+                    onPress={() => setDietas((a) => (activa ? a.filter((x) => x !== d.id) : [...a, d.id]))}
+                    style={[styles.chip, styles.chipConIcono, activa && styles.chipActivo]}
+                  >
+                    <IconoAlimento id={d.id} tamano={18} />
+                    <Text style={[styles.chipTexto, activa && { color: '#fff' }]}>{d.nombre}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Desplegable>
+
+          <Desplegable titulo="Avatar y nombre" icono="user" resumen={`${nombre || perfil.nombre}`}>
+            <Text style={styles.etiqueta}>Nombre del perfil</Text>
+            <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
+            <Text style={styles.etiqueta}>Elige tu avatar</Text>
+            <View style={styles.avatares}>
+              {AVATARES.map((a) => (
+                <Pressable key={a} onPress={() => setAvatar(a)} style={[styles.avatarOpcion, a === avatar && styles.avatarOpcionActivo]}>
+                  <Avatar valor={a} tamano={46} />
+                </Pressable>
+              ))}
+            </View>
+          </Desplegable>
+
+          <Desplegable titulo="Edad y recomendaciones" icono="clock" resumen={edad ? `${edad} años${grupo ? ' · ' + grupo.nombre : ''}` : 'Opcional'}>
+            <TextInput
+              style={styles.input}
+              keyboardType="number-pad"
+              placeholder="Edad (ej: 6)"
+              placeholderTextColor={colors.textMuted}
+              value={edad}
+              onChangeText={(t) => setEdad(t.replace(/[^0-9]/g, '').slice(0, 3))}
+              maxLength={3}
+            />
+            {grupo && (
+              <View style={styles.recoBox}>
+                <Text style={styles.recoTitulo}>Recomendaciones · {grupo.nombre}</Text>
+                <Text style={styles.recoResumen}>{grupo.resumen}</Text>
+                {grupo.consejos.map((c, i) => (
+                  <View key={i} style={styles.recoFila}>
+                    <Text style={styles.recoBullet}>•</Text>
+                    <Text style={styles.recoTexto}>{c}</Text>
+                  </View>
+                ))}
+                <Text style={styles.recoPie}>Consejos generales, no un criterio médico. Ante cualquier duda, consulta con tu médico o pediatra.</Text>
+              </View>
+            )}
+          </Desplegable>
+
+          <Desplegable titulo="Casa y preferencias" icono="home" resumen={ubicacion || 'Opcional'}>
+            <Text style={styles.etiqueta}>Otras preferencias</Text>
+            <TextInput style={styles.input} placeholder="Ej: sin azúcar añadido…" placeholderTextColor={colors.textMuted} value={preferencias} onChangeText={setPreferencias} />
+            <Text style={styles.etiqueta}>Personas en casa</Text>
+            <TextInput style={styles.input} keyboardType="number-pad" value={numPersonas} onChangeText={setNumPersonas} />
+            <Text style={styles.etiqueta}>Ubicación habitual</Text>
+            <TextInput style={styles.input} placeholder="Ciudad o barrio" placeholderTextColor={colors.textMuted} value={ubicacion} onChangeText={setUbicacion} />
+          </Desplegable>
+
+          <Desplegable titulo="Perfiles de la familia" icono="plus" resumen={`${perfiles.length}/${MAX_PERFILES} perfiles`}>
+            <Text style={styles.ayuda}>Crea un perfil para cada persona (p. ej. tu hijo).</Text>
+            {perfiles.length < MAX_PERFILES && (
+              <View style={styles.filaNuevo}>
+                <TextInput style={[styles.input, { flex: 1 }]} placeholder="Nombre (ej: Lucas)" placeholderTextColor={colors.textMuted} value={nuevoNombre} onChangeText={setNuevoNombre} maxLength={20} />
+                <Pressable style={styles.botonNuevo} onPress={crearPerfil}>
+                  <Text style={styles.botonGuardarTexto}>Añadir</Text>
+                </Pressable>
+              </View>
+            )}
+            {perfiles.length > 1 && perfil.id !== ID_PRINCIPAL && (
+              <Pressable style={styles.botonEliminar} onPress={confirmarEliminar}>
+                <Text style={styles.botonEliminarTexto}>Eliminar el perfil &quot;{perfil.nombre}&quot;</Text>
               </Pressable>
-            );
-          })}
-        </View>
+            )}
+          </Desplegable>
 
-        <Text style={styles.seccion}>Otras preferencias alimentarias</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Ej: vegetariano, sin azúcar añadido..."
-          placeholderTextColor={colors.textMuted}
-          value={preferencias}
-          onChangeText={setPreferencias}
-        />
+          <Desplegable titulo="Avisos y permisos" icono="lock" resumen={avisosOk ? 'Aceptados' : 'Pendiente de aceptar'}>
+            <View style={styles.avisoBox}>
+              <Text style={styles.avisoTitulo}>Aviso importante</Text>
+              <Text style={styles.avisoTexto}>
+                La información de ingredientes y alérgenos procede de fabricantes y fuentes de terceros (como Open Food Facts) y puede no estar actualizada o completa. Verifica siempre la etiqueta antes de consumir, especialmente con una alergia grave. Libre es una ayuda informativa, no sustituye al criterio médico.
+              </Text>
+              <View style={styles.switchFila}>
+                <Switch value={disclaimerAceptado} onValueChange={setDisclaimerAceptado} />
+                <Text style={styles.switchTexto}>He leído y acepto este aviso</Text>
+              </View>
+            </View>
+            <View style={styles.avisoBox}>
+              <Text style={styles.avisoTitulo}>Tus datos de salud</Text>
+              <Text style={styles.avisoTexto}>El perfil se guarda en este móvil. Al filtrar productos se envían las intolerancias, sin tu nombre. Puedes retirar el permiso quitándolas.</Text>
+              <View style={styles.switchFila}>
+                <Switch value={consentimientoSalud} onValueChange={setConsentimientoSalud} />
+                <Text style={styles.switchTexto}>Consiento que Libre use las alergias e intolerancias de este perfil. Si es de un menor, soy su madre, padre o tutor.</Text>
+              </View>
+              <Pressable onPress={() => router.push('/privacidad')}>
+                <Text style={[styles.avisoTexto, { marginTop: 10, textDecorationLine: 'underline' }]}>Leer la política de privacidad</Text>
+              </Pressable>
+            </View>
+          </Desplegable>
+        </ScrollView>
+      </Deslizable>
 
-        <Text style={styles.seccion}>Número de personas en casa</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="number-pad"
-          value={numPersonas}
-          onChangeText={setNumPersonas}
-        />
-
-        <Text style={styles.seccion}>Ubicación habitual</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Ciudad o barrio"
-          placeholderTextColor={colors.textMuted}
-          value={ubicacion}
-          onChangeText={setUbicacion}
-        />
-
-        <View style={styles.avisoBox}>
-          <Text style={styles.avisoTitulo}>Aviso importante</Text>
-          <Text style={styles.avisoTexto}>
-            La información sobre ingredientes y alérgenos de Libre procede de etiquetados de
-            fabricantes y de fuentes de terceros (como Open Food Facts) y puede no estar
-            actualizada o completa. Libre no garantiza la exactitud de los datos. Verifica
-            siempre el etiquetado físico del producto antes de consumirlo, especialmente si
-            tienes una alergia grave. Libre es una herramienta de apoyo informativo, no un
-            sustituto del criterio médico.
-          </Text>
-          <View style={styles.switchFila}>
-            <Switch value={disclaimerAceptado} onValueChange={setDisclaimerAceptado} />
-            <Text style={styles.switchTexto}>He leído y acepto este aviso</Text>
-          </View>
-        </View>
-
-        <View style={styles.avisoBox}>
-          <Text style={styles.avisoTitulo}>Tus datos de salud</Text>
-          <Text style={styles.avisoTexto}>
-            El perfil se guarda en este móvil. Para filtrar productos, la lista de intolerancias se envía
-            con cada búsqueda, sin tu nombre. Puedes retirar el permiso quitando las intolerancias.
-          </Text>
-          <View style={styles.switchFila}>
-            <Switch value={consentimientoSalud} onValueChange={setConsentimientoSalud} />
-            <Text style={styles.switchTexto}>
-              Consiento que Libre use las alergias e intolerancias de este perfil. Si es de un menor, soy su
-              madre, padre o tutor.
-            </Text>
-          </View>
-          <Pressable onPress={() => router.push('/privacidad')}>
-            <Text style={[styles.avisoTexto, { marginTop: 10, textDecorationLine: 'underline' }]}>
-              Leer la política de privacidad
-            </Text>
-          </Pressable>
-        </View>
-
+      <View style={styles.barraGuardar}>
         <SoftPressable style={styles.botonGuardar} onPress={guardar} haptica>
           <Icono nombre="check" tamano={18} color="#fff" grosor={2.6} />
-          <Text style={styles.botonGuardarTexto}>Guardar</Text>
+          <Text style={styles.botonGuardarTexto}>Guardar perfil</Text>
         </SoftPressable>
-        {perfiles.length > 1 && perfil.id !== ID_PRINCIPAL && (
-          <Pressable style={styles.botonEliminar} onPress={confirmarEliminar}>
-            <Text style={styles.botonEliminarTexto}>Eliminar este perfil</Text>
-          </Pressable>
-        )}
-      </ScrollView>
-      </Deslizable>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { padding: 20, paddingBottom: 60 },
-  yo: { alignItems: 'center', gap: 6 },
+  contenido: { padding: 20, paddingBottom: 24 },
+  yo: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
+  etiqueta: { fontSize: 13, fontWeight: '700', color: colors.textOnDark, marginTop: 12, marginBottom: 6 },
+  barraGuardar: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg },
   yoNombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textDark },
   seccion: { fontSize: 15, fontWeight: '700', marginTop: 18, marginBottom: 4, color: colors.textOnDark },
   ayuda: { fontSize: 12, color: colors.textMutedOnDark, marginBottom: 10 },
@@ -374,7 +327,7 @@ const styles = StyleSheet.create({
   switchFila: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 10 },
   switchTexto: { fontSize: 13, color: colors.warningText, flexShrink: 1 },
   botonGuardar: {
-    marginTop: 24,
+    marginTop: 0,
     flexDirection: 'row',
     gap: 9,
     backgroundColor: colors.accent,
@@ -397,8 +350,8 @@ const styles = StyleSheet.create({
   chipTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600' },
   avatares: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   avatarOpcion: {
-    width: 64,
-    height: 64,
+    width: 54,
+    height: 54,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',

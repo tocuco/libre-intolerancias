@@ -1,13 +1,14 @@
 /**
- * Visita la web pública de los locales de src/data/osmBarcelona.json y busca menciones de opciones
- * sin gluten, sin lactosa, veganas y vegetarianas. Guarda el resultado en src/data/webBarcelona.json.
- * Mismo método que crawler-restaurantes/analizar.mjs, pero sin necesitar servidor.
+ * Visita la web pública de los locales de src/data/osm/*.json y busca menciones de opciones
+ * sin gluten, sin lactosa, veganas y vegetarianas. Guarda el resultado en src/data/webEspana.json
+ * (se suma a lo que ya hubiera). Mismo método que crawler-restaurantes/analizar.mjs, pero sin servidor.
  *
- *   node scripts/analizar-webs.mjs
+ *   node scripts/analizar-webs.mjs          todas las casillas (tarda horas en toda España)
+ *   node scripts/analizar-webs.mjs 40_-4    solo esas casillas (la del nombre de fichero en src/data/osm)
  *
  * Es orientativo: la app lo muestra como "según su web" y pide confirmarlo en el local.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const EN_PARALELO = 16;
 const AGENTE = 'Mozilla/5.0 (compatible; analizador-cartas/1.0)';
@@ -76,7 +77,16 @@ async function analizar(url) {
     .join('');
 }
 
-const datos = JSON.parse(readFileSync(new URL('../src/data/osmBarcelona.json', import.meta.url), 'utf8'));
+const DIR = new URL('../src/data/osm/', import.meta.url);
+const SALIDA = new URL('../src/data/webEspana.json', import.meta.url);
+const pedidas = process.argv.slice(2).map((a) => a.toUpperCase());
+const datos = { restaurantes: [], supermercados: [] };
+for (const f of readdirSync(DIR).filter((n) => /^-?\d+_-?\d+\.json$/.test(n))) {
+  if (pedidas.length && !pedidas.includes(f.replace('.json', ''))) continue;
+  const d = JSON.parse(readFileSync(new URL(f, DIR), 'utf8'));
+  datos.restaurantes.push(...d.restaurantes);
+  datos.supermercados.push(...d.supermercados);
+}
 /** web → ids de los locales que la comparten (las cadenas repiten la misma) */
 const webs = new Map();
 for (const [filas, columna] of [[datos.restaurantes, 8], [datos.supermercados, 14]]) {
@@ -89,7 +99,7 @@ for (const [filas, columna] of [[datos.restaurantes, 8], [datos.supermercados, 1
 }
 
 console.log(`${webs.size} webs por revisar…`);
-const resultado = {};
+const resultado = existsSync(SALIDA) ? JSON.parse(readFileSync(SALIDA, 'utf8')) : {};
 const cola = [...webs];
 let hechas = 0;
 let fallos = 0;
@@ -108,7 +118,7 @@ await Promise.all(
   })
 );
 
-writeFileSync(new URL('../src/data/webBarcelona.json', import.meta.url), JSON.stringify(resultado));
+writeFileSync(SALIDA, JSON.stringify(resultado));
 const cuenta = (letra) => Object.values(resultado).filter((m) => m.includes(letra)).length;
 console.log(
   `Locales con menciones: ${Object.keys(resultado).length} (sin gluten ${cuenta('g')}, sin lactosa ${cuenta('l')}, vegano ${cuenta('v')}, vegetariano ${cuenta('t')}). Webs sin respuesta: ${fallos}`

@@ -12,7 +12,8 @@ import { usePerfil } from '../../src/lib/PerfilContext';
 import { MAPA_HTML } from '../../src/lib/mapaHtml';
 import {
   Bounds,
-  MAX_SPAN_GRADOS,
+  MAX_SPAN_SUPERS,
+  MAX_SPAN_LOCALES,
   Tienda,
   cargarSupermercados,
   distanciaKm,
@@ -158,9 +159,9 @@ export default function TiendasScreen() {
     async (b: Bounds & { zoom: number }) => {
       ultimoBounds.current = b;
       const span = Math.max(b.norte - b.sur, b.este - b.oeste);
-      // Los supermercados solo se cargan de cerca (fuera de Barcelona salen de Overpass, que es pesado).
-      // Los restaurantes van acotados con límite, así que se pueden ver más alejados.
-      if (modo === 'supermercados' && span > MAX_SPAN_GRADOS) {
+      // Los datos de toda España van dentro de la app: se muestran hasta cierta distancia para que el
+      // móvil no vaya a tirones. Más lejos se pide acercar el mapa.
+      if (span > (modo === 'supermercados' ? MAX_SPAN_SUPERS : MAX_SPAN_LOCALES)) {
         setLejos(true);
         return;
       }
@@ -394,7 +395,7 @@ export default function TiendasScreen() {
           {cargando && <ActivityIndicator color={colors.accent} size="small" />}
           <Text style={styles.estadoTexto}>
             {lejos
-              ? 'Acerca el mapa (o busca una ciudad) para ver tiendas'
+              ? `Acerca el mapa (o busca una ciudad) para ver ${modo === 'supermercados' ? 'tiendas' : 'restaurantes'}`
               : error ??
                 (modo === 'supermercados'
                   ? `${visibles.length} tiendas en esta zona`

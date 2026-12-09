@@ -28,9 +28,12 @@ const ENDPOINTS = [
   'https://overpass.openstreetmap.fr/api/interpreter',
 ];
 
-// Por debajo de este tamaño de vista (grados) pedimos datos; más lejos el mapa pide acercar.
-// Áreas grandes en ciudades como Madrid o Barcelona hacen que Overpass agote el tiempo.
-export const MAX_SPAN_GRADOS = 0.25;
+// Por debajo de este tamaño de vista (grados) se muestran datos; más lejos el mapa pide acercar.
+export const MAX_SPAN_SUPERS = 1.0; // datos de la app (toda España)
+export const MAX_SPAN_LOCALES = 1.5;
+// Si falta un sitio en los datos de la app se consulta OpenStreetMap, pero solo en áreas pequeñas:
+// en ciudades grandes Overpass agota el tiempo.
+const MAX_SPAN_OVERPASS = 0.25;
 
 const cache = new Map<string, Tienda[]>();
 
@@ -50,9 +53,10 @@ export function redondear(b: Bounds): Bounds {
 }
 
 export async function cargarSupermercados(area: Bounds, signal?: AbortSignal): Promise<Tienda[]> {
-  // En la provincia de Barcelona los datos van dentro de la app; fuera se consulta OpenStreetMap
+  // Los datos de toda España van dentro de la app; solo si faltan se consulta OpenStreetMap
   const locales = supermercadosLocales(area);
   if (locales.length > 0) return locales;
+  if (Math.max(area.norte - area.sur, area.este - area.oeste) > MAX_SPAN_OVERPASS) return [];
 
   const b = redondear(area);
   const clave = claveCelda(b);
