@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Deslizable from '../../src/components/Deslizable';
 import { View, StyleSheet, TextInput, ScrollView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '../../src/components/Texto';
@@ -15,11 +16,11 @@ import { colors, fuente, radius, sombra } from '../../src/theme';
 
 const MOMENTOS = [
   { id: 'todas', label: 'Todas' },
-  { id: 'Desayuno', label: '🌅 Desayuno' },
-  { id: 'Comida', label: '🍽️ Comida' },
-  { id: 'Merienda', label: '🍪 Merienda' },
-  { id: 'Cena', label: '🌙 Cena' },
-  { id: 'Postre', label: '🍰 Postre' },
+  { id: 'Desayuno', label: 'Desayuno' },
+  { id: 'Comida', label: 'Comida' },
+  { id: 'Merienda', label: 'Merienda' },
+  { id: 'Cena', label: 'Cena' },
+  { id: 'Postre', label: 'Postre' },
 ];
 const TIEMPOS = [
   { id: '0', label: 'Cualquiera' },
@@ -35,9 +36,9 @@ const DIFICULTADES = [
 ];
 const COSTES = [
   { id: 'todos', label: 'Todos' },
-  { id: '€', label: '€ Económica' },
-  { id: '€€', label: '€€ Media' },
-  { id: '€€€', label: '€€€ Especial' },
+  { id: '€', label: 'Económica' },
+  { id: '€€', label: 'Media' },
+  { id: '€€€', label: 'Especial' },
 ];
 const ORDENES = [
   { id: 'sugeridas', label: 'Sugeridas' },
@@ -99,6 +100,7 @@ export default function RecetasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <Deslizable>
       <View style={styles.contenido}>
         <Text style={styles.titulo}>Recetas para {perfil.nombre}</Text>
         <SelectorPerfil />
@@ -141,7 +143,7 @@ export default function RecetasScreen() {
               <GrupoChips
                 titulo="Dieta"
                 multi
-                opciones={DIETAS.map((d) => ({ id: d.id, label: `${d.emoji} ${d.nombre}` }))}
+                opciones={DIETAS.map((d) => ({ id: d.id, label: d.nombre }))}
                 valor={dietas}
                 onChange={(v) => setDietas(v as string[])}
               />
@@ -168,7 +170,7 @@ export default function RecetasScreen() {
           contentContainerStyle={{ paddingTop: 4, paddingBottom: 110 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={styles.vacio}>No hay recetas con esos filtros 🍳</Text>}
+          ListEmptyComponent={<Text style={styles.vacio}>No hay recetas con esos filtros</Text>}
           renderItem={({ item }) => (
             <SoftPressable style={styles.card} onPress={() => router.push(`/receta/${item.id}`)} escala={0.975} haptica>
               <View style={styles.emojiCaja}>
@@ -179,7 +181,7 @@ export default function RecetasScreen() {
                   {item.nombre}
                 </Text>
                 <Text style={styles.meta} numberOfLines={1}>
-                  {item.momento} · ⏱ {item.tiempoMin} min · {item.dificultad} · {item.costeAprox}
+                  {item.momento} · {item.tiempoMin} min · {item.dificultad} · {item.costeAprox}
                 </Text>
                 {(item.dietas ?? []).length > 0 && (
                   <Text style={styles.dietaTag} numberOfLines={1}>
@@ -192,6 +194,7 @@ export default function RecetasScreen() {
           )}
         />
       </View>
+      </Deslizable>
     </SafeAreaView>
   );
 }
@@ -199,7 +202,7 @@ export default function RecetasScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
-  titulo: { fontSize: 23, fontWeight: '800', color: colors.textOnDark, marginBottom: 12 },
+  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 12 },
   filaBusqueda: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   buscador: {
     flex: 1,

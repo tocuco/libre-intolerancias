@@ -32,6 +32,13 @@ function separarTrazas(texto: string): { ingredientes: string; trazas: string } 
   return { ingredientes: texto.slice(0, m.index), trazas: texto.slice(m.index) };
 }
 
+const PALABRAS_CASTELLANO = ['ingredientes', 'azucar', 'harina', 'agua', 'aceite', 'sal', 'leche', 'contiene', 'conservador', 'emulgente', 'aroma', 'almidon', 'girasol', 'puede contener'];
+
+function pareceCastellano(texto: string): boolean {
+  const t = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return PALABRAS_CASTELLANO.filter((p) => new RegExp(`(^|[^a-z])${p}($|[^a-z])`).test(t)).length >= 2;
+}
+
 /**
  * Analiza el texto leído de una etiqueta contra las intolerancias del perfil.
  * Prioridades: alérgeno en ingredientes → NO APTO; trazas → PRECAUCIÓN; si la foto no permite
@@ -134,6 +141,16 @@ export function analizarEtiqueta(
       trazas,
       marcas,
       mensaje: `No he visto nada que lo descarte, pero con una foto no puedo confirmar que sea ${comprobables.join(' ni ')}.`,
+    };
+  }
+  // Solo se reconocen bien las etiquetas en castellano: en otro idioma no se puede dar por apto
+  if (!pareceCastellano(texto)) {
+    return {
+      veredicto: 'precaucion',
+      conflictos,
+      trazas,
+      marcas,
+      mensaje: 'La etiqueta no parece estar en castellano, así que no puedo comprobarla con seguridad. No la des por apta.',
     };
   }
   return {

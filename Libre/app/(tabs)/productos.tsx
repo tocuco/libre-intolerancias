@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Deslizable from '../../src/components/Deslizable';
 import { View, StyleSheet, TextInput, ActivityIndicator, ScrollView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '../../src/components/Texto';
@@ -21,35 +22,35 @@ import { colors, fuente, radius, sombra } from '../../src/theme';
 
 const CATEGORIAS_DB = [
   { id: 'todas', label: 'Todas' },
-  { id: 'en:dairies', label: '🥛 Lácteos' },
-  { id: 'en:cheeses', label: '🧀 Quesos' },
-  { id: 'en:yogurts', label: '🥣 Yogures' },
-  { id: 'en:meats-and-their-products', label: '🥩 Carnes' },
-  { id: 'en:fishes-and-their-products', label: '🐟 Pescado' },
-  { id: 'en:breads', label: '🍞 Pan' },
-  { id: 'en:cereals-and-potatoes', label: '🌾 Cereales' },
-  { id: 'en:fruits-and-vegetables-based-foods', label: '🥕 Frutas y verduras' },
-  { id: 'en:legumes-and-their-products', label: '🫘 Legumbres' },
-  { id: 'en:nuts-and-their-products', label: '🌰 Frutos secos' },
-  { id: 'en:beverages', label: '🥤 Bebidas' },
-  { id: 'en:plant-based-beverages', label: '🌱 Bebidas vegetales' },
-  { id: 'en:snacks', label: '🍿 Snacks' },
-  { id: 'en:biscuits-and-cakes', label: '🍪 Galletas y bollería' },
-  { id: 'en:sweet-snacks', label: '🍬 Dulces' },
-  { id: 'en:cocoa-and-its-products', label: '🍫 Chocolate' },
-  { id: 'en:spreads', label: '🥜 Untables' },
-  { id: 'en:breakfasts', label: '🌅 Desayunos' },
-  { id: 'en:desserts', label: '🍰 Postres' },
-  { id: 'en:meals', label: '🍲 Platos preparados' },
-  { id: 'en:canned-foods', label: '🥫 Conservas' },
-  { id: 'en:frozen-foods', label: '🧊 Congelados' },
-  { id: 'en:sauces', label: '🍅 Salsas' },
-  { id: 'en:condiments', label: '🧂 Condimentos' },
+  { id: 'en:dairies', label: 'Lácteos' },
+  { id: 'en:cheeses', label: 'Quesos' },
+  { id: 'en:yogurts', label: 'Yogures' },
+  { id: 'en:meats-and-their-products', label: 'Carnes' },
+  { id: 'en:fishes-and-their-products', label: 'Pescado' },
+  { id: 'en:breads', label: 'Pan' },
+  { id: 'en:cereals-and-potatoes', label: 'Cereales' },
+  { id: 'en:fruits-and-vegetables-based-foods', label: 'Frutas y verduras' },
+  { id: 'en:legumes-and-their-products', label: 'Legumbres' },
+  { id: 'en:nuts-and-their-products', label: 'Frutos secos' },
+  { id: 'en:beverages', label: 'Bebidas' },
+  { id: 'en:plant-based-beverages', label: 'Bebidas vegetales' },
+  { id: 'en:snacks', label: 'Snacks' },
+  { id: 'en:biscuits-and-cakes', label: 'Galletas y bollería' },
+  { id: 'en:sweet-snacks', label: 'Dulces' },
+  { id: 'en:cocoa-and-its-products', label: 'Chocolate' },
+  { id: 'en:spreads', label: 'Untables' },
+  { id: 'en:breakfasts', label: 'Desayunos' },
+  { id: 'en:desserts', label: 'Postres' },
+  { id: 'en:meals', label: 'Platos preparados' },
+  { id: 'en:canned-foods', label: 'Conservas' },
+  { id: 'en:frozen-foods', label: 'Congelados' },
+  { id: 'en:sauces', label: 'Salsas' },
+  { id: 'en:condiments', label: 'Condimentos' },
 ];
 const SUPERS_DB = [{ id: 'todos', label: 'Todos' }, ...CADENAS.filter((c) => c.id !== 'otros').map((c) => ({ id: c.id, label: c.nombre }))];
 const ESTADOS = [
   { id: 'todos', label: 'Todos' },
-  { id: 'compatibles', label: '✅ Solo aptos (sin trazas)' },
+  { id: 'compatibles', label: 'Solo aptos (sin trazas)' },
   { id: 'sin_no_aptos', label: 'Sin mis alérgenos' },
 ];
 const PRECIOS = [
@@ -119,6 +120,7 @@ export default function ProductosScreen() {
           nutriscore: nutri === 'ab' ? ['a', 'b'] : nutri === 'abc' ? ['a', 'b', 'c'] : undefined,
           orden: orden as OrdenDb,
           intolerancias: perfil.intolerancias,
+          toleraSinLactosa: perfil.toleraSinLactosa,
           excluirAlergenos: estado !== 'todos',
           excluirTrazas: estado === 'compatibles',
           pagina: pag,
@@ -204,6 +206,7 @@ export default function ProductosScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <Deslizable>
       <View style={styles.contenido}>
         <Text style={styles.titulo}>Productos para {perfil.nombre}</Text>
         <SelectorPerfil />
@@ -250,7 +253,7 @@ export default function ProductosScreen() {
                 <GrupoChips
                   titulo="Dieta (solo catálogo sin conexión)"
                   multi
-                  opciones={DIETAS.map((d) => ({ id: d.id, label: `${d.emoji} ${d.nombre}` }))}
+                  opciones={DIETAS.map((d) => ({ id: d.id, label: d.nombre }))}
                   valor={dietas}
                   onChange={(v) => setDietas(v as string[])}
                 />
@@ -290,7 +293,7 @@ export default function ProductosScreen() {
               if (hayMas && !cargando) cargar(pagina + 1);
             }}
             ListEmptyComponent={
-              cargando ? null : <Text style={styles.vacio}>No hay productos con esos filtros 🔍</Text>
+              cargando ? null : <Text style={styles.vacio}>No hay productos con esos filtros</Text>
             }
             ListFooterComponent={
               cargando && items.length > 0 ? (
@@ -313,6 +316,7 @@ export default function ProductosScreen() {
           />
         )}
       </View>
+      </Deslizable>
     </SafeAreaView>
   );
 }
@@ -320,7 +324,7 @@ export default function ProductosScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
-  titulo: { fontSize: 23, fontWeight: '800', color: colors.textOnDark, marginBottom: 12 },
+  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 12 },
   filaBusqueda: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   buscador: {
     flex: 1,

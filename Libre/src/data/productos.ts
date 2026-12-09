@@ -28,6 +28,14 @@ export interface Producto {
   nutriscoreEstimado?: boolean;
   /** true si la ficha no tiene ingredientes registrados: no se puede comprobar contra el perfil */
   datosIncompletos?: boolean;
+  /** Idioma de los ingredientes cuando no es castellano ('?' si no se sabe). Nunca sale como "apto". */
+  idiomaExtranjero?: string;
+  nombreExtranjero?: boolean;
+  /** Ya traducido automáticamente al castellano */
+  traducido?: boolean;
+  ingredientesOriginales?: string;
+  /** Grupo NOVA: 4 = ultraprocesado */
+  nova?: number;
   /** Foto frontal en tamaño grande, si la hay */
   fotoGrande?: string;
   /** Fotos de la etiqueta de ingredientes y de la tabla nutricional (Open Food Facts) */

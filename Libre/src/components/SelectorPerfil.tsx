@@ -1,4 +1,6 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
+import Avatar from './Avatar';
 import { Text } from './Texto';
 import { router } from 'expo-router';
 import SoftPressable from './SoftPressable';
@@ -23,7 +25,8 @@ export default function SelectorPerfil() {
           onPress={() => cambiarPerfil(p.id)}
           style={[styles.chip, p.id === perfil.id && styles.chipActivo]}
         >
-          <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]}>{p.avatar} {p.nombre}</Text>
+          <Avatar valor={p.avatar} tamano={22} />
+          <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]}>{p.nombre}</Text>
         </SoftPressable>
       ))}
       {perfiles.length < MAX_PERFILES && (
@@ -41,6 +44,9 @@ const styles = StyleSheet.create({
   // paddingVertical da holgura para que el ScrollView horizontal no recorte los chips por abajo.
   fila: { gap: 8, alignItems: 'center', paddingVertical: 3 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 999,

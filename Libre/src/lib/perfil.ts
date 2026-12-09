@@ -8,7 +8,11 @@ export const MAX_PERFILES = 4;
 export const ID_PRINCIPAL = 'principal';
 
 /** Avatares elegibles para cada miembro de la familia. El primero es el de por defecto. */
-export const AVATARES = ['🙂', '👦', '👧', '🧒', '👶', '👩', '👨', '🧑', '👵', '👴', '🧔', '👩‍🦰'];
+export const AVATARES = [
+  // Los de la marca primero (dibujos en components/Avatar.tsx); los emojis se mantienen
+  'av:frenchie', 'av:cafe', 'av:lofi', 'av:nube', 'av:aguacate', 'av:matcha', 'av:croissant', 'av:fresa', 'av:planta',
+  'av:luna', 'av:perezoso', 'av:tostada',
+  '🙂', '👦', '👧', '🧒', '👶', '👩', '👨', '🧑', '👵', '👴', '🧔', '👩‍🦰'];
 
 export interface Perfil {
   id: string;

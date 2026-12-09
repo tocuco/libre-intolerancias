@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, TextInput, Switch, Alert, Platform, ToastAndroid } from 'react-native';
-import { Text } from '../src/components/Texto';
+import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { DIETAS, DietaId, INTOLERANCIAS, IntoleranciaId } from '../src/data/intolerancias';
-import { grupoPorEdad } from '../src/data/recomendacionesEdad';
-import { usePerfil } from '../src/lib/PerfilContext';
-import { AVATARES, ID_PRINCIPAL, MAX_PERFILES } from '../src/lib/perfil';
-import SoftPressable from '../src/components/SoftPressable';
-import Icono from '../src/components/Icono';
-import { colors, fuente, radius, sombra } from '../src/theme';
+import { DIETAS, DietaId, INTOLERANCIAS, IntoleranciaId } from '../../src/data/intolerancias';
+import { grupoPorEdad } from '../../src/data/recomendacionesEdad';
+import { usePerfil } from '../../src/lib/PerfilContext';
+import { AVATARES, ID_PRINCIPAL, MAX_PERFILES } from '../../src/lib/perfil';
+import SoftPressable from '../../src/components/SoftPressable';
+import Icono from '../../src/components/Icono';
+import Avatar from '../../src/components/Avatar';
+import Deslizable from '../../src/components/Deslizable';
+import IconoAlimento from '../../src/components/IconoAlimento';
+import { colors, fuente, radius, sombra } from '../../src/theme';
 
 export default function PerfilScreen() {
   const { perfil, perfiles, cargando, actualizarPerfil, cambiarPerfil, anadirPerfil, eliminarPerfil } =
@@ -99,10 +102,10 @@ export default function PerfilScreen() {
       consentimientoSalud,
     });
     // Confirmación breve que se cierra sola, sin pasos extra.
-    if (Platform.OS === 'android') ToastAndroid.show('Guardado ✓', ToastAndroid.SHORT);
+    if (Platform.OS === 'android') ToastAndroid.show('Guardado', ToastAndroid.SHORT);
     // Tras guardar, vuelve a la búsqueda de productos (ya muestra "Productos para <nombre>",
     // que confirma que el perfil se aplicó) en lugar de obligar a pulsar la flecha atrás.
-    router.replace('/productos');
+    router.navigate('/productos');
   }
 
   if (cargando) return null;
@@ -111,8 +114,13 @@ export default function PerfilScreen() {
   const grupo = grupoPorEdad(edad.trim() === '' ? null : parseInt(edad, 10));
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <Deslizable>
       <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+        <View style={styles.yo}>
+          <Avatar valor={avatar} tamano={92} />
+          <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
+        </View>
         <Text style={styles.seccion}>Perfiles ({perfiles.length}/{MAX_PERFILES})</Text>
         <Text style={styles.ayuda}>
           Crea un perfil para cada persona (p. ej. tu hijo). Toda la app se adapta al perfil activo.
@@ -122,9 +130,10 @@ export default function PerfilScreen() {
             <Pressable
               key={p.id}
               onPress={() => cambiarPerfil(p.id)}
-              style={[styles.chip, p.id === perfil.id && styles.chipActivo]}
+              style={[styles.chip, styles.chipConIcono, p.id === perfil.id && styles.chipActivo]}
             >
-              <Text style={[styles.chipTexto, p.id === perfil.id && { color: '#fff' }]}>{p.avatar} {p.nombre}</Text>
+              <Avatar valor={p.avatar} tamano={20} />
+              <Text style={[styles.chipTexto, p.id === perfil.id && { color: '#fff' }]}>{p.nombre}</Text>
             </Pressable>
           ))}
         </View>
@@ -148,7 +157,7 @@ export default function PerfilScreen() {
         <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
 
         <Text style={styles.seccion}>Avatar</Text>
-        <Text style={styles.ayuda}>Elige un icono para distinguir a cada persona de la familia.</Text>
+        <Text style={styles.ayuda}>Elige el tuyo y toca Guardar.</Text>
         <View style={styles.avatares}>
           {AVATARES.map((a) => (
             <Pressable
@@ -156,7 +165,7 @@ export default function PerfilScreen() {
               onPress={() => setAvatar(a)}
               style={[styles.avatarOpcion, a === avatar && styles.avatarOpcionActivo]}
             >
-              <Text style={styles.avatarEmoji}>{a}</Text>
+              <Avatar valor={a} tamano={a.startsWith('av:') ? 56 : 30} />
             </Pressable>
           ))}
         </View>
@@ -176,7 +185,7 @@ export default function PerfilScreen() {
         {grupo && (
           <View style={styles.recoBox}>
             <Text style={styles.recoTitulo}>
-              {grupo.emoji} Recomendaciones · {grupo.nombre}
+              Recomendaciones · {grupo.nombre}
             </Text>
             <Text style={styles.recoResumen}>{grupo.resumen}</Text>
             {grupo.consejos.map((c, i) => (
@@ -203,7 +212,7 @@ export default function PerfilScreen() {
                 onPress={() => toggleIntolerancia(it.id)}
                 style={[styles.fila, idx === INTOLERANCIAS.length - 1 && { borderBottomWidth: 0 }]}
               >
-                <Text style={styles.filaEmoji}>{it.emoji}</Text>
+                <IconoAlimento id={it.id} tamano={26} />
                 <Text style={styles.filaTexto}>{it.nombre}</Text>
                 <Switch value={activo} onValueChange={() => toggleIntolerancia(it.id)} />
               </Pressable>
@@ -231,11 +240,10 @@ export default function PerfilScreen() {
               <Pressable
                 key={d.id}
                 onPress={() => setDietas((a) => (activa ? a.filter((x) => x !== d.id) : [...a, d.id]))}
-                style={[styles.chip, activa && styles.chipActivo]}
+                style={[styles.chip, styles.chipConIcono, activa && styles.chipActivo]}
               >
-                <Text style={[styles.chipTexto, activa && { color: '#fff' }]}>
-                  {d.emoji} {d.nombre}
-                </Text>
+                <IconoAlimento id={d.id} tamano={18} />
+                <Text style={[styles.chipTexto, activa && { color: '#fff' }]}>{d.nombre}</Text>
               </Pressable>
             );
           })}
@@ -268,7 +276,7 @@ export default function PerfilScreen() {
         />
 
         <View style={styles.avisoBox}>
-          <Text style={styles.avisoTitulo}>⚠️ Aviso importante</Text>
+          <Text style={styles.avisoTitulo}>Aviso importante</Text>
           <Text style={styles.avisoTexto}>
             La información sobre ingredientes y alérgenos de Libre procede de etiquetados de
             fabricantes y de fuentes de terceros (como Open Food Facts) y puede no estar
@@ -284,7 +292,7 @@ export default function PerfilScreen() {
         </View>
 
         <View style={styles.avisoBox}>
-          <Text style={styles.avisoTitulo}>🔒 Tus datos de salud</Text>
+          <Text style={styles.avisoTitulo}>Tus datos de salud</Text>
           <Text style={styles.avisoTexto}>
             El perfil se guarda en este móvil. Para filtrar productos, la lista de intolerancias se envía
             con cada búsqueda, sin tu nombre. Puedes retirar el permiso quitando las intolerancias.
@@ -313,6 +321,7 @@ export default function PerfilScreen() {
           </Pressable>
         )}
       </ScrollView>
+      </Deslizable>
     </SafeAreaView>
   );
 }
@@ -320,6 +329,8 @@ export default function PerfilScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { padding: 20, paddingBottom: 60 },
+  yo: { alignItems: 'center', gap: 6 },
+  yoNombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textDark },
   seccion: { fontSize: 15, fontWeight: '700', marginTop: 18, marginBottom: 4, color: colors.textOnDark },
   ayuda: { fontSize: 12, color: colors.textMutedOnDark, marginBottom: 10 },
   lista: {
@@ -336,7 +347,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
     gap: 10,
   },
-  filaEmoji: { fontSize: 18 },
+  chipConIcono: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   filaTexto: { flex: 1, fontSize: 14, color: colors.textDark, fontWeight: '500' },
   input: {
     borderWidth: 1,
@@ -386,8 +397,8 @@ const styles = StyleSheet.create({
   chipTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600' },
   avatares: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   avatarOpcion: {
-    width: 44,
-    height: 44,
+    width: 64,
+    height: 64,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',

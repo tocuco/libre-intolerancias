@@ -1,8 +1,10 @@
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Deslizable from '../../src/components/Deslizable';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { contarMisResenas } from '../../src/lib/resenasLocales';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import { RECETAS } from '../../src/data/recetas';
 import { nombreIntolerancia } from '../../src/data/intolerancias';
@@ -10,49 +12,56 @@ import QuickAction from '../../src/components/QuickAction';
 import SelectorPerfil from '../../src/components/SelectorPerfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Aparece from '../../src/components/Aparece';
+import Marca from '../../src/components/Marca';
 import Icono, { NombreIcono } from '../../src/components/Icono';
-import { colors, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra, fuente } from '../../src/theme';
 
 const ACCESOS: { icono: NombreIcono; color: string; tinte: string; label: string; ruta: string }[] = [
-  { icono: 'search', color: '#0A6B52', tinte: '#D8F2E8', label: 'Productos', ruta: '/productos' },
-  { icono: 'pin', color: '#C6482F', tinte: '#FFE1D7', label: 'Tiendas', ruta: '/tiendas' },
-  { icono: 'pot', color: '#B67D04', tinte: '#FFF0C9', label: 'Recetas', ruta: '/recetas' },
-  { icono: 'barcode', color: '#2F6BD6', tinte: '#DCEBFF', label: 'Escanear', ruta: '/escaner' },
-  { icono: 'camera', color: '#5A46D6', tinte: '#E4DDFF', label: 'Etiqueta', ruta: '/etiqueta' },
-  { icono: 'user', color: '#D63384', tinte: '#FFE3EF', label: 'Perfiles', ruta: '/perfil' },
-  { icono: 'list', color: '#0A6B52', tinte: '#D9F3EC', label: 'Lista', ruta: '/lista' },
+  { icono: 'search', color: '#2E9E8F', tinte: '#DDF2EE', label: 'Productos', ruta: '/productos' },
+  { icono: 'pin', color: '#C93D6A', tinte: '#FBE0E7', label: 'Tiendas', ruta: '/tiendas' },
+  { icono: 'pot', color: '#B46A12', tinte: '#FFEBC7', label: 'Recetas', ruta: '/recetas' },
+  { icono: 'barcode', color: '#1F6F66', tinte: '#E7F4E0', label: 'Escanear', ruta: '/escaner' },
+  { icono: 'user', color: '#B4543A', tinte: '#FFE2D5', label: 'Perfiles', ruta: '/perfil' },
+  { icono: 'list', color: '#2E9E8F', tinte: '#DDF2EE', label: 'Lista', ruta: '/lista' },
 ];
 
 export default function InicioScreen() {
   const { perfil } = usePerfil();
+  const [misResenas, setMisResenas] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      contarMisResenas().then(setMisResenas);
+    }, [])
+  );
   const recomendada = RECETAS[0];
   const resumen = perfil.intolerancias.slice(0, 3).map(nombreIntolerancia).join(' · ');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <Deslizable>
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
         <Aparece>
-          <LinearGradient
-            colors={[colors.accentDeep, colors.accent, colors.lavanda]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}
-          >
-            <View style={styles.heroBurbuja1} />
-            <View style={styles.heroBurbuja2} />
-            <Text style={styles.saludo}>Hola, {perfil.nombre} 👋</Text>
+          <View style={styles.cabecera}>
+            <Marca tamano={38} />
+            <Text style={styles.logotipo}>libre</Text>
+          </View>
+          <View style={styles.hero}>
+            <View style={styles.heroMarca}>
+              <Marca tamano={190} color="rgba(88,188,171,0.28)" hoja="rgba(88,188,171,0.18)" />
+            </View>
+            <Text style={styles.saludo}>Hola, {perfil.nombre}</Text>
             <Text style={styles.titulo}>Come sin miedo,{'\n'}vive sin límites</Text>
-            <Text style={styles.saludo}>Sin gluten, sin lactosa, alergias y vegano</Text>
+            <Text style={styles.lema}>Sin gluten, sin lactosa, alergias y vegano</Text>
             {perfil.intolerancias.length > 0 && (
               <View style={styles.heroPill}>
-                <Icono nombre="shield" tamano={14} color="#fff" grosor={2.2} />
+                <Icono nombre="shield" tamano={14} color={colors.accentDeep} grosor={2.2} />
                 <Text style={styles.heroPillTexto} numberOfLines={1}>
                   {resumen}
                   {perfil.intolerancias.length > 3 ? ` +${perfil.intolerancias.length - 3}` : ''}
                 </Text>
               </View>
             )}
-          </LinearGradient>
+          </View>
         </Aparece>
 
         <Aparece retraso={80} style={{ marginTop: 16 }}>
@@ -81,12 +90,25 @@ export default function InicioScreen() {
           <Aparece retraso={120}>
             <SoftPressable style={styles.avisoBox} onPress={() => router.push('/perfil')} escala={0.98} haptica>
               <Text style={styles.avisoTexto}>
-                ✨ Aún no has configurado las intolerancias de {perfil.nombre}. Toca aquí para personalizar
+                Aún no has configurado las intolerancias de {perfil.nombre}. Toca aquí para personalizar
                 toda la app.
               </Text>
             </SoftPressable>
           </Aparece>
         )}
+
+        <SoftPressable style={styles.comunidad} onPress={() => router.push('/tiendas')} escala={0.98} haptica>
+          <Icono nombre="heart" tamano={30} color={colors.frambuesa} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.comunidadTitulo}>Entre todos comemos mejor</Text>
+            <Text style={styles.comunidadTexto}>
+              {misResenas > 0
+                ? `Gracias: has compartido ${misResenas} ${misResenas === 1 ? 'experiencia' : 'experiencias'}. ¿Dónde más has comido?`
+                : '¿Has comido en un sitio que te cuidó bien (o mal)? Tu opinión ayuda a otras personas como tú.'}
+            </Text>
+            <Text style={styles.comunidadEnlace}>Compartir mi experiencia</Text>
+          </View>
+        </SoftPressable>
 
         <View style={styles.grid}>
           {ACCESOS.map((a, i) => (
@@ -116,13 +138,14 @@ export default function InicioScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.recomendacionNombre}>{recomendada.nombre}</Text>
               <Text style={styles.recomendacionMeta}>
-                ⏱ {recomendada.tiempoMin} min · {recomendada.dificultad}
+                {recomendada.tiempoMin} min · {recomendada.dificultad}
               </Text>
             </View>
             <Icono nombre="chevron" tamano={20} color={colors.textMuted} grosor={2.2} />
           </SoftPressable>
         </Aparece>
       </ScrollView>
+      </Deslizable>
     </SafeAreaView>
   );
 }
@@ -130,31 +153,33 @@ export default function InicioScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  logotipo: { fontSize: 27, fontFamily: fuente.titulo, color: colors.accentDeep, letterSpacing: -0.5 },
   hero: {
-    borderRadius: radius.xl,
-    paddingVertical: 26,
+    backgroundColor: colors.accentSoft,
+    borderRadius: 28,
+    borderBottomRightRadius: 72,
+    paddingVertical: 24,
     paddingHorizontal: 22,
     overflow: 'hidden',
   },
-  heroBurbuja1: { position: 'absolute', width: 130, height: 130, borderRadius: 65, backgroundColor: 'rgba(255,255,255,0.13)', top: -44, right: -30 },
-  heroBurbuja2: { position: 'absolute', width: 80, height: 80, borderRadius: 40, backgroundColor: 'rgba(255,255,255,0.1)', bottom: -26, left: -18 },
-  saludo: { fontSize: 13.5, color: 'rgba(255,255,255,0.92)', fontWeight: '600' },
-  titulo: { fontSize: 25, fontWeight: '800', color: '#fff', marginTop: 6, lineHeight: 31 },
+  heroMarca: { position: 'absolute', right: -44, top: -18, transform: [{ rotate: '14deg' }] },
+  saludo: { fontSize: 14, color: colors.accent, fontWeight: '600' },
+  titulo: { fontSize: 29, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 6, lineHeight: 36 },
+  lema: { fontSize: 12.5, color: colors.textMuted, marginTop: 8, maxWidth: '80%', lineHeight: 18 },
   heroPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
     alignSelf: 'flex-start',
     marginTop: 16,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: '#fff',
     borderRadius: radius.pill,
     paddingVertical: 6,
     paddingHorizontal: 12,
     maxWidth: '100%',
   },
-  heroPillTexto: { color: '#fff', fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  heroPillTexto: { color: colors.accentDeep, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   principal: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -165,7 +190,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     ...sombra,
   },
-  secundario: { backgroundColor: '#2F6BD6' },
+  secundario: { backgroundColor: colors.frambuesa },
   principalTitulo: { color: '#fff', fontSize: 17, fontWeight: '800' },
   principalTexto: { color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 2 },
   buscador: {
@@ -187,6 +212,17 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   avisoTexto: { fontSize: 13, color: colors.warningText, lineHeight: 19 },
+  comunidad: {
+    flexDirection: 'row',
+    gap: 14,
+    backgroundColor: colors.frambuesaSoft,
+    borderRadius: radius.xl,
+    padding: 18,
+    marginBottom: 20,
+  },
+  comunidadTitulo: { fontSize: 17, fontFamily: fuente.titulo, color: colors.textDark },
+  comunidadTexto: { fontSize: 12.5, color: colors.textDark, marginTop: 4, lineHeight: 18 },
+  comunidadEnlace: { fontSize: 13, fontWeight: '700', color: colors.frambuesa, marginTop: 8 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -194,7 +230,7 @@ const styles = StyleSheet.create({
     columnGap: 12,
     marginBottom: 8,
   },
-  seccionTitulo: { fontSize: 18, fontWeight: '800', color: colors.textOnDark, marginTop: 22, marginBottom: 12 },
+  seccionTitulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textOnDark, marginTop: 22, marginBottom: 12 },
   recomendacion: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -208,7 +244,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: radius.lg,
-    backgroundColor: '#FFF1C9',
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

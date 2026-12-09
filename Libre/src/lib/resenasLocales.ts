@@ -1,0 +1,48 @@
+/**
+ * Reseñas de los sitios que vienen dentro de la app, mientras no haya servidor: se guardan solo en
+ * este móvil (nadie más las ve todavía).
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { RestauranteResumen, Valoracion } from './comunidad';
+
+const CLAVE = 'libre-resenas-locales';
+const CLAVE_APODO = 'libre-apodo';
+
+async function leerTodas(): Promise<Valoracion[]> {
+  try {
+    const lista = JSON.parse((await AsyncStorage.getItem(CLAVE)) ?? '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch {
+    return [];
+  }
+}
+
+export const resenasDe = async (restauranteId: string) =>
+  (await leerTodas()).filter((v) => v.restaurante_id === restauranteId);
+
+export const contarMisResenas = async () => (await leerTodas()).length;
+
+/** Una por sitio: la nueva sustituye a la anterior. */
+export async function guardarResenaLocal(v: Valoracion): Promise<void> {
+  const resto = (await leerTodas()).filter((x) => x.restaurante_id !== v.restaurante_id);
+  await AsyncStorage.setItem(CLAVE, JSON.stringify([v, ...resto]));
+}
+
+export const apodoLocal = () => AsyncStorage.getItem(CLAVE_APODO);
+export const guardarApodoLocal = (apodo: string) => AsyncStorage.setItem(CLAVE_APODO, apodo);
+
+/** Añade a cada sitio las estrellas y la fecha de las reseñas guardadas en el móvil. */
+export async function conResenasLocales(lista: RestauranteResumen[]): Promise<RestauranteResumen[]> {
+  const todas = await leerTodas();
+  if (todas.length === 0) return lista;
+  return lista.map((r) => {
+    const suyas = todas.filter((v) => v.restaurante_id === r.id);
+    if (suyas.length === 0) return r;
+    return {
+      ...r,
+      num_valoraciones: suyas.length,
+      media_estrellas: suyas.reduce((s, v) => s + v.estrellas, 0) / suyas.length,
+      ultima_opinion: suyas[0].actualizado_en,
+    };
+  });
+}

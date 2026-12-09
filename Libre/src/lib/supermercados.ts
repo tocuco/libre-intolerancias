@@ -9,6 +9,9 @@ export interface Tienda {
   lon: number;
   direccion?: string;
   horario?: string;
+  /** Clase de tienda según OpenStreetMap (bakery, health_food…) */
+  tipo?: string;
+  dietas?: Record<string, string>;
 }
 
 export interface Bounds {

@@ -3,14 +3,16 @@ import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { usePerfil } from '../../src/lib/PerfilContext';
+import Marca from '../../src/components/Marca';
+import Avatar from '../../src/components/Avatar';
+import Deslizable from '../../src/components/Deslizable';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono, { NombreIcono } from '../../src/components/Icono';
-import { colors, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra, fuente } from '../../src/theme';
 
 const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
   { icono: 'user', label: 'Perfiles e intolerancias', ruta: '/perfil' },
   { icono: 'barcode', label: 'Escanear producto', ruta: '/escaner' },
-  { icono: 'camera', label: 'Analizar etiqueta con la cámara', ruta: '/etiqueta' },
   { icono: 'list', label: 'Lista de la compra', ruta: '/lista' },
   { icono: 'shield', label: 'Privacidad y aviso legal', ruta: '/privacidad' },
 ];
@@ -20,12 +22,13 @@ export default function MasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <Deslizable>
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
         <Text style={styles.titulo}>Más</Text>
 
         <View style={styles.resumenBox}>
           <View style={styles.resumenAvatar}>
-            <Text style={styles.resumenAvatarEmoji}>{perfil.avatar}</Text>
+            <Avatar valor={perfil.avatar} tamano={48} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.resumenTitulo}>Perfil activo: {perfil.nombre}</Text>
@@ -56,6 +59,9 @@ export default function MasScreen() {
         </View>
 
         <View style={styles.avisoBox}>
+          <View style={{ alignSelf: 'center', marginBottom: 10 }}>
+            <Marca tamano={40} />
+          </View>
           <Text style={styles.avisoTexto}>
             Libre es una herramienta de apoyo informativo. La información es orientativa: comprueba
             siempre la etiqueta y pregunta en el restaurante.
@@ -68,6 +74,7 @@ export default function MasScreen() {
           </Text>
         </View>
       </ScrollView>
+      </Deslizable>
     </SafeAreaView>
   );
 }
@@ -75,7 +82,7 @@ export default function MasScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { padding: 20, paddingBottom: 60 },
-  titulo: { fontSize: 23, fontWeight: '800', color: colors.textOnDark, marginBottom: 16 },
+  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 16 },
   resumenBox: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -5,6 +5,7 @@ import { Producto } from '../data/productos';
 import { limpiarTexto } from './texto';
 import { traducirCategoria } from './categorias';
 import { calcularNutriScore } from './nutriscore';
+import { consultarCatalogoLocal } from './catalogoOff';
 
 /**
  * Capa de datos del catálogo de productos.
@@ -171,6 +172,8 @@ export interface FiltrosDb {
   excluirAlergenos?: boolean;
   /** Excluir además los que puedan contener trazas */
   excluirTrazas?: boolean;
+  /** Intolerancia (no alergia) a la lactosa: los productos "sin lactosa" le sirven */
+  toleraSinLactosa?: boolean;
   pagina?: number;
   /** Pedir el total exacto de resultados. Es costoso, así que el Worker solo lo calcula en la página 1. */
   contar?: boolean;
@@ -180,7 +183,21 @@ export interface FiltrosDb {
  * Consulta de productos en el Worker de Cloudflare (D1). Solo se pueden excluir los alérgenos
  * que la base conoce (los 14 oficiales); fructosa, ajo, tomate, etc. no se filtran aquí.
  */
-export async function consultarProductos({
+/** Si el servidor no responde se usa el catálogo del móvil y no se vuelve a probar en un rato. */
+let servidorCaidoHasta = 0;
+
+export async function consultarProductos(filtros: FiltrosDb): Promise<PaginaProductos> {
+  if (Date.now() > servidorCaidoHasta) {
+    try {
+      return await consultarServidor(filtros);
+    } catch {
+      servidorCaidoHasta = Date.now() + 5 * 60_000;
+    }
+  }
+  return consultarCatalogoLocal(filtros);
+}
+
+async function consultarServidor({
   texto,
   supermercadoId,
   categoriaTag,

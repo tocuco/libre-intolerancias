@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import * as Haptics from 'expo-haptics';
+import AvisoFlotante from '../components/AvisoFlotante';
 
 const KEY = 'libre:lista_compra';
 
@@ -22,6 +24,8 @@ const ListaCompraContext = createContext<ListaCompraContextValue | undefined>(un
 
 export function ListaCompraProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ItemLista[]>([]);
+  const [aviso, setAviso] = useState<{ texto: string; n: number } | null>(null);
+  const quitarAviso = useCallback(() => setAviso(null), []);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((raw) => {
@@ -36,6 +40,11 @@ export function ListaCompraProvider({ children }: { children: React.ReactNode })
 
   const añadirItems = useCallback(
     (nombres: string[], origen?: string) => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setAviso({
+        texto: nombres.length === 1 ? `${nombres[0]} está en tu lista` : `${nombres.length} ingredientes en tu lista`,
+        n: Date.now(),
+      });
       setItems((actuales) => {
         const nuevos = [
           ...actuales,
@@ -79,6 +88,7 @@ export function ListaCompraProvider({ children }: { children: React.ReactNode })
   return (
     <ListaCompraContext.Provider value={{ items, añadirItems, marcarComprado, eliminarItem, vaciarLista }}>
       {children}
+      {aviso && <AvisoFlotante key={aviso.n} texto={aviso.texto} onFin={quitarAviso} />}
     </ListaCompraContext.Provider>
   );
 }

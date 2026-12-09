@@ -40,7 +40,7 @@ export default function NuevoRestauranteScreen() {
         }
         const pos = await Location.getCurrentPositionAsync({});
         setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-        setEstadoGps('📍 Se usará tu ubicación actual como sitio del restaurante.');
+        setEstadoGps('Se usará tu ubicación actual como sitio del restaurante.');
       } catch {
         setEstadoGps('No se pudo obtener el GPS: se usará la dirección que escribas.');
       }
@@ -89,8 +89,8 @@ export default function NuevoRestauranteScreen() {
         sitio_web: web.trim() || undefined,
       });
       router.replace({ pathname: '/restaurante/[id]', params: { id } });
-    } catch (e) {
-      Alert.alert('Error', (e as Error)?.message ?? 'No se pudo guardar el restaurante.');
+    } catch {
+      Alert.alert('Ups', 'No se pudo guardar el restaurante. Inténtalo en un momento.');
     } finally {
       setGuardando(false);
     }
@@ -157,7 +157,7 @@ function Campo({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { padding: 20, paddingBottom: 60 },
-  titulo: { fontSize: 22, fontWeight: '800', color: colors.textOnDark },
+  titulo: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textOnDark },
   estado: { fontSize: 12, color: colors.textMutedOnDark, marginTop: 6, marginBottom: 8 },
   etiqueta: { fontSize: 14, fontWeight: '700', color: colors.textOnDark, marginTop: 16, marginBottom: 6 },
   input: {

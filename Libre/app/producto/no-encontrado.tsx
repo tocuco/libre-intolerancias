@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
-import { colors, radius } from '../../src/theme';
+import { colors, radius, fuente } from '../../src/theme';
 
 export default function ProductoNoEncontrado() {
   const { codigo } = useLocalSearchParams<{ codigo: string }>();
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     width: 72, height: 72, borderRadius: radius.xl,
     backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 16,
   },
-  titulo: { fontSize: 20, fontWeight: '700', color: colors.textOnDark, marginBottom: 10 },
+  titulo: { fontSize: 20, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 10 },
   texto: { fontSize: 14, color: colors.textMutedOnDark, textAlign: 'center', lineHeight: 20 },
   boton: { marginTop: 20, backgroundColor: colors.accent, borderRadius: radius.lg, paddingVertical: 13, paddingHorizontal: 22 },
   botonTexto: { color: '#fff', fontWeight: '700' },

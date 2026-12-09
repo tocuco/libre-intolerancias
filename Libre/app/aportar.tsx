@@ -32,8 +32,8 @@ export default function AportarScreen() {
       });
       guardarEnCache(producto);
       router.replace(`/producto/${producto.id}`);
-    } catch (e) {
-      Alert.alert('No se pudo guardar', (e as Error)?.message ?? 'Inténtalo más tarde.');
+    } catch {
+      Alert.alert('No se pudo guardar', 'Inténtalo en un momento.');
     } finally {
       setEnviando(false);
     }
@@ -69,7 +69,7 @@ export default function AportarScreen() {
           style={styles.botonSecundario}
           onPress={() => router.replace({ pathname: '/etiqueta', params: { codigo } })}
         >
-          <Text style={styles.botonSecundarioTexto}>📸 Leerlos con una foto de la etiqueta</Text>
+          <Text style={styles.botonSecundarioTexto}>Leerlos con una foto de la etiqueta</Text>
         </SoftPressable>
         <Text style={styles.ayuda}>Si usas la foto, revisa el texto antes de guardar: la lectura puede fallar.</Text>
 

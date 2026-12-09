@@ -20,8 +20,8 @@ export interface ResultadoCompatibilidad {
  * porque hay fichas con ingredientes sin traducir.
  */
 const PALABRAS: Partial<Record<IntoleranciaId, string[]>> = {
-  gluten: ['trigo', 'cebada', 'centeno', 'avena', 'espelta', 'kamut', 'gluten', 'malta', 'semola', 'seitan', 'ble ', 'wheat', 'farine de ble'],
-  lactosa: ['leche', 'lactosa', 'nata', 'mantequilla', 'queso', 'yogur', 'lactosuero', 'suero de leche', 'caseina', 'caseinato', 'requeson', 'kefir', 'mascarpone', 'lait', 'leite', 'milk', 'suero lacteo'],
+  gluten: ['trigo', 'cebada', 'centeno', 'avena', 'espelta', 'kamut', 'gluten', 'malta', 'semola', 'seitan', 'ble ', 'wheat', 'farine de ble', 'cerveza', 'pan', 'galleta', 'cuscus', 'bulgur', 'rye', 'barley', 'orge', 'seigle'],
+  lactosa: ['leche', 'lactosa', 'nata', 'mantequilla', 'queso', 'yogur', 'lactosuero', 'suero de leche', 'caseina', 'caseinato', 'requeson', 'kefir', 'mascarpone', 'lait', 'leite', 'milk', 'suero lacteo', 'lactoalbumina', 'lactoglobulina', 'lactulosa', 'proteina lactea', 'proteinas lacteas', 'ghee', 'helado', 'crema de leche'],
   huevo: ['huevo', 'clara de', 'yema', 'ovoalbumina', 'albumina', 'oeuf', 'egg'],
   frutos_secos: ['frutos secos', 'fruto seco', 'frutos de cascara', 'nuts', 'almendra', 'avellana', 'nuez', 'nueces', 'anacardo', 'pistacho', 'pecana', 'macadamia', 'pinon', 'piñon'],
   cacahuete: ['cacahuete', 'cacahuate', 'mani'],
@@ -151,8 +151,11 @@ export function evaluarCompatibilidad(
     toleraSinLactosa && intoleranciasUsuario.includes('lactosa') && diceSinLactosa(producto.nombre);
   const aComprobar = intoleranciasUsuario.filter((i) => !(sinLactosaOk && i === 'lactosa'));
 
+  // Si está traducido se comprueban los dos textos: el original y la traducción
+  const texto = [producto.ingredientes, producto.ingredientesOriginales].filter(Boolean).join('. ');
+
   const declarados = producto.alergenos.filter((a) => aComprobar.includes(a));
-  const enTexto = intoleranciasEnIngredientes(producto.ingredientes, aComprobar).filter(
+  const enTexto = intoleranciasEnIngredientes(texto, aComprobar).filter(
     (i) => !declarados.includes(i)
   );
   if (declarados.length > 0 || enTexto.length > 0) {
@@ -173,7 +176,7 @@ export function evaluarCompatibilidad(
   }
 
   for (const dieta of dietas) {
-    const palabra = palabraQueIncumple(producto.ingredientes, dieta);
+    const palabra = palabraQueIncumple(texto, dieta);
     if (palabra || producto.noCumple?.includes(dieta)) {
       return {
         ...base,
@@ -202,6 +205,17 @@ export function evaluarCompatibilidad(
       estado: 'precaucion',
       motivo:
         'Este producto no tiene los ingredientes registrados, así que no podemos comprobarlo. Revisa siempre la etiqueta antes de consumirlo.',
+      intoleranciasEnConflicto: [],
+    };
+  }
+
+  if (producto.idiomaExtranjero) {
+    return {
+      ...base,
+      estado: 'precaucion',
+      motivo: producto.traducido
+        ? 'Los ingredientes están en otro idioma y los hemos traducido automáticamente. No hemos visto nada de tu perfil, pero una traducción puede fallar: revisa la etiqueta.'
+        : 'Los ingredientes están en otro idioma y no podemos comprobarlos con seguridad. Revisa la etiqueta antes de consumirlo.',
       intoleranciasEnConflicto: [],
     };
   }

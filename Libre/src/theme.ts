@@ -10,27 +10,33 @@ import { Platform, ViewStyle } from 'react-native';
  */
 export const colors = {
   // Fondos y superficies
-  bg: '#FAF6EF',
-  bgAlt: '#EFEAF6',
-  surface2: '#F3EEE4',
+  bg: '#FBFDFC',
+  bgAlt: '#EEF6F4',
+  surface2: '#F2F7F6',
   card: '#FFFFFF',
 
   // Marca
-  accent: '#0F9D78',
-  accentSoft: '#D8F2E8',
-  accentDeep: '#0A6B52',
+  accent: '#2E9E8F',
+  accentSoft: '#DDF2EE',
+  accentDeep: '#1F6F66',
+  logo: '#58BCAB',
+  logoClaro: '#9ADBCD',
   coral: '#FF6F5B',
-  lavanda: '#7C6CF2',
+  lavanda: '#7A4E86',
+  frambuesa: '#D4607F',
+  frambuesaSoft: '#FCE8ED',
+  melocoton: '#FFC3A6',
+  crema: '#FFF8F3',
   rosa: '#FF5C9A',
   sol: '#FFC233',
 
   // Texto y líneas (los *OnDark se conservan: son el texto/borde sobre el fondo claro)
-  textOnDark: '#182B24',
-  textMutedOnDark: '#6A776F',
-  textDark: '#182B24',
-  textMuted: '#6A776F',
-  border: '#EBE3D6',
-  borderOnDark: '#E8E1F0',
+  textOnDark: '#223A37',
+  textMutedOnDark: '#647A76',
+  textDark: '#223A37',
+  textMuted: '#647A76',
+  border: '#E3EEEB',
+  borderOnDark: '#DCEAE6',
 
   // Avisos
   warningBg: '#FBEED0',
@@ -61,6 +67,9 @@ export const nutri: Record<string, string> = {
 
 /** Familias de Poppins cargadas en app/_layout.tsx, una por peso */
 export const fuente = {
+  /** Fraunces: la letra con personalidad de los titulares */
+  titulo: 'Fraunces_700Bold',
+  tituloSuave: 'Fraunces_600SemiBold',
   regular: 'Poppins_400Regular',
   medium: 'Poppins_500Medium',
   semibold: 'Poppins_600SemiBold',

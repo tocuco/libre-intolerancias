@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, TextInput, Modal, Alert, ActivityIndicator, Linking } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,17 +22,23 @@ import {
   textoUltimaOpinion,
   valorar,
 } from '../../src/lib/comunidad';
+import Icono from '../../src/components/Icono';
+import SoftPressable from '../../src/components/SoftPressable';
+import Opiniones from '../../src/components/Opiniones';
+import IconoAlimento from '../../src/components/IconoAlimento';
 import { esLocal } from '../../src/lib/datosLocales';
-import { colors, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra, fuente } from '../../src/theme';
 
-const NOMBRE_INTOL: Record<string, { nombre: string; emoji: string }> = Object.fromEntries(
-  INTOLERANCIAS.map((i) => [i.id, { nombre: i.nombre, emoji: i.emoji }])
+const NOMBRE_INTOL: Record<string, { nombre: string }> = Object.fromEntries(
+  INTOLERANCIAS.map((i) => [i.id, { nombre: i.nombre }])
 );
 
-const APTO_LABEL: Record<string, string> = {
-  gluten: 'Sin gluten', lactosa: 'Sin lactosa', huevo: 'Sin huevo',
-  frutos_secos: 'Sin frutos secos', soja: 'Sin soja', vegano: 'Vegano', vegetariano: 'Vegetariano',
-};
+const OFRECE = [
+  { id: 'gluten', nombre: 'Opciones sin gluten' },
+  { id: 'lactosa', nombre: 'Opciones sin lactosa' },
+  { id: 'vegano', nombre: 'Opciones veganas' },
+  { id: 'vegetariano', nombre: 'Opciones vegetarianas' },
+] as const;
 const PRECIO: Record<string, string> = {
   PRICE_LEVEL_FREE: 'Gratis',
   PRICE_LEVEL_INEXPENSIVE: '€',
@@ -83,7 +89,8 @@ function Estrellas({ valor, onChange, tam = 16 }: { valor: number; onChange?: (n
 }
 
 export default function RestauranteScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, resena } = useLocalSearchParams<{ id: string; resena?: string }>();
+  const resenaAbierta = useRef(false);
   const { perfil } = usePerfil();
 
   const [restaurante, setRestaurante] = useState<RestauranteResumen | null>(null);
@@ -95,6 +102,7 @@ export default function RestauranteScreen() {
   const [modal, setModal] = useState(false);
   const [estrellas, setEstrellas] = useState(0);
   const [intolOk, setIntolOk] = useState<IntoleranciaId[]>([]);
+  const [comentario, setComentario] = useState('');
   const [respuestas, setRespuestas] = useState<Partial<Respuestas>>({});
   const [apodo, setApodo] = useState('');
   const [apodoGuardado, setApodoGuardado] = useState<string | null>(null);
@@ -108,8 +116,8 @@ export default function RestauranteScreen() {
       const [r, vs] = await Promise.all([obtenerRestaurante(id), cargarValoraciones(id)]);
       setRestaurante(r);
       setValoraciones(vs);
-    } catch (e) {
-      setError((e as Error)?.message ?? 'No se pudo cargar el restaurante.');
+    } catch {
+      setError('No hemos podido cargar este restaurante. Revisa tu conexión e inténtalo de nuevo.');
     } finally {
       setCargando(false);
     }
@@ -138,13 +146,13 @@ export default function RestauranteScreen() {
   }
 
   async function abrirValorar() {
-    if (sinServidor()) return;
     try {
       const usuarioId = await asegurarSesion();
       const [previa, apo] = await Promise.all([miValoracion(id!), obtenerApodo(usuarioId)]);
       setApodoGuardado(apo);
       setApodo(apo ?? '');
       setEstrellas(previa?.estrellas ?? 0);
+      setComentario(previa?.comentario ?? '');
       setIntolOk(previa?.intolerancias_ok ?? []);
       setRespuestas({
         opcionesSinGluten: previa?.opciones_sin_gluten ?? undefined,
@@ -153,10 +161,17 @@ export default function RestauranteScreen() {
         meSentoBien: previa?.me_sento_bien ?? undefined,
       });
       setModal(true);
-    } catch (e) {
-      Alert.alert('Error', (e as Error)?.message ?? 'No se pudo preparar la valoración.');
+    } catch {
+      Alert.alert('Ups', 'No se pudo preparar la valoración. Inténtalo en un momento.');
     }
   }
+
+  // Si se llega desde "Escribir reseña" en el mapa, se abre el formulario directamente
+  useEffect(() => {
+    if (resena !== '1' || !restaurante || resenaAbierta.current) return;
+    resenaAbierta.current = true;
+    abrirValorar();
+  });
 
   async function enviarValoracion() {
     const { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien } = respuestas;
@@ -174,16 +189,17 @@ export default function RestauranteScreen() {
     }
     setEnviando(true);
     try {
-      if (!apodoGuardado) await guardarApodo(apodo);
+      // Sin servidor, el apodo se queda guardado en el móvil
+      if (!apodoGuardado) await guardarApodo(apodo).catch((e) => { if (!esLocal(id!)) throw e; });
       // Gluten y lactosa solo se marcan como cubiertos si hay opciones y además sentó bien
       const cubre: IntoleranciaId[] = intolOk.filter((i) => i !== 'gluten' && i !== 'lactosa');
       if (meSentoBien === 'si' && opcionesSinGluten === 'si') cubre.push('gluten');
       if (meSentoBien === 'si' && opcionesSinLactosa === 'si') cubre.push('lactosa');
-      await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien });
+      await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien }, comentario);
       setModal(false);
       await cargar();
-    } catch (e) {
-      Alert.alert('Error', (e as Error)?.message ?? 'No se pudo enviar la valoración.');
+    } catch {
+      Alert.alert('Ups', 'No se pudo enviar tu valoración. Inténtalo en un momento.');
     } finally {
       setEnviando(false);
     }
@@ -197,8 +213,8 @@ export default function RestauranteScreen() {
         'Gracias',
         oculto ? 'Con tu aviso, este sitio deja de mostrarse en el mapa.' : 'Hemos anotado tu aviso.'
       );
-    } catch (e) {
-      Alert.alert('Error', (e as Error)?.message ?? 'No se pudo enviar el aviso.');
+    } catch {
+      Alert.alert('Ups', 'No se pudo enviar el aviso. Inténtalo en un momento.');
     }
   }
 
@@ -264,29 +280,11 @@ export default function RestauranteScreen() {
           <Text style={styles.meta}>{textoUltimaOpinion(restaurante.ultima_opinion)}</Text>
         ) : null}
 
-        {PREGUNTAS.some((p) => valoraciones.some((v) => v[p.columna])) && (
-          <View style={styles.analisisBox}>
-            <Text style={styles.analisisTit}>Lo que dice la gente</Text>
-            {PREGUNTAS.map((p) => {
-              const contestadas = valoraciones.filter((v) => v[p.columna] === 'si' || v[p.columna] === 'no');
-              const si = contestadas.filter((v) => v[p.columna] === 'si').length;
-              return (
-                <View key={p.clave} style={styles.resumenFila}>
-                  <Text style={styles.resumenTexto}>{p.resumen}</Text>
-                  <Text style={styles.resumenCifra}>
-                    {contestadas.length > 0 ? `${si} de ${contestadas.length} sí` : 'sin datos'}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        )}
-
         {delPerfil.length > 0 && (
           <View style={[styles.perfilBox, cubiertasPerfil.length > 0 ? styles.perfilOk : styles.perfilNeutro]}>
             <Text style={styles.perfilTexto}>
               {cubiertasPerfil.length > 0
-                ? `👍 La gente marca que aquí van bien: ${cubiertasPerfil
+                ? `La gente marca que aquí van bien: ${cubiertasPerfil
                     .map((i) => NOMBRE_INTOL[i]?.nombre ?? i)
                     .join(', ')}`
                 : 'Todavía nadie ha marcado que este sitio cubra tus intolerancias.'}
@@ -294,24 +292,62 @@ export default function RestauranteScreen() {
           </View>
         )}
 
-        {restaurante.analisis && Object.keys(restaurante.analisis.flags).length > 0 && (
+        <View style={styles.analisisBox}>
+          <Text style={styles.analisisTit}>Qué ofrece</Text>
+          {OFRECE.map((o) => {
+            const estado = restaurante.analisis?.flags?.[o.id];
+            const marcan = valoraciones.filter((v) => v.intolerancias_ok.includes(o.id as IntoleranciaId)).length;
+            const c = estado ? colorApto(estado) : { bg: colors.sinDatosBg, fg: colors.textMuted };
+            return (
+              <View key={o.id} style={styles.ofreceFila}>
+                <IconoAlimento id={o.id} tamano={26} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.resumenTexto}>{o.nombre}</Text>
+                  {marcan > 0 && <Text style={styles.ofreceGente}>Confirmado por {marcan} en sus reseñas</Text>}
+                </View>
+                <View style={[styles.aChip, { backgroundColor: c.bg }]}>
+                  <Text style={[styles.aChipTxt, { color: c.fg }]}>
+                    {estado === 'apto' ? 'Sí' : estado === 'dudoso' ? 'Algo' : estado === 'no' ? 'No' : 'Sin datos'}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+          <Text style={styles.analisisNota}>
+            Según su web u OpenStreetMap, sin verificar por Libre. Confírmalo siempre en el local, sobre todo
+            si eres celíaco o tienes alergia.
+          </Text>
+        </View>
+
+        <Opiniones valoraciones={valoraciones} intoleranciasPerfil={perfil.intolerancias} onEscribir={abrirValorar} />
+
+        {valoraciones.length > 0 && (
+          <SoftPressable haptica style={styles.botonValorar} onPress={abrirValorar}>
+            <Text style={styles.botonValorarTexto}>¿Has comido aquí? Cuéntalo</Text>
+          </SoftPressable>
+        )}
+
+        {restaurante.horario ? (
           <View style={styles.analisisBox}>
-            <Text style={styles.analisisTit}>Según su web</Text>
-            <View style={styles.analisisChips}>
-              {Object.entries(restaurante.analisis.flags).map(([k, v]) => {
-                const c = colorApto(v);
-                return (
-                  <View key={k} style={[styles.aChip, { backgroundColor: c.bg }]}>
-                    <Text style={[styles.aChipTxt, { color: c.fg }]}>
-                      {APTO_LABEL[k] ?? k}{v === 'dudoso' ? ' ?' : v === 'no' ? ' ✕' : ' ✓'}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-            <Text style={styles.analisisNota}>
-              Análisis automático de su web/OpenStreetMap. Oriéntate, pero confírmalo siempre en el restaurante.
-            </Text>
+            <Text style={styles.analisisTit}>Horario</Text>
+            <Text style={styles.resumenTexto}>{restaurante.horario}</Text>
+          </View>
+        ) : null}
+
+        {(restaurante.telefono || restaurante.sitio_web) && (
+          <View style={styles.filaAcciones}>
+            {restaurante.telefono ? (
+              <Pressable style={styles.accion} onPress={() => Linking.openURL(`tel:${restaurante.telefono}`)}>
+                <Icono nombre="phone" tamano={18} color={colors.accent} />
+                <Text style={styles.accionTexto}>Llamar</Text>
+              </Pressable>
+            ) : null}
+            {restaurante.sitio_web ? (
+              <Pressable style={styles.accion} onPress={() => Linking.openURL(restaurante.sitio_web!)}>
+                <Icono nombre="globe" tamano={18} color={colors.accent} />
+                <Text style={styles.accionTexto}>Web</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
 
@@ -350,50 +386,12 @@ export default function RestauranteScreen() {
           </View>
         )}
 
-        {(restaurante.telefono || restaurante.sitio_web) && (
-          <View style={styles.filaAcciones}>
-            {restaurante.telefono ? (
-              <Pressable style={styles.accion} onPress={() => Linking.openURL(`tel:${restaurante.telefono}`)}>
-                <Text style={styles.accionTexto}>📞 Llamar</Text>
-              </Pressable>
-            ) : null}
-            {restaurante.sitio_web ? (
-              <Pressable style={styles.accion} onPress={() => Linking.openURL(restaurante.sitio_web!)}>
-                <Text style={styles.accionTexto}>🌐 Web</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        )}
-
-        <Pressable style={styles.botonValorar} onPress={abrirValorar}>
-          <Text style={styles.botonValorarTexto}>¿Has comido aquí? Reseña</Text>
-        </Pressable>
-
         <Pressable style={styles.botonCambio} onPress={avisarCambio}>
           <Text style={styles.botonCambioTexto}>Ha cerrado / ha cambiado</Text>
         </Pressable>
         <Text style={styles.avisoLegal}>
           La información es orientativa. Pregunta siempre en el restaurante antes de pedir.
         </Text>
-
-        <Text style={styles.seccion}>Valoraciones</Text>
-        {valoraciones.length === 0 ? (
-          <Text style={styles.meta}>Sé el primero en valorarlo.</Text>
-        ) : (
-          valoraciones.map((v) => (
-            <View key={v.id} style={styles.valoracion}>
-              <View style={styles.valCabecera}>
-                <Text style={styles.valApodo}>{v.apodo ?? 'Anónimo'}</Text>
-                <Estrellas valor={v.estrellas} />
-              </View>
-              {v.intolerancias_ok.length > 0 && (
-                <Text style={styles.valIntol}>
-                  Van bien: {v.intolerancias_ok.map((i) => NOMBRE_INTOL[i]?.nombre ?? i).join(', ')}
-                </Text>
-              )}
-            </View>
-          ))
-        )}
 
         <Pressable style={styles.reportar} onPress={confirmarReporte}>
           <Text style={styles.reportarTexto}>Reportar este restaurante</Text>
@@ -434,11 +432,10 @@ export default function RestauranteScreen() {
                     <Pressable
                       key={it.id}
                       onPress={() => toggleIntol(it.id)}
-                      style={[styles.chip, activo && styles.chipActivo]}
+                      style={[styles.chip, styles.chipConIcono, activo && styles.chipActivo]}
                     >
-                      <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>
-                        {it.emoji} {it.nombre}
-                      </Text>
+                      <IconoAlimento id={it.id} tamano={18} />
+                      <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{it.nombre}</Text>
                     </Pressable>
                   );
                 })}
@@ -446,6 +443,20 @@ export default function RestauranteScreen() {
 
               <Text style={styles.modalEtiqueta}>Tu puntuación</Text>
               <Estrellas valor={estrellas} onChange={setEstrellas} tam={34} />
+
+              <Text style={styles.modalEtiqueta}>Cuenta tu experiencia (opcional)</Text>
+              <TextInput
+                style={[styles.input, styles.comentario]}
+                placeholder="¿Qué pediste? ¿Preguntaron por tu intolerancia? ¿Qué le dirías a alguien como tú?"
+                placeholderTextColor={colors.textMuted}
+                value={comentario}
+                onChangeText={setComentario}
+                multiline
+                maxLength={500}
+              />
+              <Text style={styles.analisisNota}>
+                Tu opinión es pública. Sé respetuoso y no incluyas nombres ni datos personales.
+              </Text>
 
               {!apodoGuardado && (
                 <>
@@ -481,7 +492,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { padding: 20, paddingBottom: 60 },
   vacio: { textAlign: 'center', color: colors.textMutedOnDark, marginTop: 40 },
-  nombre: { fontSize: 22, fontWeight: '800', color: colors.textOnDark },
+  nombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textOnDark },
   meta: { fontSize: 13, color: colors.textMutedOnDark, marginTop: 4 },
   filaMedia: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
   mediaTexto: { fontSize: 13, color: colors.textMutedOnDark },
@@ -503,7 +514,7 @@ const styles = StyleSheet.create({
   googleBoton: { marginTop: 12, backgroundColor: colors.bgAlt, borderRadius: radius.md, paddingVertical: 11, alignItems: 'center' },
   googleBotonTxt: { color: colors.textOnDark, fontWeight: '700', fontSize: 13 },
   filaAcciones: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  accion: { backgroundColor: colors.bgAlt, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 16 },
+  accion: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bgAlt, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 16 },
   accionTexto: { color: colors.textOnDark, fontWeight: '600', fontSize: 13 },
   botonValorar: {
     marginTop: 16,
@@ -524,6 +535,8 @@ const styles = StyleSheet.create({
   valCabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   valApodo: { fontSize: 14, fontWeight: '700', color: colors.textDark },
   valIntol: { fontSize: 12, color: colors.textMuted, marginTop: 6 },
+  ofreceFila: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  ofreceGente: { fontSize: 11, color: colors.textMuted },
   resumenFila: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 4 },
   resumenTexto: { flex: 1, fontSize: 13, color: colors.textDark },
   resumenCifra: { fontSize: 13, fontWeight: '700', color: colors.textDark },
@@ -541,7 +554,7 @@ const styles = StyleSheet.create({
     padding: 20,
     maxHeight: '85%',
   },
-  modalTitulo: { fontSize: 18, fontWeight: '800', color: colors.textOnDark, marginBottom: 10 },
+  modalTitulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 10 },
   modalEtiqueta: { fontSize: 14, fontWeight: '700', color: colors.textOnDark, marginTop: 18, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
@@ -551,6 +564,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderOnDark,
   },
+  chipConIcono: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chipActivo: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600' },
   input: {
@@ -563,6 +577,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textDark,
   },
+  comentario: { minHeight: 96, textAlignVertical: 'top' },
   modalBotones: { flexDirection: 'row', gap: 12, marginTop: 24 },
   modalCancelar: { flex: 1, paddingVertical: 13, alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.bgAlt },
   modalCancelarTexto: { color: colors.textOnDark, fontWeight: '700' },

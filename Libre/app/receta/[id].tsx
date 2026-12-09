@@ -1,4 +1,4 @@
-import { View, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { RECETAS } from '../../src/data/recetas';
 import { useListaCompra } from '../../src/lib/ListaCompraContext';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
-import { colors, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra, fuente } from '../../src/theme';
 
 export default function RecetaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,7 +30,7 @@ export default function RecetaScreen() {
         </LinearGradient>
         <Text style={styles.nombre}>{receta.nombre}</Text>
         <Text style={styles.meta}>
-          ⏱ {receta.tiempoMin} min · {receta.dificultad} · {receta.costeAprox} · 👥 {receta.personasBase} personas
+          {receta.tiempoMin} min · {receta.dificultad} · {receta.costeAprox} · {receta.personasBase} personas
         </Text>
 
         <View style={styles.seccionBox}>
@@ -58,7 +58,6 @@ export default function RecetaScreen() {
           haptica
           onPress={() => {
             añadirItems(receta.ingredientes, receta.nombre);
-            Alert.alert('Añadido', 'Los ingredientes se han añadido a tu lista de la compra.');
           }}
         >
           <Icono nombre="plus" tamano={18} color="#fff" grosor={2.4} />
@@ -82,7 +81,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emoji: { fontSize: 54 },
-  nombre: { fontSize: 22, fontWeight: '800', color: colors.textOnDark, marginTop: 16 },
+  nombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textOnDark, marginTop: 16 },
   meta: { fontSize: 13, color: colors.textMuted, marginTop: 6, marginBottom: 4 },
   seccionBox: { marginTop: 16, backgroundColor: colors.card, ...sombra, borderRadius: radius.lg, padding: 16 },
   seccionCab: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },

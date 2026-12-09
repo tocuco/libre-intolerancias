@@ -292,6 +292,7 @@ const aValoracion = (r) => ({
   opciones_sin_lactosa: r.opciones_sin_lactosa ?? null,
   contaminacion_cruzada: r.contaminacion_cruzada ?? null,
   me_sento_bien: r.me_sento_bien ?? null,
+  utiles: Number(r.utiles ?? 0),
   apodo: r.apodo ?? undefined,
 });
 
@@ -355,9 +356,14 @@ async function crearRestaurante(env, b) {
 
 async function listarValoraciones(env, restauranteId) {
   const rows = await env.DB.prepare(
-    `select v.*, p.apodo from valoraciones v
+    // Una reseña denunciada por varias personas distintas deja de mostrarse
+    `select v.*, p.apodo, (select count(*) from utiles u where u.valoracion_id = v.id) as utiles
+     from valoraciones v
      left join perfiles_publicos p on p.usuario_id = v.usuario_id
-     where v.restaurante_id = ? order by v.actualizado_en desc limit 100`
+     where v.restaurante_id = ?
+       and (select count(distinct usuario_id) from reportes
+            where objeto_tipo = 'valoracion' and objeto_id = v.id) < ${AVISOS_PARA_OCULTAR}
+     order by v.actualizado_en desc limit 100`
   ).bind(restauranteId).all();
   return json((rows.results || []).map(aValoracion));
 }
@@ -381,8 +387,8 @@ async function guardarValoracion(env, b) {
   // coalesce: una versión antigua de la app (sin preguntas) no borra respuestas ya guardadas
   await env.DB.prepare(
     `insert into valoraciones (id, restaurante_id, usuario_id, estrellas, intolerancias_ok, creado_en, actualizado_en,
-       opciones_sin_gluten, contaminacion_cruzada, me_sento_bien, opciones_sin_lactosa)
-     values (?,?,?,?,?,?,?,?,?,?,?)
+       opciones_sin_gluten, contaminacion_cruzada, me_sento_bien, opciones_sin_lactosa, comentario)
+     values (?,?,?,?,?,?,?,?,?,?,?,?)
      on conflict(restaurante_id, usuario_id) do update set
        estrellas = excluded.estrellas,
        intolerancias_ok = excluded.intolerancias_ok,
@@ -390,12 +396,22 @@ async function guardarValoracion(env, b) {
        opciones_sin_gluten = coalesce(excluded.opciones_sin_gluten, opciones_sin_gluten),
        contaminacion_cruzada = coalesce(excluded.contaminacion_cruzada, contaminacion_cruzada),
        me_sento_bien = coalesce(excluded.me_sento_bien, me_sento_bien),
-       opciones_sin_lactosa = coalesce(excluded.opciones_sin_lactosa, opciones_sin_lactosa)`
+       opciones_sin_lactosa = coalesce(excluded.opciones_sin_lactosa, opciones_sin_lactosa),
+       comentario = coalesce(excluded.comentario, comentario)`
   ).bind(
     crypto.randomUUID(), b.restauranteId, b.usuarioId, estrellas, okJson, ahora, ahora,
     respuesta(b.opcionesSinGluten), respuesta(b.contaminacionCruzada), respuesta(b.meSentoBien),
-    respuesta(b.opcionesSinLactosa)
+    respuesta(b.opcionesSinLactosa),
+    // Cadena vacía = el autor ha borrado su comentario; null = la app antigua no lo envía
+    typeof b.comentario === 'string' ? b.comentario.trim().slice(0, 500) : null
   ).run();
+  return json({ ok: true });
+}
+
+async function marcarUtil(env, b) {
+  if (!esUUID(b.valoracionId) || !esUUID(b.usuarioId)) return json({ error: 'datos no válidos' }, 400);
+  await env.DB.prepare('insert or ignore into utiles (valoracion_id, usuario_id) values (?,?)')
+    .bind(b.valoracionId, b.usuarioId).run();
   return json({ ok: true });
 }
 
@@ -496,6 +512,7 @@ export default {
       }
       if (path === '/valoraciones' && m === 'POST') return guardarValoracion(env, await body());
       if (path === '/valoraciones/mia' && m === 'GET') return miValoracion(env, q);
+      if (path === '/valoraciones/util' && m === 'POST') return marcarUtil(env, await body());
 
       if (path === '/perfil' && m === 'GET') return obtenerPerfil(env, q);
       if (path === '/perfil' && m === 'POST') return guardarPerfil(env, await body());

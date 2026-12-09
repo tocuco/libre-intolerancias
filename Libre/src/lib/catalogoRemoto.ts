@@ -16,8 +16,8 @@ export function buscarProductosTexto(texto: string, intolerancias: IntoleranciaI
     : offTexto(texto, intolerancias, pagina);
 }
 
-export function buscarProductosCadena(cadenaId: string, intolerancias: IntoleranciaId[], pagina = 1) {
-  if (supabaseConfigurado) return consultarProductos({ supermercadoId: cadenaId, intolerancias, pagina });
+export function buscarProductosCadena(cadenaId: string, intolerancias: IntoleranciaId[], pagina = 1, texto = '', toleraSinLactosa = false) {
+  if (supabaseConfigurado) return consultarProductos({ supermercadoId: cadenaId, intolerancias, pagina, toleraSinLactosa, texto: texto.trim() || undefined });
   const tag = CADENAS.find((c) => c.id === cadenaId)?.tagOff ?? cadenaId;
   return offCadena(tag, intolerancias, pagina);
 }

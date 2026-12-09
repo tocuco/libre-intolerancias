@@ -9,6 +9,9 @@ import { buscarEnOpenFoodFacts } from '../src/lib/openFoodFacts';
 import { guardarEnCache } from '../src/lib/productCache';
 import { buscarAportacion } from '../src/lib/comunidad';
 import { productoDeAportacion } from '../src/lib/productoAportado';
+import { productoDelCatalogo } from '../src/lib/catalogoOff';
+import { usePerfil } from '../src/lib/PerfilContext';
+import SelectorPerfil from '../src/components/SelectorPerfil';
 import SoftPressable from '../src/components/SoftPressable';
 import Icono from '../src/components/Icono';
 import { colors, radius } from '../src/theme';
@@ -17,6 +20,7 @@ export default function EscanerScreen() {
   const [permiso, solicitarPermiso] = useCameraPermissions();
   const [buscando, setBuscando] = useState(false);
   const escaneado = useRef(false);
+  const { perfil } = usePerfil();
 
   async function onBarcodeScanned(resultado: BarcodeScanningResult) {
     if (escaneado.current) return;
@@ -32,7 +36,8 @@ export default function EscanerScreen() {
       return;
     }
 
-    let remoto = await buscarEnOpenFoodFacts(codigo);
+    // Sin cobertura en el súper, al menos queda el catálogo que lleva la app
+    let remoto = (await buscarEnOpenFoodFacts(codigo)) ?? productoDelCatalogo(codigo);
     // Si no está, o está sin ingredientes, se mira si algún usuario lo ha añadido
     if (!remoto || remoto.datosIncompletos) {
       const aportado = await buscarAportacion(codigo);
@@ -79,10 +84,18 @@ export default function EscanerScreen() {
         }}
         onBarcodeScanned={onBarcodeScanned}
       />
-      <View style={styles.overlay}>
+      <View style={styles.overlay} pointerEvents="none">
         <View style={styles.marco} />
         <Text style={styles.instruccion}>Apunta al código de barras del producto</Text>
+        <Text style={styles.para}>Comprobando para {perfil.nombre}</Text>
         {buscando && <ActivityIndicator color="#fff" style={{ marginTop: 16 }} />}
+      </View>
+      <View style={styles.perfiles}>
+        <SoftPressable style={styles.etiqueta} onPress={() => router.push('/etiqueta')} haptica>
+          <Icono nombre="camera" tamano={18} color={colors.accentDeep} />
+          <Text style={styles.etiquetaTexto}>¿Sin código? Fotografía los ingredientes</Text>
+        </SoftPressable>
+        <SelectorPerfil />
       </View>
     </View>
   );
@@ -109,6 +122,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   instruccion: { color: '#fff', marginTop: 16, fontSize: 14, fontWeight: '600' },
+  para: { color: '#fff', marginTop: 6, fontSize: 13 },
+  etiqueta: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: 16, marginBottom: 12 },
+  etiquetaTexto: { color: colors.accentDeep, fontWeight: '700', fontSize: 13 },
+  perfiles: { position: 'absolute', left: 16, right: 16, bottom: 28 },
   permisoIcono: {
     width: 72, height: 72, borderRadius: radius.xl,
     backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center',

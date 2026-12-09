@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, TextInput } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '../../src/components/Texto';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import ProductCard from '../../src/components/ProductCard';
 import SoftPressable from '../../src/components/SoftPressable';
+import SelectorPerfil from '../../src/components/SelectorPerfil';
 import { CADENAS } from '../../src/data/cadenas';
 import { PRODUCTOS, Producto } from '../../src/data/productos';
 import { buscarProductosCadena } from '../../src/lib/catalogoRemoto';
@@ -23,6 +24,7 @@ export default function CadenaScreen() {
   const [total, setTotal] = useState(0);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(false);
+  const [texto, setTexto] = useState('');
 
   const cargar = useCallback(
     async (p: number) => {
@@ -30,7 +32,7 @@ export default function CadenaScreen() {
       setCargando(true);
       setError(false);
       try {
-        const r = await buscarProductosCadena(cadena.id, perfil.intolerancias, p);
+        const r = await buscarProductosCadena(cadena.id, perfil.intolerancias, p, texto, perfil.toleraSinLactosa);
         r.productos.forEach(guardarEnCache);
         setRemotos((prev) => (p === 1 ? r.productos : [...prev, ...r.productos]));
         if (p === 1) setTotal(r.total); // el total solo llega en la 1ª página (count=exact)
@@ -41,7 +43,7 @@ export default function CadenaScreen() {
         setCargando(false);
       }
     },
-    [cadena, perfil.intolerancias]
+    [cadena, perfil.intolerancias, perfil.toleraSinLactosa, texto]
   );
 
   useEffect(() => {
@@ -63,8 +65,10 @@ export default function CadenaScreen() {
 
   if (!cadena) return null;
 
-  const datos = [...curados, ...remotos.filter((r) => !curados.some((c) => c.codigoBarras === r.codigoBarras))];
+  // Primero los productos reales con foto; después los ejemplos propios de Libre
+  const datos = [...remotos, ...curados.filter((c) => !remotos.some((r) => r.codigoBarras === c.codigoBarras))];
   const hayMas = remotos.length < total;
+
 
   return (
     <View style={styles.root}>
@@ -74,13 +78,23 @@ export default function CadenaScreen() {
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         ListHeaderComponent={
-          <Text style={styles.aviso}>
-            {perfil.intolerancias.length > 0
-              ? 'Productos de esta cadena sin los alérgenos de tu perfil. '
-              : 'Añade tus intolerancias en el perfil para filtrar. '}
-            Los productos de Open Food Facts los sube la comunidad: comprueba siempre la etiqueta. No
-            se pueden filtrar fructosa, sorbitol, ajo ni tomate.
-          </Text>
+          <View>
+            <SelectorPerfil />
+            <TextInput
+              style={styles.buscador}
+              placeholder={`Buscar en ${cadena.nombre}`}
+              placeholderTextColor={colors.textMuted}
+              value={texto}
+              onChangeText={setTexto}
+            />
+            <Text style={styles.aviso}>
+              {perfil.intolerancias.length > 0
+                ? `Productos sin los alérgenos de ${perfil.nombre}. `
+                : 'Añade tus intolerancias en el perfil para filtrar. '}
+              Datos y fotos de Open Food Facts, subidos por la comunidad: comprueba siempre la etiqueta y que
+              la tienda lo tenga.
+            </Text>
+          </View>
         }
         renderItem={({ item }) => (
           <ProductCard
@@ -117,6 +131,7 @@ export default function CadenaScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   aviso: { color: colors.textMutedOnDark, fontSize: 12, lineHeight: 17, marginBottom: 14 },
+  buscador: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10, color: colors.textDark },
   boton: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center', marginTop: 8 },
   botonTexto: { color: '#fff', fontWeight: '700' },
 });

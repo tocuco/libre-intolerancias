@@ -1,4 +1,5 @@
-import { View, StyleSheet, ScrollView, Alert } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,23 +7,52 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { PRODUCTOS, Producto } from '../../src/data/productos';
 import { nombreIntolerancia } from '../../src/data/intolerancias';
 import FotoProducto from '../../src/components/FotoProducto';
+import ParaQuien from '../../src/components/ParaQuien';
+import Salud from '../../src/components/Salud';
 import Veredicto from '../../src/components/Veredicto';
 import NutriScore from '../../src/components/NutriScore';
 import Icono from '../../src/components/Icono';
 import SoftPressable from '../../src/components/SoftPressable';
-import { obtenerDeCache } from '../../src/lib/productCache';
+import { guardarEnCache, obtenerDeCache } from '../../src/lib/productCache';
+import { necesitaTraduccion, traducirProducto } from '../../src/lib/traducir';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import { useListaCompra } from '../../src/lib/ListaCompraContext';
 import { evaluarCompatibilidad } from '../../src/lib/compatibilidad';
 import { avisosCategoria } from '../../src/data/recomendacionesEdad';
-import { colors, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra, fuente } from '../../src/theme';
 
 export default function ProductoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfil } = usePerfil();
   const { añadirItems } = useListaCompra();
 
-  const producto = PRODUCTOS.find((p) => p.id === id) ?? obtenerDeCache(id ?? '');
+  const original = PRODUCTOS.find((p) => p.id === id) ?? obtenerDeCache(id ?? '');
+
+  // Las fichas que llegan en otro idioma se traducen solas al abrirlas
+  const [traduccion, setTraduccion] = useState<Producto | null>(null);
+  const [traduciendo, setTraduciendo] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const [verOriginal, setVerOriginal] = useState(false);
+
+  useEffect(() => {
+    if (!original || !necesitaTraduccion(original)) return;
+    let vigente = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTraduciendo(true);
+    setFallo(false);
+    traducirProducto(original).then((t) => {
+      if (!vigente) return;
+      setTraduciendo(false);
+      setFallo(!t.traducido);
+      setTraduccion(t);
+      if (t.traducido) guardarEnCache(t);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [original]);
+
+  const producto = traduccion?.id === id ? traduccion : original;
 
   if (!producto) {
     return (
@@ -53,7 +83,7 @@ export default function ProductoScreen() {
             <Text style={styles.nombre}>{producto.nombre}</Text>
             <Text style={styles.categoria}>{producto.categoria}</Text>
             {esCatalogoLibre(producto) && producto.calidad > 0 && (
-              <Text style={styles.calidad}>{'⭐'.repeat(producto.calidad)}</Text>
+              <Text style={styles.calidad}>{'★'.repeat(producto.calidad)}</Text>
             )}
           </View>
           {producto.nutriscore && (
@@ -72,6 +102,9 @@ export default function ProductoScreen() {
         <View style={{ marginTop: 16 }}>
           <Veredicto estado={resultado.estado} variante="barra" motivo={resultado.motivo} />
         </View>
+
+        <ParaQuien producto={producto} />
+        <Salud producto={producto} noApto={resultado.estado === 'no_apto'} />
 
         {producto.datosIncompletos && producto.codigoBarras && (
           <SoftPressable
@@ -133,7 +166,34 @@ export default function ProductoScreen() {
         )}
 
         <Seccion titulo="Ingredientes" icono="list">
-          <Text style={styles.texto}>{producto.ingredientes}</Text>
+          {traduciendo ? (
+            <View style={styles.traduciendo}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={styles.nota}>Traduciendo al castellano…</Text>
+            </View>
+          ) : fallo && !verOriginal ? (
+            <>
+              <Text style={styles.texto}>
+                No hemos podido traducir estos ingredientes. Revisa la etiqueta en castellano del envase.
+              </Text>
+              <Text style={styles.enlace} onPress={() => setVerOriginal(true)}>
+                Ver el texto original
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.texto}>{producto.ingredientes}</Text>
+              {producto.ingredientesOriginales && (
+                <>
+                  <Text style={styles.nota}>Traducción automática: puede contener errores.</Text>
+                  <Text style={styles.enlace} onPress={() => setVerOriginal((v) => !v)}>
+                    {verOriginal ? 'Ocultar el texto original' : 'Ver el texto original'}
+                  </Text>
+                  {verOriginal && <Text style={styles.nota}>{producto.ingredientesOriginales}</Text>}
+                </>
+              )}
+            </>
+          )}
         </Seccion>
 
         {producto.precioAprox > 0 && (
@@ -211,7 +271,6 @@ export default function ProductoScreen() {
           haptica
           onPress={() => {
             añadirItems([producto.nombre], 'Ficha de producto');
-            Alert.alert('Añadido', `${producto.nombre} se ha añadido a tu lista de la compra.`);
           }}
         >
           <Icono nombre="plus" tamano={18} color="#fff" grosor={2.4} />
@@ -250,6 +309,8 @@ const FILAS_NUTRICION: [keyof NonNullable<Producto['nutricion']>, string, string
 const esCatalogoLibre = (p: Producto) => /^[px]\d+$/.test(p.id);
 
 const styles = StyleSheet.create({
+  traduciendo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  enlace: { color: colors.accent, fontSize: 12, fontWeight: '700', marginTop: 8 },
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { padding: 20, paddingBottom: 60 },
   vacio: { textAlign: 'center', color: colors.textMutedOnDark, marginTop: 40 },
@@ -262,9 +323,9 @@ const styles = StyleSheet.create({
   },
   foto: { borderRadius: radius.lg, height: 220 },
   cabeceraTexto: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  nombre: { fontSize: 21, fontWeight: '800', color: colors.textOnDark, lineHeight: 27 },
+  nombre: { fontSize: 21, fontFamily: fuente.titulo, color: colors.textOnDark, lineHeight: 27 },
   categoria: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  calidad: { fontSize: 14, marginTop: 6 },
+  calidad: { color: '#E8A317', fontSize: 14, marginTop: 6 },
   nutriBloque: { paddingTop: 2 },
   notaNutri: { fontSize: 11, color: colors.textMuted, marginTop: 8 },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: colors.textMuted, marginBottom: 8 },

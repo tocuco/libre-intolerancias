@@ -213,7 +213,7 @@ export default function EtiquetaScreen() {
           <Text style={styles.botonTexto}>Dar permiso</Text>
         </SoftPressable>
         <SoftPressable style={styles.botonSecundario} onPress={elegirDeGaleria}>
-          <Text style={styles.botonSecundarioTexto}>🖼️ Elegir una foto de la galería</Text>
+          <Text style={styles.botonSecundarioTexto}>Elegir una foto de la galería</Text>
         </SoftPressable>
       </SafeAreaView>
     );
@@ -241,7 +241,7 @@ export default function EtiquetaScreen() {
 
       <View style={styles.barra}>
         <SoftPressable style={styles.botonGaleria} onPress={elegirDeGaleria}>
-          <Text style={{ fontSize: 26 }}>🖼️</Text>
+          <Icono nombre="image" tamano={28} color={colors.accent} />
         </SoftPressable>
         <SoftPressable style={styles.disparador} onPress={hacerFoto} escala={0.9}>
           <View style={styles.disparadorInterior} />

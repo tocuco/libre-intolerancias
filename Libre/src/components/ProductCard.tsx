@@ -46,7 +46,7 @@ function ProductCard({
       </View>
       <View style={styles.lateral}>
         {/^[px]\d+$/.test(producto.id) ? (
-          <Text style={styles.calidad}>{'⭐'.repeat(producto.calidad)}</Text>
+          <Text style={styles.calidad}>{'★'.repeat(producto.calidad)}</Text>
         ) : producto.nutriscore ? (
           <NutriScore grado={producto.nutriscore} compacto estimado={producto.nutriscoreEstimado} />
         ) : (
@@ -83,5 +83,5 @@ const styles = StyleSheet.create({
   filaInferior: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 8 },
   precio: { fontSize: 13.5, color: colors.textDark, fontWeight: '700' },
   lateral: { alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch', gap: 8 },
-  calidad: { fontSize: 11 },
+  calidad: { color: '#E8A317', fontSize: 11 },
 });

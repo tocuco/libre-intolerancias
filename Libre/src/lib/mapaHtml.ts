@@ -95,6 +95,12 @@ export const MAPA_HTML = `<!doctype html>
             c.paint['text-halo-width'] = 1.4;
           }
         });
+        // Los nombres, en castellano cuando el mapa lo tiene
+        estilo.layers.forEach(function(c){
+          if (c.type === 'symbol' && c.layout && c.layout['text-field'] && c.id.indexOf('highway') !== 0) {
+            c.layout['text-field'] = ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']];
+          }
+        });
         calles.addLayer(L.maplibreGL({ style: estilo }));
       })
       .catch(respaldo);

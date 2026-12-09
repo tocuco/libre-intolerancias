@@ -11,7 +11,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATALOGO_API_URL } from '../config';
 import { IntoleranciaId } from '../data/intolerancias';
-import { buscarRestaurantesLocales, esLocal, restauranteLocal, restaurantesLocales } from './datosLocales';
+import { DietaLocal, buscarRestaurantesLocales, esLocal, restauranteLocal, restaurantesLocales } from './datosLocales';
+import { apodoLocal, conResenasLocales, guardarApodoLocal, guardarResenaLocal, resenasDe } from './resenasLocales';
 
 const API = CATALOGO_API_URL;
 const CLAVE_USUARIO = 'libre-usuario-id';
@@ -39,6 +40,7 @@ export interface RestauranteResumen {
   tipo_cocina: string | null;
   telefono: string | null;
   sitio_web: string | null;
+  horario?: string | null;
   creado_por: string;
   creado_en: string;
   /** 'comunidad' (aportado por usuarios) u 'osm' (analizado automáticamente de su web). */
@@ -68,9 +70,9 @@ const diasDesde = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date
 
 export type Fiabilidad = 'reciente' | 'antigua' | 'web' | 'sin_datos';
 
-/** Sin reseñas todavía, pero su web u OpenStreetMap dicen que hay opciones sin gluten o sin lactosa. */
+/** Sin reseñas todavía, pero su web u OpenStreetMap dicen que hay opciones especiales. */
 const aptoSegunWeb = (r: RestauranteResumen) =>
-  r.analisis?.flags?.gluten === 'apto' || r.analisis?.flags?.lactosa === 'apto';
+  ['gluten', 'lactosa', 'vegano', 'vegetariano'].some((d) => r.analisis?.flags?.[d] === 'apto');
 
 export function fiabilidad(r: RestauranteResumen): Fiabilidad {
   if (r.num_valoraciones === 0) return aptoSegunWeb(r) ? 'web' : 'sin_datos';
@@ -124,6 +126,10 @@ export interface Valoracion {
   opciones_sin_lactosa?: Respuesta | null;
   contaminacion_cruzada?: Respuesta | null;
   me_sento_bien?: Respuesta | null;
+  /** Personas a las que les ha servido */
+  utiles?: number;
+  /** Guardada solo en este móvil */
+  local?: boolean;
   /** Apodo del autor, resuelto por el servidor. */
   apodo?: string;
 }
@@ -208,12 +214,17 @@ export async function usuarioActual(): Promise<string | null> {
 }
 
 export async function obtenerApodo(usuarioId: string): Promise<string | null> {
-  const r = await pedir<{ apodo: string | null }>(`/perfil?usuarioId=${encodeURIComponent(usuarioId)}`);
-  return r.apodo ?? null;
+  try {
+    const r = await leer<{ apodo: string | null }>(`/perfil?usuarioId=${encodeURIComponent(usuarioId)}`);
+    return r.apodo ?? null;
+  } catch {
+    return apodoLocal();
+  }
 }
 
 export async function guardarApodo(apodo: string): Promise<void> {
   const usuarioId = await asegurarSesion();
+  await guardarApodoLocal(apodo.trim());
   await pedir('/perfil', { method: 'POST', body: JSON.stringify({ usuarioId, apodo: apodo.trim() }) });
 }
 
@@ -225,17 +236,19 @@ export async function guardarApodo(apodo: string): Promise<void> {
 export async function cargarRestaurantes(
   b: Bounds,
   todos: boolean,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  dieta?: DietaLocal | null
 ): Promise<RestauranteResumen[]> {
-  const qs = `norte=${b.norte}&sur=${b.sur}&este=${b.este}&oeste=${b.oeste}&todos=${todos ? 1 : 0}`;
+  const qs = `norte=${b.norte}&sur=${b.sur}&este=${b.este}&oeste=${b.oeste}&todos=${todos || dieta ? 1 : 0}`;
   let lista: RestauranteResumen[];
   try {
     lista = await leer<RestauranteResumen[]>(`/restaurantes?${qs}`, signal);
   } catch (e) {
     if (signal?.aborted) throw e;
-    return restaurantesLocales(b, todos);
+    return conResenasLocales(restaurantesLocales(b, todos, dieta));
   }
   // El filtro lo hace el servidor; se repite aquí por si todavía está la versión anterior desplegada
+  if (dieta) return lista.filter((r) => r.analisis?.flags?.[dieta] === 'apto');
   return todos ? lista : lista.filter((r) => fiabilidad(r) !== 'sin_datos');
 }
 
@@ -247,12 +260,15 @@ export async function buscarRestaurantes(texto: string, lat: number, lon: number
     );
     return Array.isArray(lista) ? lista : [];
   } catch {
-    return buscarRestaurantesLocales(texto, lat, lon);
+    return conResenasLocales(buscarRestaurantesLocales(texto, lat, lon));
   }
 }
 
 export async function obtenerRestaurante(id: string): Promise<RestauranteResumen | null> {
-  if (esLocal(id)) return restauranteLocal(id);
+  if (esLocal(id)) {
+    const r = restauranteLocal(id);
+    return r ? (await conResenasLocales([r]))[0] : null;
+  }
   return pedir<RestauranteResumen | null>(`/restaurantes/${encodeURIComponent(id)}`);
 }
 
@@ -284,18 +300,44 @@ export async function valorar(
   restauranteId: string,
   estrellas: number,
   intoleranciasOk: IntoleranciaId[],
-  respuestas: Respuestas
+  respuestas: Respuestas,
+  comentario = ''
 ): Promise<void> {
   const usuarioId = await asegurarSesion();
+  if (esLocal(restauranteId)) {
+    const ahora = new Date().toISOString();
+    await guardarResenaLocal({
+      id: uuid(),
+      restaurante_id: restauranteId,
+      usuario_id: usuarioId,
+      estrellas,
+      intolerancias_ok: intoleranciasOk,
+      comentario: comentario.trim() || null,
+      creado_en: ahora,
+      actualizado_en: ahora,
+      opciones_sin_gluten: respuestas.opcionesSinGluten,
+      opciones_sin_lactosa: respuestas.opcionesSinLactosa,
+      contaminacion_cruzada: respuestas.contaminacionCruzada,
+      me_sento_bien: respuestas.meSentoBien,
+      apodo: (await apodoLocal()) ?? undefined,
+      local: true,
+    });
+    return;
+  }
   await pedir('/valoraciones', {
     method: 'POST',
-    body: JSON.stringify({ restauranteId, usuarioId, estrellas, intoleranciasOk, ...respuestas }),
+    body: JSON.stringify({ restauranteId, usuarioId, estrellas, intoleranciasOk, comentario, ...respuestas }),
   });
+}
+
+export async function marcarUtil(valoracionId: string): Promise<void> {
+  const usuarioId = await asegurarSesion();
+  await pedir('/valoraciones/util', { method: 'POST', body: JSON.stringify({ valoracionId, usuarioId }) });
 }
 
 /** Valoraciones de un restaurante, con el apodo del autor ya resuelto por el servidor. */
 export async function cargarValoraciones(restauranteId: string): Promise<Valoracion[]> {
-  if (esLocal(restauranteId)) return [];
+  if (esLocal(restauranteId)) return resenasDe(restauranteId);
   return pedir<Valoracion[]>(`/valoraciones?restauranteId=${encodeURIComponent(restauranteId)}`);
 }
 
@@ -303,6 +345,7 @@ export async function cargarValoraciones(restauranteId: string): Promise<Valorac
 export async function miValoracion(restauranteId: string): Promise<Valoracion | null> {
   const usuarioId = await usuarioActual();
   if (!usuarioId) return null;
+  if (esLocal(restauranteId)) return (await resenasDe(restauranteId))[0] ?? null;
   return pedir<Valoracion | null>(
     `/valoraciones/mia?restauranteId=${encodeURIComponent(restauranteId)}&usuarioId=${encodeURIComponent(usuarioId)}`
   );
