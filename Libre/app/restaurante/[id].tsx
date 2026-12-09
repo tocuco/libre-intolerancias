@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, Pressable, TextInput, Modal, Alert, Activ
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { INTOLERANCIAS, IntoleranciaId } from '../../src/data/intolerancias';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import {
@@ -66,6 +67,8 @@ const OPCIONES: { valor: Respuesta; texto: string }[] = [
   { valor: 'nose', texto: 'No lo sé' },
 ];
 
+const FRASE_ESTRELLAS = ['Toca una estrella', 'Mal', 'Regular', 'Bien', 'Muy bien', 'Genial'];
+
 /** Fila de estrellas, opcionalmente pulsables. */
 function Estrellas({ valor, onChange, tam = 16 }: { valor: number; onChange?: (n: number) => void; tam?: number }) {
   return (
@@ -75,7 +78,15 @@ function Estrellas({ valor, onChange, tam = 16 }: { valor: number; onChange?: (n
           <Text style={{ fontSize: tam, color: n <= Math.round(valor) ? '#F5B301' : colors.border }}>★</Text>
         );
         return onChange ? (
-          <Pressable key={n} onPress={() => onChange(n)} hitSlop={6} style={{ paddingHorizontal: 2 }}>
+          <Pressable
+            key={n}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              onChange(n);
+            }}
+            hitSlop={8}
+            style={{ paddingHorizontal: 5, paddingVertical: 2 }}
+          >
             {estrella}
           </Pressable>
         ) : (
@@ -150,15 +161,15 @@ export default function RestauranteScreen() {
       const usuarioId = await asegurarSesion();
       const [previa, apo] = await Promise.all([miValoracion(id!), obtenerApodo(usuarioId)]);
       setApodoGuardado(apo);
-      setApodo(apo ?? '');
+      setApodo(apo ?? `Comensal${100 + Math.floor(Math.random() * 900)}`);
       setEstrellas(previa?.estrellas ?? 0);
       setComentario(previa?.comentario ?? '');
       setIntolOk(previa?.intolerancias_ok ?? []);
       setRespuestas({
-        opcionesSinGluten: previa?.opciones_sin_gluten ?? undefined,
-        opcionesSinLactosa: previa?.opciones_sin_lactosa ?? undefined,
-        contaminacionCruzada: previa?.contaminacion_cruzada ?? undefined,
-        meSentoBien: previa?.me_sento_bien ?? undefined,
+        opcionesSinGluten: previa?.opciones_sin_gluten ?? 'nose',
+        opcionesSinLactosa: previa?.opciones_sin_lactosa ?? 'nose',
+        contaminacionCruzada: previa?.contaminacion_cruzada ?? 'nose',
+        meSentoBien: previa?.me_sento_bien ?? 'nose',
       });
       setModal(true);
     } catch {
@@ -174,13 +185,13 @@ export default function RestauranteScreen() {
   });
 
   async function enviarValoracion() {
-    const { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien } = respuestas;
-    if (!opcionesSinGluten || !opcionesSinLactosa || !contaminacionCruzada || !meSentoBien) {
-      Alert.alert('Faltan respuestas', 'Contesta todas las preguntas. Si no lo sabes, marca "No lo sé".');
-      return;
-    }
+    const opcionesSinGluten = respuestas.opcionesSinGluten ?? 'nose';
+    const opcionesSinLactosa = respuestas.opcionesSinLactosa ?? 'nose';
+    const contaminacionCruzada = respuestas.contaminacionCruzada ?? 'nose';
+    const meSentoBien = respuestas.meSentoBien ?? 'nose';
     if (estrellas < 1) {
-      Alert.alert('Falta la puntuación', 'Elige de 1 a 5 estrellas.');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      Alert.alert('Falta la puntuación', 'Toca una estrella de 1 a 5.');
       return;
     }
     if (!apodoGuardado && apodo.trim().length < 2) {
@@ -196,6 +207,7 @@ export default function RestauranteScreen() {
       if (meSentoBien === 'si' && opcionesSinGluten === 'si') cubre.push('gluten');
       if (meSentoBien === 'si' && opcionesSinLactosa === 'si') cubre.push('lactosa');
       await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien }, comentario);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setModal(false);
       await cargar();
     } catch {
@@ -401,19 +413,38 @@ export default function RestauranteScreen() {
       <Modal visible={modal} animationType="slide" transparent onRequestClose={() => setModal(false)}>
         <View style={styles.modalFondo}>
           <View style={styles.modalCaja}>
-            <ScrollView keyboardShouldPersistTaps="handled">
-              <Text style={styles.modalTitulo}>Valorar {restaurante.nombre}</Text>
+            <Text style={styles.modalTitulo}>¿Qué tal en {restaurante.nombre}?</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <View style={styles.estrellasGrandes}>
+                <Estrellas valor={estrellas} onChange={setEstrellas} tam={44} />
+                <Text style={[styles.fraseEstrellas, estrellas > 0 && { color: colors.accentDeep }]}>{FRASE_ESTRELLAS[estrellas]}</Text>
+              </View>
 
+              <Text style={styles.modalEtiqueta}>Cuéntalo en una frase (opcional)</Text>
+              <TextInput
+                style={[styles.input, styles.comentario]}
+                placeholder="¿Qué pediste? ¿Entendieron tu intolerancia?"
+                placeholderTextColor={colors.textMuted}
+                value={comentario}
+                onChangeText={setComentario}
+                multiline
+                maxLength={500}
+              />
+
+              <Text style={styles.modalEtiqueta}>Detalles rápidos (opcional)</Text>
               {PREGUNTAS.map((p) => (
-                <View key={p.clave}>
-                  <Text style={styles.modalEtiqueta}>{p.texto}</Text>
+                <View key={p.clave} style={styles.preguntaFila}>
+                  <Text style={styles.preguntaTexto}>{p.texto}</Text>
                   <View style={styles.chips}>
                     {OPCIONES.map((o) => {
                       const activo = respuestas[p.clave] === o.valor;
                       return (
                         <Pressable
                           key={o.valor}
-                          onPress={() => setRespuestas((r) => ({ ...r, [p.clave]: o.valor }))}
+                          onPress={() => {
+                            Haptics.selectionAsync().catch(() => {});
+                            setRespuestas((r) => ({ ...r, [p.clave]: o.valor }));
+                          }}
                           style={[styles.chip, activo && styles.chipActivo]}
                         >
                           <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{o.texto}</Text>
@@ -424,7 +455,7 @@ export default function RestauranteScreen() {
                 </View>
               ))}
 
-              <Text style={styles.modalEtiqueta}>¿Qué otras intolerancias cubre bien? (opcional)</Text>
+              <Text style={styles.modalEtiqueta}>¿Cubre bien otras intolerancias? (opcional)</Text>
               <View style={styles.chips}>
                 {INTOLERANCIAS.filter((it) => it.id !== 'gluten' && it.id !== 'lactosa').map((it) => {
                   const activo = intolOk.includes(it.id);
@@ -441,26 +472,9 @@ export default function RestauranteScreen() {
                 })}
               </View>
 
-              <Text style={styles.modalEtiqueta}>Tu puntuación</Text>
-              <Estrellas valor={estrellas} onChange={setEstrellas} tam={34} />
-
-              <Text style={styles.modalEtiqueta}>Cuenta tu experiencia (opcional)</Text>
-              <TextInput
-                style={[styles.input, styles.comentario]}
-                placeholder="¿Qué pediste? ¿Preguntaron por tu intolerancia? ¿Qué le dirías a alguien como tú?"
-                placeholderTextColor={colors.textMuted}
-                value={comentario}
-                onChangeText={setComentario}
-                multiline
-                maxLength={500}
-              />
-              <Text style={styles.analisisNota}>
-                Tu opinión es pública. Sé respetuoso y no incluyas nombres ni datos personales.
-              </Text>
-
               {!apodoGuardado && (
                 <>
-                  <Text style={styles.modalEtiqueta}>Tu apodo (se mostrará junto a la valoración)</Text>
+                  <Text style={styles.modalEtiqueta}>Tu apodo (puedes cambiarlo)</Text>
                   <TextInput
                     style={styles.input}
                     placeholder="Ej: Ana_SinGluten"
@@ -471,16 +485,22 @@ export default function RestauranteScreen() {
                   />
                 </>
               )}
-
-              <View style={styles.modalBotones}>
-                <Pressable style={styles.modalCancelar} onPress={() => setModal(false)} disabled={enviando}>
-                  <Text style={styles.modalCancelarTexto}>Cancelar</Text>
-                </Pressable>
-                <Pressable style={styles.modalEnviar} onPress={enviarValoracion} disabled={enviando}>
-                  <Text style={styles.modalEnviarTexto}>{enviando ? 'Enviando…' : 'Enviar'}</Text>
-                </Pressable>
-              </View>
+              <Text style={styles.analisisNota}>Tu opinión es pública. Sé respetuoso y no incluyas datos personales.</Text>
             </ScrollView>
+
+            <View style={styles.modalBotones}>
+              <SoftPressable style={styles.modalCancelar} onPress={() => setModal(false)} disabled={enviando}>
+                <Text style={styles.modalCancelarTexto}>Cancelar</Text>
+              </SoftPressable>
+              <SoftPressable
+                style={[styles.modalEnviar, estrellas < 1 && { opacity: 0.5 }]}
+                onPress={enviarValoracion}
+                disabled={enviando}
+                haptica
+              >
+                <Text style={styles.modalEnviarTexto}>{enviando ? 'Enviando…' : 'Publicar opinión'}</Text>
+              </SoftPressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -549,6 +569,7 @@ const styles = StyleSheet.create({
   modalFondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalCaja: {
     backgroundColor: colors.bg,
+    paddingBottom: 28,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     padding: 20,
@@ -578,7 +599,11 @@ const styles = StyleSheet.create({
     color: colors.textDark,
   },
   comentario: { minHeight: 96, textAlignVertical: 'top' },
-  modalBotones: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  modalBotones: { flexDirection: 'row', gap: 12, marginTop: 14 },
+  estrellasGrandes: { alignItems: 'center', marginTop: 6, paddingVertical: 14, backgroundColor: colors.accentSoft, borderRadius: radius.lg },
+  fraseEstrellas: { marginTop: 4, fontSize: 15, fontFamily: fuente.titulo, color: colors.textMuted },
+  preguntaFila: { marginBottom: 10 },
+  preguntaTexto: { fontSize: 13, color: colors.textDark, marginBottom: 6 },
   modalCancelar: { flex: 1, paddingVertical: 13, alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.bgAlt },
   modalCancelarTexto: { color: colors.textOnDark, fontWeight: '700' },
   modalEnviar: { flex: 2, paddingVertical: 13, alignItems: 'center', borderRadius: radius.md, backgroundColor: colors.accent },
