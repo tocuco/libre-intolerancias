@@ -38,7 +38,7 @@ import { TIENDAS_TIPO } from '../../src/lib/castellano';
 
 // Carga tolerante: si la app instalada no incluye el módulo nativo (falta recompilar),
 // la pestaña avisa en vez de tumbar toda la app con una pantalla en blanco.
-let WebView: typeof WebViewType | null = null;
+let WebView: import("react").ComponentType<Record<string, unknown>> | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   WebView = require('react-native-webview').WebView;

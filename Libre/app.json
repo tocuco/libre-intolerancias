@@ -47,7 +47,8 @@
           "imageWidth": 180,
           "backgroundColor": "#FFFFFF"
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }
