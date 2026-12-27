@@ -130,10 +130,12 @@ export default function PerfilScreen() {
       <Deslizable>
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.yo}>
-            <Avatar valor={avatar} tamano={84} />
+            <Pressable onPress={() => router.push('/mascota')} hitSlop={6}>
+              <Avatar valor={avatar} tamano={84} />
+            </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
-              <Text style={styles.ayuda}>Toca una sección para abrirla. Todo se adapta a este perfil.</Text>
+              <Text style={styles.ayuda}>Toca a tu mascota para cambiarla. Todo se adapta a este perfil.</Text>
             </View>
           </View>
           <SelectorPerfil />
@@ -180,23 +182,6 @@ export default function PerfilScreen() {
             </View>
           </Desplegable>
 
-          <Desplegable titulo="Avatar y nombre" icono="user" resumen={`${nombre || perfil.nombre}`}>
-            <Text style={styles.etiqueta}>Nombre del perfil</Text>
-            <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
-            <SoftPressable style={styles.enlaceMascota} haptica onPress={() => router.push('/mascota')}>
-              <Text style={styles.enlaceMascotaTexto}>Personalizar mi mascota (nombre, complementos, reacciones)</Text>
-              <Icono nombre="chevron" tamano={16} color={colors.accentDeep} grosor={2.2} />
-            </SoftPressable>
-            <Text style={styles.etiqueta}>Elige tu compañero</Text>
-            <View style={styles.avatares}>
-              {AVATARES.map((a) => (
-                <Pressable key={a} onPress={() => setAvatar(a)} style={[styles.avatarOpcion, a === avatar && styles.avatarOpcionActivo]}>
-                  <Avatar valor={a} tamano={52} />
-                </Pressable>
-              ))}
-            </View>
-          </Desplegable>
-
           <Desplegable titulo="Edad y recomendaciones" icono="clock" resumen={edad ? `${edad} años${grupo ? ' · ' + grupo.nombre : ''}` : 'Opcional'}>
             <TextInput
               style={styles.input}
@@ -231,8 +216,10 @@ export default function PerfilScreen() {
             <TextInput style={styles.input} placeholder="Ciudad o barrio" placeholderTextColor={colors.textMuted} value={ubicacion} onChangeText={setUbicacion} />
           </Desplegable>
 
-          <Desplegable titulo="Perfiles de la familia" icono="plus" resumen={`${perfiles.length}/${MAX_PERFILES} perfiles`}>
-            <Text style={styles.ayuda}>Crea un perfil para cada persona (p. ej. tu hijo).</Text>
+          <Desplegable titulo="Nombre y perfiles" icono="plus" resumen={`${nombre || perfil.nombre} · ${perfiles.length}/${MAX_PERFILES} perfiles`}>
+            <Text style={styles.etiqueta}>Nombre de este perfil</Text>
+            <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
+            <Text style={[styles.etiqueta, { marginTop: 16 }]}>Crear otro perfil</Text>
             {perfiles.length < MAX_PERFILES && (
               <View style={styles.filaNuevo}>
                 <TextInput style={[styles.input, { flex: 1 }]} placeholder="Nombre (ej: Lucas)" placeholderTextColor={colors.textMuted} value={nuevoNombre} onChangeText={setNuevoNombre} maxLength={20} />

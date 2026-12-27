@@ -14,7 +14,7 @@ import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraun
 import { PerfilProvider } from '../src/lib/PerfilContext';
 import { ListaCompraProvider } from '../src/lib/ListaCompraContext';
 import { MascotaProvider } from '../src/lib/MascotaContext';
-import ReaccionFlotante from '../src/components/ReaccionFlotante';
+import MascotaEsquina from '../src/components/ReaccionFlotante';
 import { colors, fuente } from '../src/theme';
 
 // La app es solo de tema claro: se fuerza también para alertas, teclado e interruptores del sistema
@@ -65,7 +65,7 @@ export default function RootLayout() {
           <Stack.Screen name="restaurante/nuevo" options={{ title: 'Añadir restaurante' }} />
           <Stack.Screen name="mascota" options={{ title: 'Mi mascota' }} />
         </Stack>
-        <ReaccionFlotante />
+        <MascotaEsquina />
       </MascotaProvider>
       </ListaCompraProvider>
     </PerfilProvider>

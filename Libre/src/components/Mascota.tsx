@@ -28,10 +28,6 @@ export default function Mascota({
 
   // Respiración suave y continua
   useEffect(() => {
-    if (!config.respira) {
-      respiro.setValue(1);
-      return;
-    }
     const bucle = Animated.loop(
       Animated.sequence([
         Animated.timing(respiro, { toValue: 1.028, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -40,11 +36,10 @@ export default function Mascota({
     );
     bucle.start();
     return () => bucle.stop();
-  }, [config.respira, respiro]);
+  }, [respiro]);
 
   // Parpadeo a intervalos irregulares
   useEffect(() => {
-    if (!config.parpadea) return;
     let vivo = true;
     let t: ReturnType<typeof setTimeout>;
     const siguiente = () => {
@@ -62,7 +57,7 @@ export default function Mascota({
       vivo = false;
       clearTimeout(t);
     };
-  }, [config.parpadea]);
+  }, []);
 
   // Movimiento de la reacción
   useEffect(() => {

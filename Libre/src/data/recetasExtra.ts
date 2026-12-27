@@ -7,7 +7,7 @@ import type { DietaId, IntoleranciaId } from './intolerancias';
  * a tu perfil y revisa siempre las etiquetas de los productos que uses.
  */
 
-const CODIGO: Record<string, IntoleranciaId> = {
+export const CODIGO: Record<string, IntoleranciaId> = {
   G: 'gluten',
   L: 'lactosa',
   H: 'huevo',
@@ -26,12 +26,12 @@ const CODIGO: Record<string, IntoleranciaId> = {
   Z: 'maiz',
   K: 'legumbres',
 };
-const DIETA: Record<string, DietaId> = { V: 'vegano', T: 'vegetariano', S: 'sin_azucar', P: 'alto_proteina' };
+export const DIETA: Record<string, DietaId> = { V: 'vegano', T: 'vegetariano', S: 'sin_azucar', P: 'alto_proteina' };
 
-type Dif = 'Fácil' | 'Media' | 'Alta';
-type Coste = '€' | '€€' | '€€€';
+export type Dif = 'Fácil' | 'Media' | 'Alta';
+export type Coste = '€' | '€€' | '€€€';
 // [nombre, emoji, momento, min, dificultad, coste, personas, contiene, dietas, ingredientes|…, pasos|…]
-type Fila = [string, string, Momento, number, Dif, Coste, number, string, string, string, string];
+export type Fila = [string, string, Momento, number, Dif, Coste, number, string, string, string, string];
 
 const FILAS: Fila[] = [
   // Desayunos
@@ -111,7 +111,7 @@ const FILAS: Fila[] = [
   ['Galletas de avena y plátano', '🍪', 'Postre', 25, 'Fácil', '€', 4, 'G', 'VS', '2 plátanos maduros|150 g de avena|Canela', 'Aplasta los plátanos y mezcla con la avena y la canela.|Forma galletas sobre una bandeja.|Hornea 15 minutos a 180 °C.'],
 ];
 
-const decodificar = <T extends string>(codigos: string, mapa: Record<string, string>) =>
+export const decodificar = <T extends string>(codigos: string, mapa: Record<string, string>) =>
   [...codigos].map((c) => mapa[c]).filter(Boolean) as T[];
 
 export const RECETAS_EXTRA: Receta[] = FILAS.map(

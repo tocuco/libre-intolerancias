@@ -64,7 +64,7 @@ const cumpleFiltro = (t: Tienda, filtro: string) => {
 };
 
 /** Tiendas que se pintan a la vez como máximo. */
-const MAX_TIENDAS = 400;
+const MAX_TIENDAS = 1500;
 
 // Etiquetas legibles para las banderas del análisis automático de la web.
 const APTO_LABEL: Record<string, string> = {
@@ -99,7 +99,8 @@ export default function TiendasScreen() {
   const ultimoBounds = useRef<(Bounds & { zoom: number }) | null>(null);
 
   const [modo, setModo] = useState<'supermercados' | 'restaurantes'>('restaurantes');
-  const [verTodos, setVerTodos] = useState(false);
+  // Se ven siempre todos los locales; los que no tienen información salen en gris claro
+  const verTodos = true;
   const [resultados, setResultados] = useState<RestauranteResumen[] | null>(null);
   const [tiendas, setTiendas] = useState<Tienda[]>([]);
   const [restaurantes, setRestaurantes] = useState<RestauranteResumen[]>([]);
@@ -126,9 +127,10 @@ export default function TiendasScreen() {
       modo === 'supermercados'
         ? visibles.map((t) => [t.id, t.lat, t.lon, t.cadena.color, t.nombre])
         : // El elegido en el buscador se pinta aunque todavía no tenga reseñas
-          (restSel && !restaurantes.some((r) => r.id === restSel.id) ? [...restaurantes, restSel] : restaurantes).map(
-            (r) => [r.id, r.lat, r.lon, FIABILIDAD_INFO[fiabilidad(r)].color, r.nombre, '🍽️']
-          ),
+          (restSel && !restaurantes.some((r) => r.id === restSel.id) ? [...restaurantes, restSel] : restaurantes)
+            .map((r) => [r.id, r.lat, r.lon, FIABILIDAD_INFO[fiabilidad(r)].color, r.nombre.slice(0, 36), '🍽️'])
+            // Los grises (sin información) van primero para que los de color se dibujen por encima
+            .sort((x, y) => Number(y[3] === FIABILIDAD_INFO.sin_datos.color) - Number(x[3] === FIABILIDAD_INFO.sin_datos.color)),
     [modo, visibles, restaurantes, restSel]
   );
 
@@ -324,14 +326,7 @@ export default function TiendasScreen() {
         </View>
         {modo === 'restaurantes' && (
           <Fila horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip
-              texto="Ver todos"
-              activo={verTodos && !dieta}
-              onPress={() => {
-                setDieta(null);
-                setVerTodos((v) => !v || Boolean(dieta));
-              }}
-            />
+            <Chip texto="Todos" activo={!dieta} onPress={() => setDieta(null)} />
             {FILTROS_DIETA.map((d) => (
               <Chip key={d.id} texto={d.texto} activo={dieta === d.id} onPress={() => setDieta(dieta === d.id ? null : d.id)} />
             ))}
@@ -339,7 +334,7 @@ export default function TiendasScreen() {
         )}
         {modo === 'restaurantes' && (
           <View style={styles.leyenda}>
-            {(verTodos ? (['reciente', 'antigua', 'web', 'sin_datos'] as const) : (['reciente', 'antigua', 'web'] as const)).map((f) => (
+            {(['reciente', 'antigua', 'web', 'sin_datos'] as const).map((f) => (
               <View key={f} style={styles.leyendaItem}>
                 <View style={[styles.leyendaPunto, { backgroundColor: FIABILIDAD_INFO[f].color }]} />
                 <Text style={styles.leyendaTexto}>{FIABILIDAD_INFO[f].leyenda}</Text>

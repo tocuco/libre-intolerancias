@@ -11,8 +11,8 @@ import { horarioEnCastellano, tipoDeLocal } from './castellano';
 import type { EstadoApto, RestauranteResumen } from './comunidad';
 import type { Tienda } from './supermercados';
 
-/** Máximo de marcadores a la vez: con más, el mapa del móvil va a tirones. */
-export const MAX_MARCADORES = 250;
+/** Máximo de marcadores a la vez. El mapa los dibuja con la tarjeta gráfica y los agrupa al alejarse. */
+export const MAX_MARCADORES = 4000;
 const PREFIJO = 'osm-';
 
 /** Sin tildes y en minúsculas, para comparar nombres. */

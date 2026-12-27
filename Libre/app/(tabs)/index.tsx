@@ -5,14 +5,13 @@ import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { usePerfil } from '../../src/lib/PerfilContext';
+import { useMascota } from '../../src/lib/MascotaContext';
 import { nombreIntolerancia } from '../../src/data/intolerancias';
 import SelectorPerfil from '../../src/components/SelectorPerfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Aparece from '../../src/components/Aparece';
 import Marca from '../../src/components/Marca';
 import Mascota from '../../src/components/Mascota';
-import { useMascota } from '../../src/lib/MascotaContext';
-import { nombreAvatar } from '../../src/components/Avatar';
 import Icono, { NombreIcono } from '../../src/components/Icono';
 import { colors, radius, sombraSuave, fuente } from '../../src/theme';
 
@@ -28,86 +27,95 @@ const BOTONES: Boton[] = [
   { icono: 'more', titulo: 'Más', sub: 'Etiquetas y ayuda', ruta: '/mas', color: '#43586B', fondo: '#E7EDF3' },
 ];
 
+/**
+ * Inicio de una sola pantalla: el contenido se reparte por la altura disponible, así que cabe en
+ * cualquier móvil sin deslizar. (El ScrollView solo actúa en pantallas diminutas.)
+ */
 export default function InicioScreen() {
   const { perfil } = usePerfil();
-  const { config, mensaje, reaccionar } = useMascota();
-  const nombreMascota = config.nombre || nombreAvatar(perfil.avatar);
+  const { reaccionar } = useMascota();
+  const resumen = perfil.intolerancias.slice(0, 3).map(nombreIntolerancia).join(' · ');
   const hora = new Date().getHours();
   const saludo = hora < 6 ? 'Buenas noches' : hora < 13 ? 'Buenos días' : hora < 21 ? 'Buenas tardes' : 'Buenas noches';
 
-  // Al abrir la app, la mascota saluda (una vez por sesión)
+  // Al abrir la app, la mascota saluda
   useEffect(() => {
     const t = setTimeout(() => reaccionar('saludo'), 650);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const resumen = perfil.intolerancias.slice(0, 3).map(nombreIntolerancia).join(' · ');
+
+  const filas = [BOTONES.slice(0, 2), BOTONES.slice(2, 4), BOTONES.slice(4, 6)];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false} bounces={false}>
         <Aparece>
-          <View style={styles.cabecera}>
-            <Marca tamano={34} />
-            <Text style={styles.logotipo}>libre</Text>
-          </View>
           <LinearGradient colors={['#D6F1EB', '#EDE6FA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <View style={styles.heroTexto}>
-              <Text style={styles.saludo}>{saludo}, {perfil.nombre}</Text>
-              <Text style={styles.titulo}>Come sin miedo</Text>
-              <View style={styles.burbuja}>
-                <Text style={styles.burbujaNombre}>{nombreMascota}</Text>
-                <Text style={styles.burbujaTexto} numberOfLines={3}>
-                  {mensaje ||
-                    (perfil.intolerancias.length > 0
-                      ? `Hoy te acompaño con ${resumen.toLowerCase()}${perfil.intolerancias.length > 3 ? ' y más' : ''}.`
-                      : 'Cuéntame tus intolerancias y las vigilo contigo.')}
-                </Text>
+              <View style={styles.saludoFila}>
+                <Marca tamano={20} />
+                <Text style={styles.saludo} numberOfLines={1}>{saludo}, {perfil.nombre}</Text>
               </View>
+              <Text style={styles.titulo}>Come sin miedo</Text>
+              {perfil.intolerancias.length > 0 ? (
+                <View style={styles.pastilla}>
+                  <Icono nombre="shield" tamano={13} color={colors.accentDeep} grosor={2.2} />
+                  <Text style={styles.pastillaTexto} numberOfLines={1}>
+                    {resumen}
+                    {perfil.intolerancias.length > 3 ? ` +${perfil.intolerancias.length - 3}` : ''}
+                  </Text>
+                </View>
+              ) : (
+                <SoftPressable style={styles.pastilla} onPress={() => router.push('/perfil')} haptica>
+                  <Text style={styles.pastillaTexto}>Configura tus intolerancias →</Text>
+                </SoftPressable>
+              )}
             </View>
-            <View style={styles.heroMascota}>
-              <Pressable onPress={() => reaccionar('toque')} hitSlop={8}>
-                <Mascota valor={perfil.avatar} tamano={132} />
-              </Pressable>
-              <Pressable onPress={() => router.push('/mascota')} hitSlop={8}>
-                <Text style={styles.personalizar}>Personalizar</Text>
-              </Pressable>
-            </View>
+            <Pressable onPress={() => reaccionar('toque')} hitSlop={8} style={styles.heroMascota}>
+              <Mascota valor={perfil.avatar} tamano={112} />
+            </Pressable>
           </LinearGradient>
         </Aparece>
 
-        <Aparece retraso={70} style={{ marginTop: 14 }}>
+        <Aparece retraso={60} style={styles.selector}>
           <SelectorPerfil />
         </Aparece>
 
-        <Aparece retraso={110}>
+        <Aparece retraso={100}>
           <SoftPressable style={styles.escanear} onPress={() => router.push('/escaner')} escala={0.97} haptica>
             <View style={styles.escanearIcono}>
-              <Icono nombre="barcode" tamano={30} color="#fff" grosor={2.1} />
+              <Icono nombre="barcode" tamano={26} color="#fff" grosor={2.1} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.escanearTitulo}>Escanear un producto</Text>
               <Text style={styles.escanearSub}>Verde si es apto, rojo si no</Text>
             </View>
-            <Icono nombre="chevron" tamano={20} color="#fff" grosor={2.4} />
+            <Icono nombre="chevron" tamano={18} color="#fff" grosor={2.4} />
           </SoftPressable>
         </Aparece>
 
         <View style={styles.panel}>
-          {BOTONES.map((b, i) => (
-            <Aparece key={b.ruta} retraso={150 + i * 40} style={styles.celda}>
-              <SoftPressable
-                style={[styles.boton, { backgroundColor: b.fondo }]}
-                onPress={() => router.push(b.ruta as never)}
-                escala={0.96}
-                haptica
-              >
-                <View style={styles.botonIcono}>
-                  <Icono nombre={b.icono} tamano={24} color={b.color} grosor={2.1} />
-                </View>
-                <Text style={[styles.botonTitulo, { color: b.color }]}>{b.titulo}</Text>
-                <Text style={styles.botonSub} numberOfLines={1}>{b.sub}</Text>
-              </SoftPressable>
-            </Aparece>
+          {filas.map((fila, r) => (
+            <View key={r} style={styles.fila}>
+              {fila.map((b, i) => (
+                <Aparece key={b.ruta} retraso={140 + (r * 2 + i) * 40} style={styles.celda}>
+                  <SoftPressable
+                    style={[styles.boton, { backgroundColor: b.fondo }]}
+                    onPress={() => router.push(b.ruta as never)}
+                    escala={0.96}
+                    haptica
+                  >
+                    <View style={styles.botonIcono}>
+                      <Icono nombre={b.icono} tamano={22} color={b.color} grosor={2.1} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.botonTitulo, { color: b.color }]} numberOfLines={1}>{b.titulo}</Text>
+                      <Text style={styles.botonSub} numberOfLines={1}>{b.sub}</Text>
+                    </View>
+                  </SoftPressable>
+                </Aparece>
+              ))}
+            </View>
           ))}
         </View>
       </ScrollView>
@@ -117,63 +125,46 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  logotipo: { fontSize: 26, fontFamily: fuente.titulo, color: colors.accentDeep, letterSpacing: -0.5 },
-  hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.xl, paddingVertical: 16, paddingLeft: 18, paddingRight: 10 },
-  heroTexto: { flex: 1, paddingRight: 6 },
-  heroMascota: { alignItems: 'center', marginTop: -10, marginBottom: -4 },
-  personalizar: { fontSize: 11, color: colors.accentDeep, fontFamily: fuente.semibold, marginTop: 2, textDecorationLine: 'underline' },
-  burbuja: { marginTop: 10, backgroundColor: 'rgba(255,255,255,0.86)', borderRadius: radius.lg, borderTopLeftRadius: 6, paddingVertical: 8, paddingHorizontal: 12 },
-  burbujaNombre: { fontSize: 10.5, fontFamily: fuente.semibold, color: colors.accent },
-  burbujaTexto: { fontSize: 12.5, color: colors.textDark, lineHeight: 17 },
-  heroMarca: { position: 'absolute', right: -30, top: -14, transform: [{ rotate: '14deg' }] },
-  saludo: { fontSize: 13, color: colors.accent, fontWeight: '600' },
-  titulo: { fontSize: 26, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 2, lineHeight: 36 },
+  contenido: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 10 },
+  hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.xl, paddingVertical: 10, paddingLeft: 16, paddingRight: 8 },
+  heroTexto: { flex: 1, paddingRight: 4 },
+  saludoFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  saludo: { flex: 1, fontSize: 12.5, color: colors.accentDeep, fontWeight: '600' },
+  titulo: { fontSize: 25, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 4, lineHeight: 32 },
   pastilla: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
     alignSelf: 'flex-start',
-    marginTop: 12,
+    marginTop: 8,
     backgroundColor: '#fff',
     borderRadius: radius.pill,
-    paddingVertical: 7,
-    paddingHorizontal: 13,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
     maxWidth: '100%',
   },
-  pastillaTexto: { color: colors.accentDeep, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  pastillaTexto: { color: colors.accentDeep, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  heroMascota: { marginVertical: -4 },
+  selector: { minHeight: 40 },
   escanear: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
     backgroundColor: colors.accent,
     borderRadius: radius.xl,
-    padding: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     ...sombraSuave,
   },
-  escanearIcono: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  escanearTitulo: { color: '#fff', fontSize: 17, fontFamily: fuente.semibold, lineHeight: 23 },
-  escanearSub: { color: 'rgba(255,255,255,0.92)', fontSize: 12.5, marginTop: 1 },
-  panel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginTop: 12 },
-  celda: { width: '48%' },
-  boton: { borderRadius: radius.xl, padding: 14, minHeight: 112, ...sombraSuave },
-  botonIcono: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  botonTitulo: { fontSize: 15, fontFamily: fuente.semibold, lineHeight: 20 },
-  botonSub: { fontSize: 11.5, color: 'rgba(34,58,55,0.7)', marginTop: 1 },
+  escanearIcono: { width: 46, height: 46, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  escanearTitulo: { color: '#fff', fontSize: 16, fontFamily: fuente.semibold, lineHeight: 21 },
+  escanearSub: { color: 'rgba(255,255,255,0.92)', fontSize: 12 },
+  // Los tres pares de botones se reparten la altura que sobra
+  panel: { flex: 1, gap: 10, minHeight: 3 * 66 + 20 },
+  fila: { flex: 1, flexDirection: 'row', gap: 10 },
+  celda: { flex: 1 },
+  boton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.xl, paddingHorizontal: 12, minHeight: 66, ...sombraSuave },
+  botonIcono: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  botonTitulo: { fontSize: 14, fontFamily: fuente.semibold, lineHeight: 19 },
+  botonSub: { fontSize: 11, color: 'rgba(34,58,55,0.7)', marginTop: 1 },
 });

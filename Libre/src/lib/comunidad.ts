@@ -83,7 +83,7 @@ export const FIABILIDAD_INFO: Record<Fiabilidad, { color: string; leyenda: strin
   reciente: { color: '#2F6BD6', leyenda: 'Reseñas recientes' },
   antigua: { color: '#7D8794', leyenda: 'Solo reseñas antiguas' },
   web: { color: '#7C6CF2', leyenda: 'Según su web' },
-  sin_datos: { color: '#C3CAD1', leyenda: 'Sin información todavía' },
+  sin_datos: { color: '#D3DAD7', leyenda: 'Sin información todavía' },
 };
 
 export function textoUltimaOpinion(iso: string | null | undefined): string | null {
