@@ -13,6 +13,8 @@ import {
 import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import { PerfilProvider } from '../src/lib/PerfilContext';
 import { ListaCompraProvider } from '../src/lib/ListaCompraContext';
+import { MascotaProvider } from '../src/lib/MascotaContext';
+import ReaccionFlotante from '../src/components/ReaccionFlotante';
 import { colors, fuente } from '../src/theme';
 
 // La app es solo de tema claro: se fuerza también para alertas, teclado e interruptores del sistema
@@ -36,6 +38,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
     <PerfilProvider>
       <ListaCompraProvider>
+      <MascotaProvider>
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
@@ -60,7 +63,10 @@ export default function RootLayout() {
           <Stack.Screen name="privacidad" options={{ title: 'Privacidad' }} />
           <Stack.Screen name="restaurante/[id]" options={{ title: 'Restaurante' }} />
           <Stack.Screen name="restaurante/nuevo" options={{ title: 'Añadir restaurante' }} />
+          <Stack.Screen name="mascota" options={{ title: 'Mi mascota' }} />
         </Stack>
+        <ReaccionFlotante />
+      </MascotaProvider>
       </ListaCompraProvider>
     </PerfilProvider>
     </GestureHandlerRootView>

@@ -155,25 +155,51 @@ export interface Bounds {
 // ----------------------------------------------------------------------------
 // Utilidades HTTP
 // ----------------------------------------------------------------------------
+/**
+ * Si el servidor no responde, durante un minuto no se vuelve a intentar: la app usa enseguida los
+ * datos que lleva dentro en lugar de esperar un tiempo máximo en cada pantalla.
+ */
+let servidorCaidoHasta = 0;
+const marcarCaido = () => {
+  servidorCaidoHasta = Date.now() + 60_000;
+};
+
 async function pedir<T>(ruta: string, opciones?: RequestInit, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`${API}${ruta}`, {
-    ...opciones,
-    signal,
-    headers: { 'Content-Type': 'application/json', ...(opciones?.headers ?? {}) },
-  });
+  if (Date.now() < servidorCaidoHasta) throw new Error('Servidor no disponible');
+  let res: Response;
+  try {
+    res = await fetch(`${API}${ruta}`, {
+      ...opciones,
+      signal,
+      headers: { 'Content-Type': 'application/json', ...(opciones?.headers ?? {}) },
+    });
+  } catch (e) {
+    if (!signal?.aborted) marcarCaido();
+    throw e;
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string })?.error || `Error ${res.status}`);
+  if (!res.ok) {
+    if (res.status >= 500) marcarCaido();
+    throw new Error((data as { error?: string })?.error || `Error ${res.status}`);
+  }
   return data as T;
 }
 
 /** Lectura con límite de tiempo, para pasar enseguida a los datos de la app si el servidor no responde. */
 async function leer<T>(ruta: string, signal?: AbortSignal): Promise<T> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
+  let agotado = false;
+  const timer = setTimeout(() => {
+    agotado = true;
+    ctrl.abort();
+  }, 3500);
   const alAbortar = () => ctrl.abort();
   signal?.addEventListener('abort', alAbortar);
   try {
     return await pedir<T>(ruta, undefined, ctrl.signal);
+  } catch (e) {
+    if (agotado) marcarCaido();
+    throw e;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', alAbortar);

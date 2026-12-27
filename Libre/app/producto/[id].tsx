@@ -18,12 +18,15 @@ import { necesitaTraduccion, traducirProducto } from '../../src/lib/traducir';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import { useListaCompra } from '../../src/lib/ListaCompraContext';
 import { evaluarCompatibilidad } from '../../src/lib/compatibilidad';
+import Estrellas from '../../src/components/Estrellas';
+import { useMascota } from '../../src/lib/MascotaContext';
 import { avisosCategoria } from '../../src/data/recomendacionesEdad';
 import { colors, radius, sombra, fuente } from '../../src/theme';
 
 export default function ProductoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { perfil } = usePerfil();
+  const { reaccionar } = useMascota();
   const { añadirItems } = useListaCompra();
 
   const original = PRODUCTOS.find((p) => p.id === id) ?? obtenerDeCache(id ?? '');
@@ -54,6 +57,15 @@ export default function ProductoScreen() {
 
   const producto = traduccion?.id === id ? traduccion : original;
 
+  const veredictoProducto = producto
+    ? evaluarCompatibilidad(producto, perfil.intolerancias, perfil.dietas, perfil.toleraSinLactosa).estado
+    : null;
+  const tienePerfil = perfil.intolerancias.length > 0 || perfil.dietas.length > 0;
+  useEffect(() => {
+    if (!veredictoProducto || !tienePerfil) return;
+    reaccionar(veredictoProducto === 'apto' ? 'producto_apto' : veredictoProducto === 'no_apto' ? 'producto_no_apto' : 'producto_precaucion');
+  }, [id, veredictoProducto, tienePerfil]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!producto) {
     return (
       <SafeAreaView style={styles.safe}>
@@ -83,7 +95,7 @@ export default function ProductoScreen() {
             <Text style={styles.nombre}>{producto.nombre}</Text>
             <Text style={styles.categoria}>{producto.categoria}</Text>
             {esCatalogoLibre(producto) && producto.calidad > 0 && (
-              <Text style={styles.calidad}>{'★'.repeat(producto.calidad)}</Text>
+              <Estrellas valor={producto.calidad} tam={14} />
             )}
           </View>
           {producto.nutriscore && (

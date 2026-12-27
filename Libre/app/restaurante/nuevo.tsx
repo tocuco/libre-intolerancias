@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import { anadirRestaurante } from '../../src/lib/comunidad';
+import { useMascota } from '../../src/lib/MascotaContext';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
 import { colors, fuente, radius, sombra } from '../../src/theme';
@@ -18,6 +19,7 @@ const TIPOS = ['Restaurante', 'Cafetería', 'Bar', 'Panadería', 'Vegano', 'Sin 
  * Se puede llegar con lat/lon ya fijados (p. ej. desde el punto donde se tocó el mapa).
  */
 export default function NuevoRestauranteScreen() {
+  const { reaccionar } = useMascota();
   const params = useLocalSearchParams<{ lat?: string; lon?: string }>();
 
   const [nombre, setNombre] = useState('');
@@ -92,7 +94,7 @@ export default function NuevoRestauranteScreen() {
         telefono: telefono.trim() || undefined,
         sitio_web: web.trim() || undefined,
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      reaccionar('sitio_nuevo');
       // Se abre directamente el formulario de estrellas
       router.replace({ pathname: '/restaurante/[id]', params: { id, resena: '1' } });
     } catch {

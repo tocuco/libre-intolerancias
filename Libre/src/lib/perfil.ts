@@ -9,9 +9,8 @@ export const ID_PRINCIPAL = 'principal';
 
 /** Avatares elegibles (dibujos propios de components/Avatar.tsx). El primero es el de por defecto. */
 export const AVATARES = [
-  'av:frenchie', 'av:cafe', 'av:lofi', 'av:nube', 'av:aguacate', 'av:matcha', 'av:croissant', 'av:fresa',
-  'av:planta', 'av:luna', 'av:perezoso', 'av:tostada', 'av:huevo', 'av:helado', 'av:zanahoria', 'av:limon',
-  'av:sandia', 'av:pizza', 'av:cactus', 'av:rana', 'av:conejo', 'av:pinguino', 'av:sol', 'av:oso',
+  'av:frenchie', 'av:gato', 'av:perro', 'av:conejo', 'av:panda', 'av:zorro', 'av:pollito',
+  'av:aguacate', 'av:fresa', 'av:huevo', 'av:tostada', 'av:helado',
 ];
 
 export interface Perfil {

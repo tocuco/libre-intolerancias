@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Avatar from './Avatar';
+import Icono from './Icono';
 import { Text } from './Texto';
 import { router } from 'expo-router';
 import SoftPressable from './SoftPressable';
@@ -25,13 +26,14 @@ export default function SelectorPerfil() {
           onPress={() => cambiarPerfil(p.id)}
           style={[styles.chip, p.id === perfil.id && styles.chipActivo]}
         >
-          <Avatar valor={p.avatar} tamano={22} />
+          <Avatar valor={p.avatar} tamano={30} />
           <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]}>{p.nombre}</Text>
         </SoftPressable>
       ))}
       {perfiles.length < MAX_PERFILES && (
         <SoftPressable onPress={() => router.push('/perfil')} style={styles.chip}>
-          <Text style={styles.texto}>＋ Añadir perfil</Text>
+          <Icono nombre="plus" tamano={16} color={colors.textMutedOnDark} grosor={2.4} />
+          <Text style={styles.texto}>Añadir perfil</Text>
         </SoftPressable>
       )}
     </ScrollView>
@@ -47,8 +49,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 999,
     backgroundColor: colors.bgAlt,
   },

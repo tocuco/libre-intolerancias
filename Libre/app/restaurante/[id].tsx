@@ -6,6 +6,8 @@ import { useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { INTOLERANCIAS, IntoleranciaId } from '../../src/data/intolerancias';
 import { usePerfil } from '../../src/lib/PerfilContext';
+import { useMascota } from '../../src/lib/MascotaContext';
+import Estrellas from '../../src/components/Estrellas';
 import {
   GoogleInfo,
   Respuesta,
@@ -69,40 +71,11 @@ const OPCIONES: { valor: Respuesta; texto: string }[] = [
 
 const FRASE_ESTRELLAS = ['Toca una estrella', 'Mal', 'Regular', 'Bien', 'Muy bien', 'Genial'];
 
-/** Fila de estrellas, opcionalmente pulsables. */
-function Estrellas({ valor, onChange, tam = 16 }: { valor: number; onChange?: (n: number) => void; tam?: number }) {
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {[1, 2, 3, 4, 5].map((n) => {
-        const estrella = (
-          <Text style={{ fontSize: tam, color: n <= Math.round(valor) ? '#F5B301' : colors.border }}>★</Text>
-        );
-        return onChange ? (
-          <Pressable
-            key={n}
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              onChange(n);
-            }}
-            hitSlop={8}
-            style={{ paddingHorizontal: 5, paddingVertical: 2 }}
-          >
-            {estrella}
-          </Pressable>
-        ) : (
-          <View key={n} style={{ paddingHorizontal: 1 }}>
-            {estrella}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 export default function RestauranteScreen() {
   const { id, resena } = useLocalSearchParams<{ id: string; resena?: string }>();
   const resenaAbierta = useRef(false);
   const { perfil } = usePerfil();
+  const { reaccionar } = useMascota();
 
   const [restaurante, setRestaurante] = useState<RestauranteResumen | null>(null);
   const [valoraciones, setValoraciones] = useState<Valoracion[]>([]);
@@ -157,23 +130,31 @@ export default function RestauranteScreen() {
   }
 
   async function abrirValorar() {
+    // El formulario se abre al instante; lo que ya escribiste antes se carga en segundo plano
+    setEstrellas(0);
+    setComentario('');
+    setIntolOk([]);
+    setRespuestas({ opcionesSinGluten: 'nose', opcionesSinLactosa: 'nose', contaminacionCruzada: 'nose', meSentoBien: 'nose' });
+    setApodo((a) => a || `Comensal${100 + Math.floor(Math.random() * 900)}`);
+    setModal(true);
     try {
       const usuarioId = await asegurarSesion();
       const [previa, apo] = await Promise.all([miValoracion(id!), obtenerApodo(usuarioId)]);
       setApodoGuardado(apo);
-      setApodo(apo ?? `Comensal${100 + Math.floor(Math.random() * 900)}`);
-      setEstrellas(previa?.estrellas ?? 0);
-      setComentario(previa?.comentario ?? '');
-      setIntolOk(previa?.intolerancias_ok ?? []);
-      setRespuestas({
-        opcionesSinGluten: previa?.opciones_sin_gluten ?? 'nose',
-        opcionesSinLactosa: previa?.opciones_sin_lactosa ?? 'nose',
-        contaminacionCruzada: previa?.contaminacion_cruzada ?? 'nose',
-        meSentoBien: previa?.me_sento_bien ?? 'nose',
-      });
-      setModal(true);
+      if (apo) setApodo(apo);
+      if (previa) {
+        setEstrellas(previa.estrellas);
+        setComentario(previa.comentario ?? '');
+        setIntolOk(previa.intolerancias_ok ?? []);
+        setRespuestas({
+          opcionesSinGluten: previa.opciones_sin_gluten ?? 'nose',
+          opcionesSinLactosa: previa.opciones_sin_lactosa ?? 'nose',
+          contaminacionCruzada: previa.contaminacion_cruzada ?? 'nose',
+          meSentoBien: previa.me_sento_bien ?? 'nose',
+        });
+      }
     } catch {
-      Alert.alert('Ups', 'No se pudo preparar la valoración. Inténtalo en un momento.');
+      // sin conexión: se puede opinar igualmente
     }
   }
 
@@ -207,8 +188,8 @@ export default function RestauranteScreen() {
       if (meSentoBien === 'si' && opcionesSinGluten === 'si') cubre.push('gluten');
       if (meSentoBien === 'si' && opcionesSinLactosa === 'si') cubre.push('lactosa');
       await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien }, comentario);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setModal(false);
+      reaccionar(estrellas >= 4 ? 'resena_buena' : estrellas === 3 ? 'resena_regular' : 'resena_mala');
       await cargar();
     } catch {
       Alert.alert('Ups', 'No se pudo enviar tu valoración. Inténtalo en un momento.');

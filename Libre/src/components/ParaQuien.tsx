@@ -25,7 +25,7 @@ export default function ParaQuien({ producto }: { producto: Producto }) {
             onPress={() => cambiarPerfil(p.id)}
             haptica
           >
-            <Avatar valor={p.avatar} tamano={30} />
+            <Avatar valor={p.avatar} tamano={38} />
             <Text style={styles.nombre}>{p.nombre}</Text>
             {sinConfigurar ? <Text style={styles.suave}>Sin intolerancias puestas</Text> : <Veredicto estado={r.estado} />}
           </SoftPressable>

@@ -8,6 +8,7 @@ import { usePerfil } from '../lib/PerfilContext';
 import FotoProducto from './FotoProducto';
 import SoftPressable from './SoftPressable';
 import NutriScore from './NutriScore';
+import Estrellas from './Estrellas';
 import Veredicto from './Veredicto';
 import Icono from './Icono';
 import { colors, radius, sombra } from '../theme';
@@ -46,7 +47,7 @@ function ProductCard({
       </View>
       <View style={styles.lateral}>
         {/^[px]\d+$/.test(producto.id) ? (
-          <Text style={styles.calidad}>{'★'.repeat(producto.calidad)}</Text>
+          <Estrellas valor={producto.calidad} tam={11} />
         ) : producto.nutriscore ? (
           <NutriScore grado={producto.nutriscore} compacto estimado={producto.nutriscoreEstimado} />
         ) : (

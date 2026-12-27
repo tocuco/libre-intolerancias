@@ -1,67 +1,34 @@
 /**
- * Página Leaflet + OpenStreetMap que se carga en un WebView (sin claves de API).
- * El fondo es un mapa vectorial de OpenFreeMap (nítido, gratuito) repintado con un estilo limpio;
- * si el móvil no puede dibujarlo, se usan las teselas de OpenStreetMap.
- * RN → web: window.setTiendas([[id, lat, lon, color, nombre, emoji?], ...]), setUsuario(lat, lon), irA(lat, lon, zoom), resaltar(id)
+ * Mapa de Libre dentro de un WebView, con MapLibre GL (sin claves de API).
+ * Todo se dibuja con la tarjeta gráfica: el fondo vectorial de OpenFreeMap (repintado con los colores
+ * de la app) y los sitios como una capa de puntos con agrupación y etiquetas que no se pisan. Así
+ * aguanta miles de puntos y gestos fluidos, sin crear elementos HTML por cada sitio.
+ *
+ * RN → web: window.setTiendas([[id, lat, lon, color, nombre, emoji?], ...]), setUsuario(lat, lon), irA(lat, lon, zoom), resaltar(id), cambiarMapa()
  *   (si llega emoji el marcador es de restaurante; si no, de supermercado)
- * web → RN: {type:'bounds', sur, oeste, norte, este, zoom} | {type:'select', id}
+ * web → RN: {type:'bounds', sur, oeste, norte, este, zoom} | {type:'select', id} | {type:'listo'} | {type:'sinRed'} | {type:'conRed'} | {type:'online'}
+ * El zoom que se envía equivale al de Leaflet (MapLibre + 1), para conservar los umbrales de la app.
  */
 export const MAPA_HTML = `<!doctype html>
 <html><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5/600.css">
 <style>
-  html,body,#m{height:100%;margin:0;background:#F5F3EF}
-  .leaflet-container{background:#F5F3EF;-webkit-tap-highlight-color:transparent;font-family:Poppins,Roboto,sans-serif}
-  .sitio{position:relative;width:0;height:0}
-  .pin{position:absolute;left:-14px;top:-14px;width:28px;height:28px;box-sizing:border-box;border-radius:50%;
-    border:2px solid #fff;box-shadow:0 1px 4px rgba(24,43,36,.32);display:flex;align-items:center;justify-content:center;
-    transition:transform .15s ease}
-  .pin svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-  .et{display:none;position:absolute;left:-70px;top:16px;width:140px;color:#182B24;font:600 11px/1.25 Poppins,Roboto,sans-serif;
-    text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
-    text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}
-  .zoom-alto .et{display:block}
-  .sitio .et.oculta{visibility:hidden}
-  .zoom-bajo .pin{left:-7px;top:-7px;width:14px;height:14px}
-  .zoom-bajo .pin svg{display:none}
-  .sitio.sel .pin{transform:scale(1.45);box-shadow:0 0 0 4px rgba(15,157,120,.3),0 3px 10px rgba(24,43,36,.4)}
-  .sitio.sel .et{display:block;top:24px;font-size:12px}
-  #modo{position:absolute;right:12px;top:48px;z-index:1000;border:0;border-radius:999px;padding:8px 14px;
+  html,body,#m{height:100%;margin:0;background:#F5F3EF;overflow:hidden}
+  #m{-webkit-tap-highlight-color:transparent;font-family:Poppins,Roboto,sans-serif}
+  #modo{position:absolute;right:12px;top:48px;z-index:10;border:0;border-radius:999px;padding:8px 14px;
     background:#fff;color:#182B24;font:600 12px Poppins,Roboto,sans-serif;box-shadow:0 2px 8px rgba(24,43,36,.2)}
-  .leaflet-control-attribution{font-size:8px;color:#6A776F;background:rgba(255,255,255,.7) !important}
-  .yo{width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:#1A73E8;border:3px solid #fff;
-    box-shadow:0 0 0 8px rgba(26,115,232,.18),0 1px 4px rgba(0,0,0,.3)}
+  .maplibregl-ctrl-attrib{font-size:8px !important;background:rgba(255,255,255,.7) !important}
 </style>
 </head><body><div id="m"></div><button id="modo">Satélite</button>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script>
-  function aviso(t){ if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({type:t})); }
-  // Si no han llegado ni los componentes del mapa, se avisa a la app para que muestre "Reintentar"
-  if (!window.L) { aviso('sinRed'); }
-  window.addEventListener('online', function(){ aviso('online'); });
-</script>
-<script>
-  if (!window.L) { throw new Error('mapa sin conexión'); }
-  var map = L.map('m', {zoomControl:false, maxZoom:19}).setView([40.2, -3.6], 6); // España entera
-  map.attributionControl.setPrefix(false);
-  map.attributionControl.addAttribution('© OpenStreetMap · OpenMapTiles · OpenFreeMap');
+  function enviar(o){ if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(o)); }
+  window.addEventListener('online', function(){ enviar({type:'online'}); });
+  if (!window.maplibregl) { enviar({type:'sinRed'}); throw new Error('mapa sin conexion'); }
 
-  var calles = L.layerGroup().addTo(map);
-  var satelite = L.layerGroup([
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false, attribution: 'Imágenes © Esri, Maxar' }),
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false })
-  ]);
-
-  // Colores del mapa: tierra clara, calles blancas, parques y agua suaves
   var COLORES = {
     background: ['background-color', '#F5F3EF'],
     water: ['fill-color', '#AFD6F5'],
@@ -81,159 +48,169 @@ export const MAPA_HTML = `<!doctype html>
     highway_motorway_bridge_casing: ['line-color', '#F2C766'],
     highway_motorway_bridge_inner: ['line-color', '#FFE3A1']
   };
+  var CUBIERTOS = 'M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2.2 1-3.5 3.5-3.5 7v3H17';
+  var BOLSA = 'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1';
 
-  // Teselas con margen de seguridad: se pintan antes de moverse, se reintentan y avisan si nada llega
-  var ajustesTeselas = { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false, updateWhenZooming: false, crossOrigin: true };
-  var fallosTeselas = 0, hayTeselas = false;
-  function vigilar(capaTeselas){
-    capaTeselas.on('tileload', function(){ hayTeselas = true; fallosTeselas = 0; aviso('conRed'); });
-    capaTeselas.on('tileerror', function(e){
-      // Un solo reintento por tesela
-      if (e.tile && !e.tile.__otra) { e.tile.__otra = 1; var u = e.tile.src; setTimeout(function(){ e.tile.src = u; }, 1500); return; }
-      fallosTeselas++;
-      if (!hayTeselas && fallosTeselas >= 6) aviso('sinRed');
-    });
-    return capaTeselas;
+  var map = null, listo = false, baseIds = [], modoSatelite = false;
+  var datos = {}, pendiente = null, seleccionado = null, usuario = null;
+  var fallos = 0, hayDatos = false;
+
+  function icono(trazo){
+    var c = document.createElement('canvas'); c.width = 32; c.height = 32;
+    var x = c.getContext('2d'); x.scale(32/24, 32/24);
+    x.strokeStyle = '#fff'; x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.stroke(new Path2D(trazo));
+    return x.getImageData(0, 0, 32, 32);
   }
-  function respaldo(){
-    calles.clearLayers();
-    calles.addLayer(vigilar(L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', Object.assign({ detectRetina: true }, ajustesTeselas))));
-  }
+  function vacio(){ return {type:'FeatureCollection', features:[]}; }
+  function punto(lon, lat, props){ return {type:'Feature', properties:props || {}, geometry:{type:'Point', coordinates:[lon, lat]}}; }
 
-  function fondoVectorial(){
-    if (!window.maplibregl || !L.maplibreGL) return respaldo();
-    // Si el estilo tarda más de 7 s, se pasa al mapa de respaldo en vez de dejar la pantalla en blanco
-    var ctrl = window.AbortController ? new AbortController() : null;
-    var espera = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 7000);
-    fetch('https://tiles.openfreemap.org/styles/positron', ctrl ? { signal: ctrl.signal } : undefined)
-      .then(function(r){ clearTimeout(espera); if (!r.ok) throw new Error('estilo'); return r.json(); })
-      .then(function(estilo){
-        estilo.layers = estilo.layers.filter(function(c){ return c.id.indexOf('shield') < 0; });
-        estilo.layers.forEach(function(c){
-          var color = COLORES[c.id];
-          if (color) { c.paint = c.paint || {}; c.paint[color[0]] = color[1]; }
-          if (c.type === 'symbol' && c.paint) {
-            c.paint['text-color'] = c.id.indexOf('water') === 0 ? '#4A7FA8' : c.id.indexOf('highway') === 0 ? '#7D857F' : '#3D4D46';
-            c.paint['text-halo-color'] = '#FFFFFF';
-            c.paint['text-halo-width'] = 1.4;
-          }
-        });
-        // Los nombres, en castellano cuando el mapa lo tiene
-        estilo.layers.forEach(function(c){
-          if (c.type === 'symbol' && c.layout && c.layout['text-field'] && c.id.indexOf('highway') !== 0) {
-            c.layout['text-field'] = ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']];
-          }
-        });
-        var vectorial = L.maplibreGL({ style: estilo });
-        calles.addLayer(vectorial);
-        // Si el mapa vectorial no llega a pintar nada en 10 s (WebGL caído o sin red), se usa el de respaldo
-        var gl = vectorial.getMaplibreMap && vectorial.getMaplibreMap();
-        if (gl) {
-          var pintado = false;
-          gl.on('load', function(){ pintado = true; aviso('conRed'); });
-          setTimeout(function(){ if (!pintado) respaldo(); }, 10000);
-        }
-      })
-      .catch(respaldo);
-  }
-  fondoVectorial();
-
-  var boton = document.getElementById('modo');
-  var modoSatelite = false;
-  window.cambiarMapa = function(){
-    modoSatelite = !modoSatelite;
-    if (modoSatelite) { map.removeLayer(calles); satelite.addTo(map); }
-    else { map.removeLayer(satelite); calles.addTo(map); }
-    boton.textContent = modoSatelite ? 'Mapa' : 'Satélite';
-  };
-  boton.addEventListener('click', function(e){ e.stopPropagation(); window.cambiarMapa(); });
-
-  var capa = L.layerGroup().addTo(map);
-  var marcadores = {};
-  var usuario = null;
-  var sel = null;
-
-  var CUBIERTOS = '<svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2.200 1-3.500 3.500-3.500 7v3H17"/></svg>';
-  var BOLSA = '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1"/></svg>';
-
-  function enviar(o){ if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(o)); }
-  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-
-  function ajustarZoom(){
-    var c = document.getElementById('m').classList;
-    c.toggle('zoom-bajo', map.getZoom() < 15);
-    c.toggle('zoom-alto', map.getZoom() >= 16);
-  }
   function emitirBounds(){
     var b = map.getBounds();
-    enviar({type:'bounds', sur:b.getSouth(), oeste:b.getWest(), norte:b.getNorth(), este:b.getEast(), zoom:map.getZoom()});
-  }
-  // Como en Google Maps: un nombre solo se muestra si no pisa a otro ya colocado
-  var tn;
-  function ordenarEtiquetas(){
-    clearTimeout(tn);
-    tn = setTimeout(function(){
-      var puestas = [];
-      var iconos = Array.prototype.map.call(document.querySelectorAll('.sitio .pin'), function(p){
-        return {de: p.parentNode, c: p.getBoundingClientRect()};
-      });
-      var lista = Array.prototype.slice.call(document.querySelectorAll('.sitio .et'));
-      lista.sort(function(a, b){ return b.parentNode.classList.contains('sel') - a.parentNode.classList.contains('sel'); });
-      lista.forEach(function(e){
-        e.classList.remove('oculta');
-        if (!e.offsetWidth) return;
-        var r = document.createRange(); r.selectNodeContents(e);
-        var c = r.getBoundingClientRect(), caja = e.getBoundingClientRect();
-        var izq = Math.max(c.left, caja.left), der = Math.min(c.right, caja.right);
-        var pisa = puestas.some(function(p){ return izq < p.der && der > p.izq && c.top < p.aba && c.bottom > p.arr; });
-        pisa = pisa || iconos.some(function(i){
-          return i.de !== e.parentNode && izq < i.c.right && der > i.c.left && c.top < i.c.bottom && c.bottom > i.c.top;
-        });
-        if (pisa && !e.parentNode.classList.contains('sel')) e.classList.add('oculta'); else puestas.push({izq:izq, der:der, arr:c.top, aba:c.bottom});
-      });
-    }, 80);
+    enviar({type:'bounds', sur:b.getSouth(), oeste:b.getWest(), norte:b.getNorth(), este:b.getEast(), zoom:map.getZoom() + 1});
   }
 
-  var t;
-  map.on('zoomend', ajustarZoom);
-  map.on('zoomend', ordenarEtiquetas);
-  map.on('moveend', function(){ clearTimeout(t); t = setTimeout(emitirBounds, 400); });
-  ajustarZoom();
+  function montar(estilo){
+    var fuentes = ['Noto Sans Regular'];
+    estilo.layers.forEach(function(c){
+      if (c.type === 'symbol' && c.layout && c.layout['text-font'] && fuentes[0] === 'Noto Sans Regular') fuentes = c.layout['text-font'];
+    });
+    try {
+      map = new maplibregl.Map({
+        container: 'm', style: estilo, center: [2.0, 41.6], zoom: 8, maxZoom: 18.5,
+        attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+        fadeDuration: 0, renderWorldCopies: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      });
+    } catch (e) { enviar({type:'sinRed'}); return; }
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.AttributionControl({compact:true, customAttribution:'© OpenStreetMap · OpenMapTiles · OpenFreeMap'}), 'bottom-right');
 
-  function marcarSel(id, on){
-    var m = marcadores[id]; if (!m) return;
-    var el = m.getElement(); if (el && el.firstChild) el.firstChild.classList.toggle('sel', on);
-    m.setZIndexOffset(on ? 10000 : 0);
+    map.on('error', function(e){
+      if (hayDatos) return;
+      fallos++;
+      if (fallos >= 6) enviar({type:'sinRed'});
+    });
+
+    map.on('load', function(){
+      baseIds = map.getStyle().layers.map(function(l){ return l.id; });
+      map.addImage('cubiertos', icono(CUBIERTOS), {pixelRatio: 2});
+      map.addImage('bolsa', icono(BOLSA), {pixelRatio: 2});
+
+      // Fotos de satélite (ocultas hasta que se pidan)
+      map.addSource('sat', {type:'raster', tileSize:256, maxzoom:19,
+        tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        attribution:'Imágenes © Esri, Maxar'});
+      map.addLayer({id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}}, baseIds[0]);
+
+      map.addSource('sitios', {type:'geojson', data:vacio(), cluster:true, clusterRadius:44, clusterMaxZoom:13});
+      map.addSource('sel', {type:'geojson', data:vacio()});
+      map.addSource('yo', {type:'geojson', data:vacio()});
+
+      map.addLayer({id:'yo-halo', type:'circle', source:'yo', paint:{'circle-radius':16, 'circle-color':'#1A73E8', 'circle-opacity':0.18}});
+      map.addLayer({id:'yo', type:'circle', source:'yo', paint:{'circle-radius':7, 'circle-color':'#1A73E8', 'circle-stroke-color':'#fff', 'circle-stroke-width':3}});
+
+      map.addLayer({id:'sel-aro', type:'circle', source:'sel', paint:{'circle-radius':['interpolate',['linear'],['zoom'],8,13,15,22],
+        'circle-color':'#0F9D78', 'circle-opacity':0.28, 'circle-stroke-color':'#0F9D78', 'circle-stroke-width':1.5}});
+
+      map.addLayer({id:'cluster', type:'circle', source:'sitios', filter:['has','point_count'], paint:{
+        'circle-color':'#20A08C', 'circle-stroke-color':'#fff', 'circle-stroke-width':2.5,
+        'circle-radius':['step',['get','point_count'],15,10,19,50,24,200,29]}});
+      map.addLayer({id:'cluster-n', type:'symbol', source:'sitios', filter:['has','point_count'], layout:{
+        'text-field':'{point_count_abbreviated}', 'text-font':fuentes, 'text-size':12, 'text-allow-overlap':true},
+        paint:{'text-color':'#fff'}});
+
+      map.addLayer({id:'pin', type:'circle', source:'sitios', filter:['!',['has','point_count']], paint:{
+        'circle-color':['get','color'], 'circle-stroke-color':'#fff',
+        'circle-stroke-width':['interpolate',['linear'],['zoom'],8,1.2,15,2.4],
+        'circle-radius':['interpolate',['linear'],['zoom'],8,3.5,12,6,14,9,16,13]}});
+      map.addLayer({id:'pin-icono', type:'symbol', source:'sitios', minzoom:13.5, filter:['!',['has','point_count']], layout:{
+        'icon-image':['get','icono'], 'icon-allow-overlap':true, 'icon-ignore-placement':true,
+        'icon-size':['interpolate',['linear'],['zoom'],13.5,0.7,16,1]}});
+      map.addLayer({id:'pin-nombre', type:'symbol', source:'sitios', minzoom:14.5, filter:['!',['has','point_count']], layout:{
+        'text-field':['get','nombre'], 'text-font':fuentes, 'text-size':11.5, 'text-anchor':'top',
+        'text-offset':[0,1.25], 'text-max-width':8, 'text-optional':true},
+        paint:{'text-color':'#182B24', 'text-halo-color':'#fff', 'text-halo-width':1.6}});
+      map.addLayer({id:'sel-nombre', type:'symbol', source:'sel', layout:{
+        'text-field':['get','nombre'], 'text-font':fuentes, 'text-size':12.5, 'text-anchor':'top',
+        'text-offset':[0,1.7], 'text-max-width':9, 'text-allow-overlap':true},
+        paint:{'text-color':'#0B6B53', 'text-halo-color':'#fff', 'text-halo-width':2}});
+
+      // Toque: un margen generoso alrededor del dedo para acertar a los puntos pequeños
+      map.on('click', function(e){
+        var caja = [[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]];
+        var fs = map.queryRenderedFeatures(caja, {layers:['cluster', 'pin']});
+        if (!fs.length) return;
+        var f = fs[0];
+        if (f.properties.cluster) {
+          map.getSource('sitios').getClusterExpansionZoom(f.properties.cluster_id).then(function(z){
+            map.easeTo({center:f.geometry.coordinates, zoom:z + 0.5, duration:450});
+          });
+        } else enviar({type:'select', id:f.properties.id});
+      });
+
+      var t;
+      map.on('moveend', function(){ clearTimeout(t); t = setTimeout(emitirBounds, 350); });
+      map.on('data', function(e){ if (e.dataType === 'source' && e.isSourceLoaded && !hayDatos) { hayDatos = true; enviar({type:'conRed'}); } });
+
+      listo = true;
+      if (pendiente) { window.setTiendas(pendiente); pendiente = null; }
+      if (usuario) window.setUsuario(usuario[0], usuario[1]);
+      enviar({type:'listo'});
+      emitirBounds();
+    });
   }
 
   window.setTiendas = function(lista){
-    capa.clearLayers(); marcadores = {};
-    lista.forEach(function(x){
-      var icono = L.divIcon({
-        className: '',
-        iconSize: [0, 0],
-        html: '<div class="sitio"><div class="pin" style="background:' + x[3] + '">' + (x[5] ? CUBIERTOS : BOLSA) + '</div>' +
-              '<div class="et">' + esc(x[4]) + '</div></div>'
-      });
-      var m = L.marker([x[1], x[2]], {icon: icono});
-      m.on('click', function(){ enviar({type:'select', id:x[0]}); });
-      m.addTo(capa);
-      marcadores[x[0]] = m;
-    });
-    if (sel) marcarSel(sel, true);
-    ordenarEtiquetas();
+    if (!listo) { pendiente = lista; return; }
+    datos = {};
+    map.getSource('sitios').setData({type:'FeatureCollection', features: lista.map(function(x){
+      datos[x[0]] = x;
+      return punto(x[2], x[1], {id:x[0], color:x[3], nombre:x[4], icono:x[5] ? 'cubiertos' : 'bolsa'});
+    })});
+    if (seleccionado) window.resaltar(seleccionado);
   };
   window.resaltar = function(id){
-    if (sel) marcarSel(sel, false);
-    sel = id;
-    if (id) marcarSel(id, true);
-    ordenarEtiquetas();
+    seleccionado = id;
+    if (!listo) return;
+    var x = id && datos[id];
+    map.getSource('sel').setData(x ? {type:'FeatureCollection', features:[punto(x[2], x[1], {nombre:x[4]})]} : vacio());
   };
   window.setUsuario = function(lat, lon){
-    if (usuario) map.removeLayer(usuario);
-    usuario = L.marker([lat, lon], {icon: L.divIcon({className:'', html:'<div class="yo"></div>', iconSize:[20,20], iconAnchor:[10,10]}), interactive:false, zIndexOffset:-1000}).addTo(map);
+    usuario = [lat, lon];
+    if (listo) map.getSource('yo').setData({type:'FeatureCollection', features:[punto(lon, lat)]});
   };
-  window.irA = function(lat, lon, zoom){ map.setView([lat, lon], zoom || 14); };
-  enviar({type:'listo'});
-  emitirBounds();
+  window.irA = function(lat, lon, zoom){
+    if (map) map.easeTo({center:[lon, lat], zoom:Math.max(0, (zoom || 14) - 1), duration:700});
+  };
+  window.cambiarMapa = function(){
+    if (!listo) return;
+    modoSatelite = !modoSatelite;
+    baseIds.forEach(function(id){ map.setLayoutProperty(id, 'visibility', modoSatelite ? 'none' : 'visible'); });
+    map.setLayoutProperty('sat', 'visibility', modoSatelite ? 'visible' : 'none');
+    document.getElementById('modo').textContent = modoSatelite ? 'Mapa' : 'Satélite';
+  };
+  document.getElementById('modo').addEventListener('click', function(e){ e.stopPropagation(); window.cambiarMapa(); });
+
+  // Estilo: se descarga, se repinta con los colores de Libre y los nombres en castellano
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var espera = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 9000);
+  fetch('https://tiles.openfreemap.org/styles/positron', ctrl ? {signal: ctrl.signal} : undefined)
+    .then(function(r){ clearTimeout(espera); if (!r.ok) throw new Error('estilo'); return r.json(); })
+    .then(function(estilo){
+      estilo.layers = estilo.layers.filter(function(c){ return c.id.indexOf('shield') < 0; });
+      estilo.layers.forEach(function(c){
+        var color = COLORES[c.id];
+        if (color) { c.paint = c.paint || {}; c.paint[color[0]] = color[1]; }
+        if (c.type === 'symbol' && c.paint) {
+          c.paint['text-color'] = c.id.indexOf('water') === 0 ? '#4A7FA8' : c.id.indexOf('highway') === 0 ? '#7D857F' : '#3D4D46';
+          c.paint['text-halo-color'] = '#FFFFFF';
+          c.paint['text-halo-width'] = 1.4;
+        }
+        if (c.type === 'symbol' && c.layout && c.layout['text-field'] && c.id.indexOf('highway') !== 0) {
+          c.layout['text-field'] = ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']];
+        }
+      });
+      montar(estilo);
+    })
+    .catch(function(){ enviar({type:'sinRed'}); });
 </script></body></html>`;

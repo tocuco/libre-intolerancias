@@ -11,6 +11,7 @@ import Icono, { NombreIcono } from '../../src/components/Icono';
 import { colors, radius, sombra, fuente } from '../../src/theme';
 
 const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
+  { icono: 'heart', label: 'Mi mascota', ruta: '/mascota' },
   { icono: 'user', label: 'Perfiles e intolerancias', ruta: '/perfil' },
   { icono: 'camera', label: 'Leer una etiqueta con la cámara', ruta: '/etiqueta' },
   { icono: 'plus', label: 'Añadir un producto', ruta: '/aportar' },
@@ -29,7 +30,7 @@ export default function MasScreen() {
 
         <View style={styles.resumenBox}>
           <View style={styles.resumenAvatar}>
-            <Avatar valor={perfil.avatar} tamano={48} />
+            <Avatar valor={perfil.avatar} tamano={60} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.resumenTitulo}>Perfil activo: {perfil.nombre}</Text>
@@ -93,14 +94,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
   },
-  resumenAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.pill,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  resumenAvatar: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
   resumenAvatarEmoji: { fontSize: 26, lineHeight: 32 },
   resumenTitulo: { color: colors.accentDeep, fontWeight: '800', fontSize: 15 },
   resumenTexto: { color: colors.accentDeep, fontSize: 13, marginTop: 4, opacity: 0.85 },

@@ -82,6 +82,7 @@ export default function TiendasScreen() {
   const { perfil } = usePerfil();
   const web = useRef<WebViewType>(null);
   const listo = useRef(false);
+  const ultimosMarcadores = useRef('');
   const [sinRed, setSinRed] = useState(false);
   const sinRedRef = useRef(false);
   useEffect(() => {
@@ -90,6 +91,7 @@ export default function TiendasScreen() {
   const [claveMapa, setClaveMapa] = useState(0);
   const reintentarMapa = useCallback(() => {
     listo.current = false;
+    ultimosMarcadores.current = '';
     setSinRed(false);
     setClaveMapa((k) => k + 1);
   }, []);
@@ -133,7 +135,10 @@ export default function TiendasScreen() {
   // Enviar marcadores al mapa cuando cambian
   useEffect(() => {
     if (!listo.current) return;
-    run(`setTiendas(${JSON.stringify(marcadores)})`);
+    const texto = JSON.stringify(marcadores);
+    if (texto === ultimosMarcadores.current) return; // misma lista: no se vuelve a pintar
+    ultimosMarcadores.current = texto;
+    run(`setTiendas(${texto})`);
   }, [marcadores]);
 
   useEffect(() => {
@@ -218,7 +223,8 @@ export default function TiendasScreen() {
       } else if (m.type === 'listo') {
         listo.current = true;
         // Tras reiniciar el mapa se vuelven a poner los marcadores
-        run(`setTiendas(${JSON.stringify(marcadores)})`);
+        ultimosMarcadores.current = JSON.stringify(marcadores);
+        run(`setTiendas(${ultimosMarcadores.current})`);
         centrarEnUsuario();
       } else if (m.type === 'bounds') {
         alCambiarBounds(m);
@@ -496,7 +502,7 @@ export default function TiendasScreen() {
                 </Text>
                 <Text style={styles.hojaMeta}>
                   {restSel.num_valoraciones > 0
-                    ? `★ ${restSel.media_estrellas.toFixed(1)} · ${restSel.num_valoraciones} valoración${
+                    ? `${restSel.media_estrellas.toFixed(1)} de 5 · ${restSel.num_valoraciones} valoración${
                         restSel.num_valoraciones === 1 ? '' : 'es'
                       }`
                     : 'Sin reseñas todavía'}

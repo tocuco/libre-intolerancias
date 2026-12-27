@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { DIETAS, DietaId, INTOLERANCIAS, IntoleranciaId } from '../../src/data/intolerancias';
 import { grupoPorEdad } from '../../src/data/recomendacionesEdad';
 import { usePerfil } from '../../src/lib/PerfilContext';
+import { useMascota } from '../../src/lib/MascotaContext';
 import { AVATARES, ID_PRINCIPAL, MAX_PERFILES } from '../../src/lib/perfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
@@ -19,6 +20,7 @@ import { colors, fuente, radius, sombra } from '../../src/theme';
 export default function PerfilScreen() {
   const { perfil, perfiles, cargando, actualizarPerfil, anadirPerfil, eliminarPerfil } =
     usePerfil();
+  const { reaccionar } = useMascota();
   const [nombre, setNombre] = useState('');
   const [avatar, setAvatar] = useState(AVATARES[0]);
   const [edad, setEdad] = useState('');
@@ -104,7 +106,8 @@ export default function PerfilScreen() {
       consentimientoSalud,
     });
     // Confirmación breve que se cierra sola, sin pasos extra.
-    if (Platform.OS === 'android') ToastAndroid.show('Guardado', ToastAndroid.SHORT);
+    reaccionar('perfil_guardado');
+    if (Platform.OS === 'android' && false) ToastAndroid.show('Guardado', ToastAndroid.SHORT);
     // Tras guardar, vuelve a la búsqueda de productos (ya muestra "Productos para <nombre>",
     // que confirma que el perfil se aplicó) en lugar de obligar a pulsar la flecha atrás.
     router.navigate('/productos');
@@ -127,7 +130,7 @@ export default function PerfilScreen() {
       <Deslizable>
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.yo}>
-            <Avatar valor={avatar} tamano={72} />
+            <Avatar valor={avatar} tamano={84} />
             <View style={{ flex: 1 }}>
               <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
               <Text style={styles.ayuda}>Toca una sección para abrirla. Todo se adapta a este perfil.</Text>
@@ -180,11 +183,15 @@ export default function PerfilScreen() {
           <Desplegable titulo="Avatar y nombre" icono="user" resumen={`${nombre || perfil.nombre}`}>
             <Text style={styles.etiqueta}>Nombre del perfil</Text>
             <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
-            <Text style={styles.etiqueta}>Elige tu avatar</Text>
+            <SoftPressable style={styles.enlaceMascota} haptica onPress={() => router.push('/mascota')}>
+              <Text style={styles.enlaceMascotaTexto}>Personalizar mi mascota (nombre, complementos, reacciones)</Text>
+              <Icono nombre="chevron" tamano={16} color={colors.accentDeep} grosor={2.2} />
+            </SoftPressable>
+            <Text style={styles.etiqueta}>Elige tu compañero</Text>
             <View style={styles.avatares}>
               {AVATARES.map((a) => (
                 <Pressable key={a} onPress={() => setAvatar(a)} style={[styles.avatarOpcion, a === avatar && styles.avatarOpcionActivo]}>
-                  <Avatar valor={a} tamano={46} />
+                  <Avatar valor={a} tamano={52} />
                 </Pressable>
               ))}
             </View>
@@ -281,6 +288,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   contenido: { padding: 20, paddingBottom: 24 },
   yo: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
+  enlaceMascota: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 12, marginTop: 12 },
+  enlaceMascotaTexto: { flex: 1, fontSize: 12.5, color: colors.accentDeep, fontFamily: fuente.medium },
   etiqueta: { fontSize: 13, fontWeight: '700', color: colors.textOnDark, marginTop: 12, marginBottom: 6 },
   barraGuardar: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg },
   yoNombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textDark },
@@ -349,17 +358,8 @@ const styles = StyleSheet.create({
   chipActivo: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600' },
   avatares: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
-  avatarOpcion: {
-    width: 54,
-    height: 54,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-    borderWidth: 2,
-    borderColor: colors.borderOnDark,
-  },
-  avatarOpcionActivo: { borderColor: colors.accent, backgroundColor: colors.card },
+  avatarOpcion: { width: 62, height: 62, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  avatarOpcionActivo: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   avatarEmoji: { fontSize: 22, lineHeight: 28 },
   recoBox: {
     marginTop: 14,

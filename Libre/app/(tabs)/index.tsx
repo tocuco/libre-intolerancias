@@ -1,4 +1,5 @@
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { useEffect } from 'react';
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +10,9 @@ import SelectorPerfil from '../../src/components/SelectorPerfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Aparece from '../../src/components/Aparece';
 import Marca from '../../src/components/Marca';
+import Mascota from '../../src/components/Mascota';
+import { useMascota } from '../../src/lib/MascotaContext';
+import { nombreAvatar } from '../../src/components/Avatar';
 import Icono, { NombreIcono } from '../../src/components/Icono';
 import { colors, radius, sombraSuave, fuente } from '../../src/theme';
 
@@ -26,6 +30,16 @@ const BOTONES: Boton[] = [
 
 export default function InicioScreen() {
   const { perfil } = usePerfil();
+  const { config, mensaje, reaccionar } = useMascota();
+  const nombreMascota = config.nombre || nombreAvatar(perfil.avatar);
+  const hora = new Date().getHours();
+  const saludo = hora < 6 ? 'Buenas noches' : hora < 13 ? 'Buenos días' : hora < 21 ? 'Buenas tardes' : 'Buenas noches';
+
+  // Al abrir la app, la mascota saluda (una vez por sesión)
+  useEffect(() => {
+    const t = setTimeout(() => reaccionar('saludo'), 650);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const resumen = perfil.intolerancias.slice(0, 3).map(nombreIntolerancia).join(' · ');
 
   return (
@@ -37,24 +51,27 @@ export default function InicioScreen() {
             <Text style={styles.logotipo}>libre</Text>
           </View>
           <LinearGradient colors={['#D6F1EB', '#EDE6FA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-            <View style={styles.heroMarca}>
-              <Marca tamano={120} color="rgba(88,188,171,0.28)" hoja="rgba(88,188,171,0.18)" />
-            </View>
-            <Text style={styles.saludo}>Hola, {perfil.nombre}</Text>
-            <Text style={styles.titulo}>Come sin miedo</Text>
-            {perfil.intolerancias.length > 0 ? (
-              <View style={styles.pastilla}>
-                <Icono nombre="shield" tamano={14} color={colors.accentDeep} grosor={2.2} />
-                <Text style={styles.pastillaTexto} numberOfLines={1}>
-                  {resumen}
-                  {perfil.intolerancias.length > 3 ? ` +${perfil.intolerancias.length - 3}` : ''}
+            <View style={styles.heroTexto}>
+              <Text style={styles.saludo}>{saludo}, {perfil.nombre}</Text>
+              <Text style={styles.titulo}>Come sin miedo</Text>
+              <View style={styles.burbuja}>
+                <Text style={styles.burbujaNombre}>{nombreMascota}</Text>
+                <Text style={styles.burbujaTexto} numberOfLines={3}>
+                  {mensaje ||
+                    (perfil.intolerancias.length > 0
+                      ? `Hoy te acompaño con ${resumen.toLowerCase()}${perfil.intolerancias.length > 3 ? ' y más' : ''}.`
+                      : 'Cuéntame tus intolerancias y las vigilo contigo.')}
                 </Text>
               </View>
-            ) : (
-              <SoftPressable style={styles.pastilla} onPress={() => router.push('/perfil')} haptica>
-                <Text style={styles.pastillaTexto}>Configura tus intolerancias →</Text>
-              </SoftPressable>
-            )}
+            </View>
+            <View style={styles.heroMascota}>
+              <Pressable onPress={() => reaccionar('toque')} hitSlop={8}>
+                <Mascota valor={perfil.avatar} tamano={132} />
+              </Pressable>
+              <Pressable onPress={() => router.push('/mascota')} hitSlop={8}>
+                <Text style={styles.personalizar}>Personalizar</Text>
+              </Pressable>
+            </View>
           </LinearGradient>
         </Aparece>
 
@@ -103,10 +120,16 @@ const styles = StyleSheet.create({
   contenido: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   logotipo: { fontSize: 26, fontFamily: fuente.titulo, color: colors.accentDeep, letterSpacing: -0.5 },
-  hero: { borderRadius: radius.xl, paddingVertical: 18, paddingHorizontal: 20, overflow: 'hidden' },
+  hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.xl, paddingVertical: 16, paddingLeft: 18, paddingRight: 10 },
+  heroTexto: { flex: 1, paddingRight: 6 },
+  heroMascota: { alignItems: 'center', marginTop: -10, marginBottom: -4 },
+  personalizar: { fontSize: 11, color: colors.accentDeep, fontFamily: fuente.semibold, marginTop: 2, textDecorationLine: 'underline' },
+  burbuja: { marginTop: 10, backgroundColor: 'rgba(255,255,255,0.86)', borderRadius: radius.lg, borderTopLeftRadius: 6, paddingVertical: 8, paddingHorizontal: 12 },
+  burbujaNombre: { fontSize: 10.5, fontFamily: fuente.semibold, color: colors.accent },
+  burbujaTexto: { fontSize: 12.5, color: colors.textDark, lineHeight: 17 },
   heroMarca: { position: 'absolute', right: -30, top: -14, transform: [{ rotate: '14deg' }] },
-  saludo: { fontSize: 14, color: colors.accent, fontWeight: '600' },
-  titulo: { fontSize: 28, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 2, lineHeight: 36 },
+  saludo: { fontSize: 13, color: colors.accent, fontWeight: '600' },
+  titulo: { fontSize: 26, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 2, lineHeight: 36 },
   pastilla: {
     flexDirection: 'row',
     alignItems: 'center',

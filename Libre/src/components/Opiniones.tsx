@@ -9,7 +9,7 @@ import { colors, radius, sombra, fuente } from '../theme';
 
 const ORO = '#E8A317';
 
-export const estrellasTexto = (n: number) => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(Math.round(n));
+import Estrellas from './Estrellas';
 
 function hace(iso: string) {
   const dias = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
@@ -90,7 +90,7 @@ export default function Opiniones({
             <View style={styles.resumenArriba}>
               <View style={{ alignItems: 'center' }}>
                 <Text style={styles.media}>{media.toFixed(1).replace('.', ',')}</Text>
-                <Text style={styles.estrellas}>{estrellasTexto(media)}</Text>
+                <Estrellas valor={media} tam={18} />
                 <Text style={styles.suave}>
                   {total} {total === 1 ? 'opinión' : 'opiniones'}
                 </Text>
@@ -151,7 +151,7 @@ export default function Opiniones({
                     <Text style={styles.apodo}>{apodo}</Text>
                     <Text style={styles.suave}>{hace(v.actualizado_en)}</Text>
                   </View>
-                  <Text style={styles.estrellas}>{estrellasTexto(v.estrellas)}</Text>
+                  <Estrellas valor={v.estrellas} tam={15} />
                 </View>
 
                 {v.comentario ? <Text style={styles.comentario}>{v.comentario}</Text> : null}
