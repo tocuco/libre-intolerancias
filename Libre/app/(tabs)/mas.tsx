@@ -12,7 +12,8 @@ import { colors, radius, sombra, fuente } from '../../src/theme';
 
 const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
   { icono: 'user', label: 'Perfiles e intolerancias', ruta: '/perfil' },
-  { icono: 'barcode', label: 'Escanear producto', ruta: '/escaner' },
+  { icono: 'camera', label: 'Leer una etiqueta con la cámara', ruta: '/etiqueta' },
+  { icono: 'plus', label: 'Añadir un producto', ruta: '/aportar' },
   { icono: 'list', label: 'Lista de la compra', ruta: '/lista' },
   { icono: 'shield', label: 'Privacidad y aviso legal', ruta: '/privacidad' },
 ];
