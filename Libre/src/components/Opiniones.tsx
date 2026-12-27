@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, StyleSheet, Pressable, Alert } from 'react-native';
 import { Text } from './Texto';
 import Icono from './Icono';
@@ -6,6 +6,7 @@ import SoftPressable from './SoftPressable';
 import { nombreIntolerancia, IntoleranciaId } from '../data/intolerancias';
 import { Valoracion, marcarUtil, reportar } from '../lib/comunidad';
 import { colors, radius, sombra, fuente } from '../theme';
+import { bloquear, cargarBloqueados } from '../lib/moderacion';
 
 const ORO = '#E8A317';
 
@@ -30,7 +31,7 @@ const RESPUESTAS = [
 
 /** Las opiniones de la comunidad sobre un sitio: resumen arriba y cada experiencia debajo. */
 export default function Opiniones({
-  valoraciones,
+  valoraciones: todas,
   intoleranciasPerfil,
   onEscribir,
 }: {
@@ -40,6 +41,12 @@ export default function Opiniones({
 }) {
   const [soloMias, setSoloMias] = useState(false);
   const [servidas, setServidas] = useState<string[]>([]);
+
+  const [bloqueados, setBloqueados] = useState<string[]>([]);
+  useEffect(() => {
+    cargarBloqueados().then(setBloqueados);
+  }, []);
+  const valoraciones = todas.filter((v) => !bloqueados.includes(v.usuario_id));
 
   const total = valoraciones.length;
   const media = total ? valoraciones.reduce((s, v) => s + v.estrellas, 0) / total : 0;
@@ -66,6 +73,13 @@ export default function Opiniones({
             .then(() => Alert.alert('Gracias', 'La revisaremos.'))
             .catch(() => Alert.alert('Ups', 'No se ha podido enviar. Inténtalo en un momento.')),
       },
+    ]);
+  }
+
+  function confirmarBloqueo(v: Valoracion) {
+    Alert.alert('Bloquear a esta persona', 'Dejarás de ver sus opiniones en este móvil.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Bloquear', style: 'destructive', onPress: () => bloquear(v.usuario_id).then(setBloqueados) },
     ]);
   }
 
@@ -186,6 +200,9 @@ export default function Opiniones({
                     </Pressable>
                     <Text style={styles.denunciar} onPress={() => denunciar(v)}>
                       Denunciar
+                    </Text>
+                    <Text style={styles.denunciar} onPress={() => confirmarBloqueo(v)}>
+                      Bloquear
                     </Text>
                   </View>
                 )}

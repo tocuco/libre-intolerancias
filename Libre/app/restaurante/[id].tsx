@@ -9,7 +9,6 @@ import { usePerfil } from '../../src/lib/PerfilContext';
 import { useMascota } from '../../src/lib/MascotaContext';
 import Estrellas from '../../src/components/Estrellas';
 import {
-  GoogleInfo,
   Respuesta,
   Respuestas,
   RestauranteResumen,
@@ -19,7 +18,6 @@ import {
   guardarApodo,
   miValoracion,
   obtenerApodo,
-  obtenerGoogle,
   obtenerRestaurante,
   reportar,
   textoUltimaOpinion,
@@ -28,6 +26,8 @@ import {
 import Icono from '../../src/components/Icono';
 import SoftPressable from '../../src/components/SoftPressable';
 import Opiniones from '../../src/components/Opiniones';
+import OpinionesInternet from '../../src/components/OpinionesInternet';
+import { textoOfensivo } from '../../src/lib/moderacion';
 import IconoAlimento from '../../src/components/IconoAlimento';
 import { esLocal } from '../../src/lib/datosLocales';
 import { colors, radius, sombra, fuente } from '../../src/theme';
@@ -42,13 +42,6 @@ const OFRECE = [
   { id: 'vegano', nombre: 'Opciones veganas' },
   { id: 'vegetariano', nombre: 'Opciones vegetarianas' },
 ] as const;
-const PRECIO: Record<string, string> = {
-  PRICE_LEVEL_FREE: 'Gratis',
-  PRICE_LEVEL_INEXPENSIVE: '€',
-  PRICE_LEVEL_MODERATE: '€€',
-  PRICE_LEVEL_EXPENSIVE: '€€€',
-  PRICE_LEVEL_VERY_EXPENSIVE: '€€€€',
-};
 const colorApto = (e: string) =>
   e === 'apto'
     ? { bg: colors.aptoBg, fg: colors.apto }
@@ -81,7 +74,6 @@ export default function RestauranteScreen() {
   const [valoraciones, setValoraciones] = useState<Valoracion[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [google, setGoogle] = useState<GoogleInfo | null>(null);
 
   const [modal, setModal] = useState(false);
   const [estrellas, setEstrellas] = useState(0);
@@ -111,16 +103,6 @@ export default function RestauranteScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     cargar();
   }, [cargar]);
-
-  // Valoración de Google en vivo (no bloquea la carga principal; se añade cuando llega).
-  useEffect(() => {
-    if (!id) return;
-    const ctrl = new AbortController();
-    obtenerGoogle(id, ctrl.signal)
-      .then((g) => setGoogle(g))
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, [id]);
 
   /** Mientras el sitio venga de los datos de la app (sin servidor) no se puede escribir sobre él. */
   function sinServidor() {
@@ -177,6 +159,10 @@ export default function RestauranteScreen() {
     }
     if (!apodoGuardado && apodo.trim().length < 2) {
       Alert.alert('Elige un apodo', 'Escribe un apodo (2-24 caracteres) que se mostrará junto a tu valoración.');
+      return;
+    }
+    if (textoOfensivo(comentario) || textoOfensivo(apodoGuardado ?? apodo)) {
+      Alert.alert('Revisa el texto', 'Hay palabras ofensivas. Cámbialas para poder publicar.');
       return;
     }
     setEnviando(true);
@@ -259,16 +245,16 @@ export default function RestauranteScreen() {
           {[restaurante.tipo_cocina, restaurante.ciudad, restaurante.direccion].filter(Boolean).join(' · ')}
         </Text>
 
-        <View style={styles.filaMedia}>
-          <Estrellas valor={restaurante.media_estrellas} tam={20} />
-          <Text style={styles.mediaTexto}>
-            {restaurante.num_valoraciones > 0
-              ? `${restaurante.media_estrellas.toFixed(1)} · ${restaurante.num_valoraciones} valoración${
-                  restaurante.num_valoraciones === 1 ? '' : 'es'
-                }`
-              : 'Sin reseñas todavía'}
-          </Text>
-        </View>
+        {restaurante.num_valoraciones > 0 ? (
+          <View style={styles.filaMedia}>
+            <Estrellas valor={restaurante.media_estrellas} tam={20} />
+            <Text style={styles.mediaTexto}>
+              {`${restaurante.media_estrellas.toFixed(1)} · ${restaurante.num_valoraciones} valoración${
+                restaurante.num_valoraciones === 1 ? '' : 'es'
+              }`}
+            </Text>
+          </View>
+        ) : null}
         {textoUltimaOpinion(restaurante.ultima_opinion) ? (
           <Text style={styles.meta}>{textoUltimaOpinion(restaurante.ultima_opinion)}</Text>
         ) : null}
@@ -312,6 +298,8 @@ export default function RestauranteScreen() {
           </Text>
         </View>
 
+        <OpinionesInternet restaurante={restaurante} />
+
         <Opiniones valoraciones={valoraciones} intoleranciasPerfil={perfil.intolerancias} onEscribir={abrirValorar} />
 
         {valoraciones.length > 0 && (
@@ -341,41 +329,6 @@ export default function RestauranteScreen() {
                 <Text style={styles.accionTexto}>Web</Text>
               </Pressable>
             ) : null}
-          </View>
-        )}
-
-        {google?.disponible && (
-          <View style={styles.googleBox}>
-            <Text style={styles.analisisTit}>Valoración en Google</Text>
-            {typeof google.rating === 'number' && (
-              <View style={styles.filaMedia}>
-                <Estrellas valor={google.rating} tam={18} />
-                <Text style={styles.mediaTexto}>
-                  {google.rating.toFixed(1)}
-                  {google.total ? ` · ${google.total} reseña${google.total === 1 ? '' : 's'}` : ''}
-                  {PRECIO[google.precio ?? ''] ? ` · ${PRECIO[google.precio!]}` : ''}
-                </Text>
-              </View>
-            )}
-            {google.resumen ? <Text style={styles.googleResumen}>{google.resumen}</Text> : null}
-            {(google.resenas ?? []).slice(0, 3).map((rs, i) => (
-              <View key={i} style={styles.resena}>
-                <View style={styles.valCabecera}>
-                  <Text style={styles.valApodo}>{rs.autor ?? 'Google'}</Text>
-                  {typeof rs.nota === 'number' ? <Estrellas valor={rs.nota} /> : null}
-                </View>
-                {rs.texto ? <Text style={styles.resenaTxt} numberOfLines={5}>{rs.texto}</Text> : null}
-                {rs.cuando ? <Text style={styles.resenaCuando}>{rs.cuando}</Text> : null}
-              </View>
-            ))}
-            {google.maps_uri ? (
-              <Pressable style={styles.googleBoton} onPress={() => Linking.openURL(google.maps_uri!)}>
-                <Text style={styles.googleBotonTxt}>Ver carta, fotos y más reseñas en Google Maps</Text>
-              </Pressable>
-            ) : null}
-            <Text style={styles.analisisNota}>
-              Datos en vivo de Google. La carta y las fotos se abren en Google Maps.
-            </Text>
           </View>
         )}
 
@@ -507,13 +460,6 @@ const styles = StyleSheet.create({
   aChip: { borderRadius: radius.pill, paddingVertical: 5, paddingHorizontal: 11 },
   aChipTxt: { fontSize: 12, fontWeight: '700' },
   analisisNota: { fontSize: 11, color: colors.textMuted, marginTop: 8, lineHeight: 16 },
-  googleBox: { marginTop: 14, backgroundColor: colors.card, ...sombra, borderRadius: radius.lg, padding: 14 },
-  googleResumen: { fontSize: 13, color: colors.textDark, marginTop: 8, lineHeight: 19 },
-  resena: { marginTop: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10 },
-  resenaTxt: { fontSize: 13, color: colors.textDark, marginTop: 5, lineHeight: 19 },
-  resenaCuando: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
-  googleBoton: { marginTop: 12, backgroundColor: colors.bgAlt, borderRadius: radius.md, paddingVertical: 11, alignItems: 'center' },
-  googleBotonTxt: { color: colors.textOnDark, fontWeight: '700', fontSize: 13 },
   filaAcciones: { flexDirection: 'row', gap: 10, marginTop: 14 },
   accion: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bgAlt, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 16 },
   accionTexto: { color: colors.textOnDark, fontWeight: '600', fontSize: 13 },

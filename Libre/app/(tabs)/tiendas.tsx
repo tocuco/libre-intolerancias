@@ -35,6 +35,7 @@ import { colors, fuente, radius, sombra } from '../../src/theme';
 import { VIEWBOX_LANZAMIENTO } from '../../src/config';
 import { DietaLocal, MAX_MARCADORES } from '../../src/lib/datosLocales';
 import { TIENDAS_TIPO } from '../../src/lib/castellano';
+import { abrirEnGoogle } from '../../src/lib/enlacesOpiniones';
 
 // Carga tolerante: si la app instalada no incluye el módulo nativo (falta recompilar),
 // la pestaña avisa en vez de tumbar toda la app con una pantalla en blanco.
@@ -495,13 +496,13 @@ export default function TiendasScreen() {
                 <Text style={styles.hojaMeta}>
                   {[restSel.tipo_cocina, restSel.ciudad].filter(Boolean).join(' · ') || 'Restaurante de la comunidad'}
                 </Text>
-                <Text style={styles.hojaMeta}>
-                  {restSel.num_valoraciones > 0
-                    ? `${restSel.media_estrellas.toFixed(1)} de 5 · ${restSel.num_valoraciones} valoración${
-                        restSel.num_valoraciones === 1 ? '' : 'es'
-                      }`
-                    : 'Sin reseñas todavía'}
-                </Text>
+                {restSel.num_valoraciones > 0 ? (
+                  <Text style={styles.hojaMeta}>
+                    {`${restSel.media_estrellas.toFixed(1)} de 5 · ${restSel.num_valoraciones} valoración${
+                      restSel.num_valoraciones === 1 ? '' : 'es'
+                    }`}
+                  </Text>
+                ) : null}
                 {textoUltimaOpinion(restSel.ultima_opinion) ? (
                   <Text style={styles.hojaMeta}>{textoUltimaOpinion(restSel.ultima_opinion)}</Text>
                 ) : null}
@@ -527,6 +528,9 @@ export default function TiendasScreen() {
                 <Text style={styles.analisisNota}>Según su web. Confírmalo siempre en el restaurante.</Text>
               </View>
             )}
+            <SoftPressable haptica style={[styles.boton, styles.botonClaro]} onPress={() => abrirEnGoogle(restSel)}>
+              <Text style={[styles.botonTexto, { color: colors.accentDeep }]}>Ver estrellas y opiniones en Google</Text>
+            </SoftPressable>
             <View style={styles.dosBotones}>
               <SoftPressable
                 haptica

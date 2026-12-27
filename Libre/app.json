@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.libreapp.intolerancias"
+      "bundleIdentifier": "com.libreapp.intolerancias",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.libreapp.intolerancias",
@@ -32,9 +35,16 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Libre necesita acceder a tus fotos para leer la etiqueta que elijas.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Libre usa tu ubicación para mostrarte los supermercados más cercanos con productos compatibles."
+          "locationWhenInUsePermission": "Libre usa tu ubicación para mostrarte en el mapa los restaurantes y tiendas cercanos."
         }
       ],
       "expo-font",

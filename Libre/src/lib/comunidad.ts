@@ -92,27 +92,6 @@ export function textoUltimaOpinion(iso: string | null | undefined): string | nul
   return d === 0 ? 'Última opinión hoy' : `Última opinión hace ${d} día${d === 1 ? '' : 's'}`;
 }
 
-/** Reseña individual de Google (se muestra en vivo, no se guarda). */
-export interface ResenaGoogle {
-  autor: string | null;
-  nota: number | null;
-  texto: string;
-  cuando: string | null;
-}
-
-/** Valoración y reseñas en vivo de Google Places (por licencia no se persisten). */
-export interface GoogleInfo {
-  disponible: boolean;
-  motivo?: string;
-  rating?: number | null;
-  total?: number | null;
-  precio?: string | null;
-  maps_uri?: string | null;
-  web?: string | null;
-  resumen?: string | null;
-  resenas?: ResenaGoogle[];
-}
-
 export interface Valoracion {
   id: string;
   restaurante_id: string;
@@ -253,7 +232,7 @@ export async function borrarMisDatos(): Promise<boolean> {
       enServidor = false;
     }
   }
-  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo']);
+  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados']);
   usuarioMem = null;
   return enServidor;
 }
@@ -315,15 +294,6 @@ export async function obtenerRestaurante(id: string): Promise<RestauranteResumen
     return r ? (await conResenasLocales([r]))[0] : null;
   }
   return pedir<RestauranteResumen | null>(`/restaurantes/${encodeURIComponent(id)}`);
-}
-
-/** Valoración y reseñas en vivo de Google Places. Devuelve disponible:false si no hay clave o no se encuentra. */
-export async function obtenerGoogle(id: string, signal?: AbortSignal): Promise<GoogleInfo> {
-  try {
-    return await pedir<GoogleInfo>(`/google?id=${encodeURIComponent(id)}`, undefined, signal);
-  } catch {
-    return { disponible: false, motivo: 'error' };
-  }
 }
 
 /** Añade un restaurante y devuelve su id. Crea la sesión anónima si hace falta. */

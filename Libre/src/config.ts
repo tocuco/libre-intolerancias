@@ -9,3 +9,6 @@ export const CATALOGO_API_URL = 'https://libre-api.adriagimenez238.workers.dev';
 
 /** Zona de lanzamiento (toda España, con Canarias), como "oeste,norte,este,sur": prioriza las búsquedas de lugares. */
 export const VIEWBOX_LANZAMIENTO = '-18.3,43.9,4.5,27.5';
+
+/** Correo público de contacto (Apple y Google lo exigen). Se muestra en Privacidad cuando se rellena. */
+export const CONTACTO_EMAIL: string = '';
