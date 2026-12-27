@@ -104,7 +104,7 @@ export default function Opiniones({
             <View style={styles.resumenArriba}>
               <View style={{ alignItems: 'center' }}>
                 <Text style={styles.media}>{media.toFixed(1).replace('.', ',')}</Text>
-                <Estrellas valor={media} tam={18} />
+                <Estrellas valor={media} tam={22} />
                 <Text style={styles.suave}>
                   {total} {total === 1 ? 'opinión' : 'opiniones'}
                 </Text>
@@ -165,7 +165,7 @@ export default function Opiniones({
                     <Text style={styles.apodo}>{apodo}</Text>
                     <Text style={styles.suave}>{hace(v.actualizado_en)}</Text>
                   </View>
-                  <Estrellas valor={v.estrellas} tam={15} />
+                  <Estrellas valor={v.estrellas} tam={18} />
                 </View>
 
                 {v.comentario ? <Text style={styles.comentario}>{v.comentario}</Text> : null}
@@ -216,7 +216,7 @@ export default function Opiniones({
 }
 
 const styles = StyleSheet.create({
-  titulo: { fontSize: 20, fontFamily: fuente.titulo, color: colors.textDark, marginBottom: 12 },
+  titulo: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textDark, marginBottom: 12 },
   vacio: { alignItems: 'center', gap: 8, backgroundColor: colors.accentSoft, borderRadius: radius.xl, padding: 22 },
   vacioTitulo: { fontSize: 15, fontWeight: '700', color: colors.accentDeep, textAlign: 'center' },
   vacioTexto: { fontSize: 13, color: colors.textDark, textAlign: 'center', lineHeight: 19 },
@@ -236,9 +236,9 @@ const styles = StyleSheet.create({
   filtro: { borderRadius: radius.pill, backgroundColor: colors.bgAlt, paddingVertical: 8, paddingHorizontal: 14 },
   filtroActivo: { backgroundColor: colors.accent },
   filtroTexto: { fontSize: 12, fontWeight: '600', color: colors.textDark },
-  opinion: { backgroundColor: colors.card, ...sombra, borderRadius: radius.lg, padding: 14, marginTop: 12, gap: 10 },
+  opinion: { backgroundColor: colors.card, ...sombra, borderRadius: radius.xl, padding: 18, marginTop: 12, gap: 10 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   avatarLetra: { fontSize: 17, fontFamily: fuente.titulo, color: colors.accentDeep },
   apodo: { fontSize: 14, fontWeight: '700', color: colors.textDark },
   comentario: { fontSize: 14, color: colors.textDark, lineHeight: 21 },

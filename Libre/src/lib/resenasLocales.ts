@@ -46,3 +46,21 @@ export async function conResenasLocales(lista: RestauranteResumen[]): Promise<Re
     };
   });
 }
+
+// ----------------------------------------------------------------------------
+// Sitios añadidos desde este móvil cuando no hay servidor
+// ----------------------------------------------------------------------------
+const CLAVE_SITIOS = 'libre-sitios-locales';
+
+export async function sitiosLocales(): Promise<RestauranteResumen[]> {
+  try {
+    const lista = JSON.parse((await AsyncStorage.getItem(CLAVE_SITIOS)) ?? '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function guardarSitioLocal(r: RestauranteResumen): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_SITIOS, JSON.stringify([r, ...(await sitiosLocales())]));
+}

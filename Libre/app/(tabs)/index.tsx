@@ -28,8 +28,7 @@ const BOTONES: Boton[] = [
 ];
 
 /**
- * Inicio de una sola pantalla: el contenido se reparte por la altura disponible, así que cabe en
- * cualquier móvil sin deslizar. (El ScrollView solo actúa en pantallas diminutas.)
+ * Inicio: saludo, perfiles, las dos acciones principales (opinar y escanear) y seis accesos grandes.
  */
 export default function InicioScreen() {
   const { perfil } = usePerfil();
@@ -72,7 +71,7 @@ export default function InicioScreen() {
               )}
             </View>
             <Pressable onPress={() => reaccionar('toque')} hitSlop={8} style={styles.heroMascota}>
-              <Mascota valor={perfil.avatar} tamano={112} />
+              <Mascota valor={perfil.avatar} tamano={150} />
             </Pressable>
           </LinearGradient>
         </Aparece>
@@ -81,10 +80,23 @@ export default function InicioScreen() {
           <SelectorPerfil />
         </Aparece>
 
-        <Aparece retraso={100}>
+        <Aparece retraso={90}>
+          <SoftPressable style={styles.opinar} onPress={() => router.push('/opinar')} escala={0.97} haptica>
+            <View style={styles.escanearIcono}>
+              <Icono nombre="star" tamano={32} color="#fff" grosor={2.2} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.escanearTitulo}>Cuenta tu experiencia</Text>
+              <Text style={styles.escanearSub}>Elige un restaurante, o añádelo, y ponle estrellas</Text>
+            </View>
+            <Icono nombre="chevron" tamano={20} color="#fff" grosor={2.6} />
+          </SoftPressable>
+        </Aparece>
+
+        <Aparece retraso={120}>
           <SoftPressable style={styles.escanear} onPress={() => router.push('/escaner')} escala={0.97} haptica>
             <View style={styles.escanearIcono}>
-              <Icono nombre="barcode" tamano={26} color="#fff" grosor={2.1} />
+              <Icono nombre="barcode" tamano={32} color="#fff" grosor={2.2} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.escanearTitulo}>Escanear un producto</Text>
@@ -106,12 +118,10 @@ export default function InicioScreen() {
                     haptica
                   >
                     <View style={styles.botonIcono}>
-                      <Icono nombre={b.icono} tamano={22} color={b.color} grosor={2.1} />
+                      <Icono nombre={b.icono} tamano={30} color={b.color} grosor={2.2} />
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.botonTitulo, { color: b.color }]} numberOfLines={1}>{b.titulo}</Text>
-                      <Text style={styles.botonSub} numberOfLines={1}>{b.sub}</Text>
-                    </View>
+                    <Text style={[styles.botonTitulo, { color: b.color }]} numberOfLines={1} adjustsFontSizeToFit>{b.titulo}</Text>
+                    <Text style={styles.botonSub} numberOfLines={1} adjustsFontSizeToFit>{b.sub}</Text>
                   </SoftPressable>
                 </Aparece>
               ))}
@@ -129,42 +139,51 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.xl, paddingVertical: 10, paddingLeft: 16, paddingRight: 8 },
   heroTexto: { flex: 1, paddingRight: 4 },
   saludoFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  saludo: { flex: 1, fontSize: 12.5, color: colors.accentDeep, fontWeight: '600' },
-  titulo: { fontSize: 25, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 4, lineHeight: 32 },
+  saludo: { flex: 1, fontSize: 15, color: colors.accentDeep, fontWeight: '700' },
+  titulo: { fontSize: 32, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 6, lineHeight: 38 },
   pastilla: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
     marginTop: 8,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.pill,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
     maxWidth: '100%',
   },
-  pastillaTexto: { color: colors.accentDeep, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  pastillaTexto: { color: colors.accentDeep, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   heroMascota: { marginVertical: -4 },
   selector: { minHeight: 40 },
+  opinar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#E5567D',
+    borderRadius: radius.xl,
+    paddingVertical: 16,
+    paddingHorizontal: 14,
+    ...sombraSuave,
+  },
   escanear: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.accent,
+    backgroundColor: '#20A08C',
     borderRadius: radius.xl,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 14,
     ...sombraSuave,
   },
-  escanearIcono: { width: 46, height: 46, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  escanearTitulo: { color: '#fff', fontSize: 16, fontFamily: fuente.semibold, lineHeight: 21 },
-  escanearSub: { color: 'rgba(255,255,255,0.92)', fontSize: 12 },
-  // Los tres pares de botones se reparten la altura que sobra
-  panel: { flex: 1, gap: 10, minHeight: 3 * 66 + 20 },
-  fila: { flex: 1, flexDirection: 'row', gap: 10 },
+  escanearIcono: { width: 54, height: 54, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  escanearTitulo: { color: '#fff', fontSize: 19, fontFamily: fuente.titulo, lineHeight: 24 },
+  escanearSub: { color: 'rgba(255,255,255,0.95)', fontSize: 13 },
+  panel: { gap: 10 },
+  fila: { flexDirection: 'row', gap: 10 },
   celda: { flex: 1 },
-  boton: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.xl, paddingHorizontal: 12, minHeight: 66, ...sombraSuave },
-  botonIcono: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  botonTitulo: { fontSize: 14, fontFamily: fuente.semibold, lineHeight: 19 },
-  botonSub: { fontSize: 11, color: 'rgba(34,58,55,0.7)', marginTop: 1 },
+  boton: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.xl, paddingHorizontal: 8, paddingVertical: 14, ...sombraSuave },
+  botonIcono: { width: 56, height: 56, borderRadius: radius.lg, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  botonTitulo: { fontSize: 17, fontFamily: fuente.titulo, lineHeight: 22 },
+  botonSub: { fontSize: 12.5, color: 'rgba(34,58,55,0.75)' },
 });

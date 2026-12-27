@@ -1,13 +1,9 @@
 import { useState, ReactNode } from 'react';
-import { LayoutAnimation, Platform, UIManager, View, StyleSheet } from 'react-native';
+import { LayoutAnimation, View, StyleSheet } from 'react-native';
 import { Text } from './Texto';
 import SoftPressable from './SoftPressable';
 import Icono, { NombreIcono } from './Icono';
 import { colors, fuente, radius, sombraSuave } from '../theme';
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 /**
  * Sección plegable: la cabecera muestra icono, título y un resumen de lo elegido, así se ve

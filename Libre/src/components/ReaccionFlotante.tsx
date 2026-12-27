@@ -18,12 +18,12 @@ export default function MascotaEsquina() {
   return (
     <View pointerEvents="box-none" style={[styles.caja, { top: insets.top + 2 }]}>
       <Pressable onPress={() => reaccionar('toque')} hitSlop={8}>
-        <Mascota valor={perfil.avatar} tamano={50} />
+        <Mascota valor={perfil.avatar} tamano={80} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  caja: { position: 'absolute', right: 10, zIndex: 100 },
+  caja: { position: 'absolute', right: 6, zIndex: 100 },
 });

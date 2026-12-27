@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import * as Haptics from 'expo-haptics';
+import { sonar } from './sonido';
 import AvisoFlotante from '../components/AvisoFlotante';
 
 const KEY = 'libre:lista_compra';
@@ -28,9 +29,11 @@ export function ListaCompraProvider({ children }: { children: React.ReactNode })
   const quitarAviso = useCallback(() => setAviso(null), []);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY).then((raw) => {
-      if (raw) setItems(JSON.parse(raw));
-    });
+    AsyncStorage.getItem(KEY)
+      .then((raw) => {
+        if (raw) setItems(JSON.parse(raw));
+      })
+      .catch(() => {});
   }, []);
 
   const persistir = useCallback((nuevos: ItemLista[]) => {
@@ -41,6 +44,7 @@ export function ListaCompraProvider({ children }: { children: React.ReactNode })
   const añadirItems = useCallback(
     (nombres: string[], origen?: string) => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      sonar('anadir');
       setAviso({
         texto: nombres.length === 1 ? `${nombres[0]} está en tu lista` : `${nombres.length} ingredientes en tu lista`,
         n: Date.now(),

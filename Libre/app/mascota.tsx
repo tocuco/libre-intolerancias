@@ -89,6 +89,14 @@ export default function MascotaScreen() {
           <Switch value={config.vibracion} onValueChange={(v) => actualizar({ vibracion: v })} />
         </View>
 
+        <View style={styles.fila}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.filaTitulo}>Sonidos</Text>
+            <Text style={styles.nota}>Al puntuar, añadir sitios y publicar. En silencio no suenan.</Text>
+          </View>
+          <Switch value={config.sonidos} onValueChange={(v) => actualizar({ sonidos: v })} />
+        </View>
+
         <Text style={styles.paso}>Ver cómo reacciona</Text>
         <View style={styles.chips}>
           {PRUEBAS.map((p) => (

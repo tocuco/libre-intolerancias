@@ -3,6 +3,7 @@ import { Animated, Pressable, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
 import { colors } from '../theme';
+import { sonar, Sonido } from '../lib/sonido';
 
 const ESTRELLA = 'M12 2.800l2.700 5.700 6.200.8-4.600 4.300 1.200 6.200L12 16.700 6.500 19.800l1.200-6.200L3.100 9.300l6.200-.8Z';
 
@@ -27,8 +28,9 @@ function Pulsable({ n, valor, tam, onChange }: { n: number; valor: number; tam: 
     <Pressable
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
+        sonar(`estrella${n}` as Sonido);
         Animated.sequence([
-          Animated.timing(k, { toValue: 1.3, duration: 110, useNativeDriver: true }),
+          Animated.timing(k, { toValue: 1.55, duration: 110, useNativeDriver: true }),
           Animated.spring(k, { toValue: 1, friction: 4, useNativeDriver: true }),
         ]).start();
         onChange(n);

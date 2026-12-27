@@ -34,7 +34,7 @@ export default function TabsLayout() {
     <Tabs
       backBehavior="initialRoute"
       screenOptions={{
-        animation: 'fade',
+        animation: 'shift',
         // Toda la navegación vive en los botones de la pantalla de inicio: no hay barra inferior
         tabBarStyle: { display: 'none' },
         header: ({ options }) => <Cabecera titulo={String(options.title ?? '')} />,
@@ -55,8 +55,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingLeft: 16,
+    paddingRight: 96,
+    paddingBottom: 14,
     backgroundColor: colors.bg,
   },
   inicio: {

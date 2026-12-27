@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, TextInput, Switch, Alert, Platform, ToastAndroid } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, TextInput, Switch, Alert } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -7,7 +7,7 @@ import { DIETAS, DietaId, INTOLERANCIAS, IntoleranciaId } from '../../src/data/i
 import { grupoPorEdad } from '../../src/data/recomendacionesEdad';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import { useMascota } from '../../src/lib/MascotaContext';
-import { AVATARES, ID_PRINCIPAL, MAX_PERFILES } from '../../src/lib/perfil';
+import { ID_PRINCIPAL, MAX_PERFILES, Perfil } from '../../src/lib/perfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
 import Avatar from '../../src/components/Avatar';
@@ -22,7 +22,6 @@ export default function PerfilScreen() {
     usePerfil();
   const { reaccionar } = useMascota();
   const [nombre, setNombre] = useState('');
-  const [avatar, setAvatar] = useState(AVATARES[0]);
   const [edad, setEdad] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [intolerancias, setIntolerancias] = useState<IntoleranciaId[]>([]);
@@ -38,7 +37,6 @@ export default function PerfilScreen() {
     if (!cargando) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNombre(perfil.nombre);
-      setAvatar(perfil.avatar);
       setEdad(perfil.edad != null ? String(perfil.edad) : '');
       setIntolerancias(perfil.intolerancias);
       setDietas(perfil.dietas);
@@ -67,34 +65,54 @@ export default function PerfilScreen() {
     ]);
   }
 
+  /** Con los permisos ya dados, lo que se marca se aplica al momento (no se pierde al cambiar de perfil). */
+  function aplicar(cambios: Partial<Perfil>) {
+    if (perfil.disclaimerAceptado && perfil.consentimientoSalud) actualizarPerfil({ ...perfil, ...cambios });
+  }
+
   function toggleIntolerancia(id: IntoleranciaId) {
-    setIntolerancias((actuales) =>
-      actuales.includes(id) ? actuales.filter((i) => i !== id) : [...actuales, id]
-    );
+    const siguiente = intolerancias.includes(id) ? intolerancias.filter((i) => i !== id) : [...intolerancias, id];
+    setIntolerancias(siguiente);
+    aplicar({ intolerancias: siguiente });
+  }
+
+  function toggleDieta(id: DietaId) {
+    const siguiente = dietas.includes(id) ? dietas.filter((d) => d !== id) : [...dietas, id];
+    setDietas(siguiente);
+    aplicar({ dietas: siguiente });
   }
 
   async function guardar() {
-    if (!disclaimerAceptado) {
-      Alert.alert(
-        'Aviso importante',
-        'Debes leer y aceptar el aviso sobre el uso de la información antes de guardar tu perfil.'
-      );
-      return;
-    }
-    if (intolerancias.length > 0 && !consentimientoSalud) {
-      Alert.alert(
-        'Falta tu consentimiento',
-        'Las alergias e intolerancias son datos de salud. Para guardarlas y usarlas necesitamos que lo autorices.'
-      );
-      return;
-    }
+    const faltaPermiso = !disclaimerAceptado || (intolerancias.length > 0 && !consentimientoSalud);
+    if (!faltaPermiso) return persistir(disclaimerAceptado, consentimientoSalud);
+    // Se pide aquí mismo, sin obligar a buscar los interruptores
+    Alert.alert(
+      'Un último paso',
+      'La información de Libre es orientativa: comprueba siempre la etiqueta.\n\n' +
+        'Las alergias e intolerancias son datos de salud. Al aceptar, consientes que Libre las use para filtrar ' +
+        '(si el perfil es de un menor, confirmas que eres su madre, padre o tutor).',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Acepto y guardar',
+          onPress: () => {
+            setDisclaimerAceptado(true);
+            setConsentimientoSalud(true);
+            persistir(true, true);
+          },
+        },
+      ]
+    );
+  }
+
+  async function persistir(aceptado: boolean, consiente: boolean) {
     // Edad: entero entre 0 y 120; vacío o inválido => null (sin especificar).
     const edadLimpia = parseInt(edad, 10);
     const edadFinal = Number.isNaN(edadLimpia) ? null : Math.min(120, Math.max(0, edadLimpia));
     await actualizarPerfil({
       id: perfil.id,
       nombre: nombre.trim() || perfil.nombre,
-      avatar,
+      avatar: perfil.avatar,
       edad: edadFinal,
       intolerancias,
       toleraSinLactosa,
@@ -102,15 +120,12 @@ export default function PerfilScreen() {
       preferencias,
       numPersonas: Number(numPersonas) || 1,
       ubicacion,
-      disclaimerAceptado,
-      consentimientoSalud,
+      disclaimerAceptado: aceptado,
+      consentimientoSalud: consiente,
     });
-    // Confirmación breve que se cierra sola, sin pasos extra.
     reaccionar('perfil_guardado');
-    if (Platform.OS === 'android' && false) ToastAndroid.show('Guardado', ToastAndroid.SHORT);
-    // Tras guardar, vuelve a la búsqueda de productos (ya muestra "Productos para <nombre>",
-    // que confirma que el perfil se aplicó) en lugar de obligar a pulsar la flecha atrás.
-    router.navigate('/productos');
+    // El inicio muestra ya las intolerancias guardadas
+    router.navigate('/');
   }
 
   if (cargando) return null;
@@ -131,7 +146,7 @@ export default function PerfilScreen() {
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.yo}>
             <Pressable onPress={() => router.push('/mascota')} hitSlop={6}>
-              <Avatar valor={avatar} tamano={84} />
+              <Avatar valor={perfil.avatar} tamano={110} />
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
@@ -145,21 +160,21 @@ export default function PerfilScreen() {
               {INTOLERANCIAS.map((it) => {
                 const activo = intolerancias.includes(it.id);
                 return (
-                  <Pressable
+                  <SoftPressable
                     key={it.id}
                     onPress={() => toggleIntolerancia(it.id)}
                     style={[styles.chip, styles.chipConIcono, activo && styles.chipActivo]}
                   >
                     <IconoAlimento id={it.id} tamano={18} />
                     <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{it.nombre}</Text>
-                  </Pressable>
+                  </SoftPressable>
                 );
               })}
             </View>
             {intolerancias.includes('lactosa') && (
               <View style={[styles.fila, { marginTop: 6 }]}>
                 <Text style={styles.filaTexto}>Es intolerancia a la lactosa, no alergia: los productos &quot;sin lactosa&quot; me sirven</Text>
-                <Switch value={toleraSinLactosa} onValueChange={setToleraSinLactosa} />
+                <Switch value={toleraSinLactosa} onValueChange={(v) => { setToleraSinLactosa(v); aplicar({ toleraSinLactosa: v }); }} />
               </View>
             )}
           </Desplegable>
@@ -169,14 +184,14 @@ export default function PerfilScreen() {
               {DIETAS.map((d) => {
                 const activa = dietas.includes(d.id);
                 return (
-                  <Pressable
+                  <SoftPressable
                     key={d.id}
-                    onPress={() => setDietas((a) => (activa ? a.filter((x) => x !== d.id) : [...a, d.id]))}
+                    onPress={() => toggleDieta(d.id)}
                     style={[styles.chip, styles.chipConIcono, activa && styles.chipActivo]}
                   >
                     <IconoAlimento id={d.id} tamano={18} />
                     <Text style={[styles.chipTexto, activa && { color: '#fff' }]}>{d.nombre}</Text>
-                  </Pressable>
+                  </SoftPressable>
                 );
               })}
             </View>
@@ -336,13 +351,12 @@ const styles = StyleSheet.create({
   botonGuardarTexto: { color: '#fff', fontWeight: '700', fontSize: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.borderOnDark,
+    backgroundColor: '#EEF6F4',
   },
-  chipActivo: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipActivo: { backgroundColor: colors.accent },
   chipTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600' },
   avatares: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   avatarOpcion: { width: 62, height: 62, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },

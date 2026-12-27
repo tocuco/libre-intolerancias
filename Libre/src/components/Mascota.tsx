@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
-import Avatar from './Avatar';
+import Avatar, { Mirada } from './Avatar';
 import { useMascota, Anim } from '../lib/MascotaContext';
 
 /**
@@ -25,13 +25,51 @@ export default function Mascota({
   const escala = useRef(new Animated.Value(1)).current;
   const respiro = useRef(new Animated.Value(1)).current;
   const [parpadeo, setParpadeo] = useState(false);
+  const [mirada, setMirada] = useState<Mirada>({ x: 0, y: 0 });
+  const ocioY = useRef(new Animated.Value(0)).current;
+  const ocioGiro = useRef(new Animated.Value(0)).current;
+
+  // Vida propia: cada pocos segundos mira a un lado, da un saltito, ladea la cabeza o se sacude
+  useEffect(() => {
+    let vivo = true;
+    let t: ReturnType<typeof setTimeout>;
+    let vuelta: ReturnType<typeof setTimeout>;
+    const mover = (v: Animated.Value, pasos: [number, number][]) =>
+      Animated.sequence(
+        pasos.map(([toValue, duration]) =>
+          Animated.timing(v, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
+        )
+      ).start();
+    const gestos = [
+      () => setMirada({ x: -1, y: 0 }),
+      () => setMirada({ x: 1, y: 0 }),
+      () => setMirada({ x: 0.4, y: -0.8 }),
+      () => mover(ocioY, [[-tamano * 0.11, 170], [0, 180], [-tamano * 0.05, 120], [0, 130]]),
+      () => mover(ocioGiro, [[10, 320], [10, 500], [0, 300]]),
+      () => mover(ocioGiro, [[-7, 90], [7, 120], [-5, 100], [0, 90]]),
+    ];
+    const siguiente = () => {
+      t = setTimeout(() => {
+        if (!vivo) return;
+        gestos[Math.floor(Math.random() * gestos.length)]();
+        vuelta = setTimeout(() => vivo && setMirada({ x: 0, y: 0 }), 1100);
+        siguiente();
+      }, 2200 + Math.random() * 2600);
+    };
+    siguiente();
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+      clearTimeout(vuelta);
+    };
+  }, [ocioY, ocioGiro, tamano]);
 
   // Respiración suave y continua
   useEffect(() => {
     const bucle = Animated.loop(
       Animated.sequence([
-        Animated.timing(respiro, { toValue: 1.028, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(respiro, { toValue: 1, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(respiro, { toValue: 1.05, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(respiro, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     );
     bucle.start();
@@ -72,13 +110,16 @@ export default function Mascota({
         width: tamano,
         height: tamano,
         transform: [
-          { translateY: y },
-          { rotate: giro.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) },
-          { scale: Animated.multiply(escala, respiro) },
+          { translateY: Animated.add(y, ocioY) },
+          { rotate: Animated.add(giro, ocioGiro).interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) },
+          { scale: escala },
+          // Al respirar se estira a lo alto y se encoge un poco a lo ancho
+          { scaleX: respiro.interpolate({ inputRange: [1, 1.05], outputRange: [1, 0.975] }) },
+          { scaleY: respiro },
         ],
       }}
     >
-      <Avatar valor={valor} tamano={tamano} estado={mostrado} accesorio={config.accesorio} parpadeo={parpadeo} />
+      <Avatar valor={valor} tamano={tamano} estado={mostrado} accesorio={config.accesorio} parpadeo={parpadeo} mirada={mirada} />
     </Animated.View>
   );
 }

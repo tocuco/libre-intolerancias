@@ -26,7 +26,6 @@ import {
 import Icono from '../../src/components/Icono';
 import SoftPressable from '../../src/components/SoftPressable';
 import Opiniones from '../../src/components/Opiniones';
-import OpinionesInternet from '../../src/components/OpinionesInternet';
 import { textoOfensivo } from '../../src/lib/moderacion';
 import IconoAlimento from '../../src/components/IconoAlimento';
 import { esLocal } from '../../src/lib/datosLocales';
@@ -168,7 +167,12 @@ export default function RestauranteScreen() {
     setEnviando(true);
     try {
       // Sin servidor, el apodo se queda guardado en el móvil
-      if (!apodoGuardado) await guardarApodo(apodo).catch((e) => { if (!esLocal(id!)) throw e; });
+      if (!apodoGuardado) {
+        const envio = guardarApodo(apodo);
+        // En los sitios del móvil el apodo se guarda en local: no hay que esperar al servidor
+        if (esLocal(id!)) envio.catch(() => {});
+        else await envio;
+      }
       // Gluten y lactosa solo se marcan como cubiertos si hay opciones y además sentó bien
       const cubre: IntoleranciaId[] = intolOk.filter((i) => i !== 'gluten' && i !== 'lactosa');
       if (meSentoBien === 'si' && opcionesSinGluten === 'si') cubre.push('gluten');
@@ -298,8 +302,6 @@ export default function RestauranteScreen() {
           </Text>
         </View>
 
-        <OpinionesInternet restaurante={restaurante} />
-
         <Opiniones valoraciones={valoraciones} intoleranciasPerfil={perfil.intolerancias} onEscribir={abrirValorar} />
 
         {valoraciones.length > 0 && (
@@ -315,22 +317,14 @@ export default function RestauranteScreen() {
           </View>
         ) : null}
 
-        {(restaurante.telefono || restaurante.sitio_web) && (
+        {restaurante.telefono ? (
           <View style={styles.filaAcciones}>
-            {restaurante.telefono ? (
-              <Pressable style={styles.accion} onPress={() => Linking.openURL(`tel:${restaurante.telefono}`)}>
-                <Icono nombre="phone" tamano={18} color={colors.accent} />
-                <Text style={styles.accionTexto}>Llamar</Text>
-              </Pressable>
-            ) : null}
-            {restaurante.sitio_web ? (
-              <Pressable style={styles.accion} onPress={() => Linking.openURL(restaurante.sitio_web!)}>
-                <Icono nombre="globe" tamano={18} color={colors.accent} />
-                <Text style={styles.accionTexto}>Web</Text>
-              </Pressable>
-            ) : null}
+            <Pressable style={styles.accion} onPress={() => Linking.openURL(`tel:${restaurante.telefono}`)}>
+              <Icono nombre="phone" tamano={18} color={colors.accent} />
+              <Text style={styles.accionTexto}>Llamar</Text>
+            </Pressable>
           </View>
-        )}
+        ) : null}
 
         <Pressable style={styles.botonCambio} onPress={avisarCambio}>
           <Text style={styles.botonCambioTexto}>Ha cerrado / ha cambiado</Text>
@@ -350,7 +344,7 @@ export default function RestauranteScreen() {
             <Text style={styles.modalTitulo}>¿Qué tal en {restaurante.nombre}?</Text>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <View style={styles.estrellasGrandes}>
-                <Estrellas valor={estrellas} onChange={setEstrellas} tam={44} />
+                <Estrellas valor={estrellas} onChange={setEstrellas} tam={50} />
                 <Text style={[styles.fraseEstrellas, estrellas > 0 && { color: colors.accentDeep }]}>{FRASE_ESTRELLAS[estrellas]}</Text>
               </View>
 
@@ -373,7 +367,7 @@ export default function RestauranteScreen() {
                     {OPCIONES.map((o) => {
                       const activo = respuestas[p.clave] === o.valor;
                       return (
-                        <Pressable
+                        <SoftPressable
                           key={o.valor}
                           onPress={() => {
                             Haptics.selectionAsync().catch(() => {});
@@ -382,7 +376,7 @@ export default function RestauranteScreen() {
                           style={[styles.chip, activo && styles.chipActivo]}
                         >
                           <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{o.texto}</Text>
-                        </Pressable>
+                        </SoftPressable>
                       );
                     })}
                   </View>
@@ -394,14 +388,14 @@ export default function RestauranteScreen() {
                 {INTOLERANCIAS.filter((it) => it.id !== 'gluten' && it.id !== 'lactosa').map((it) => {
                   const activo = intolOk.includes(it.id);
                   return (
-                    <Pressable
+                    <SoftPressable
                       key={it.id}
                       onPress={() => toggleIntol(it.id)}
                       style={[styles.chip, styles.chipConIcono, activo && styles.chipActivo]}
                     >
                       <IconoAlimento id={it.id} tamano={18} />
                       <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{it.nombre}</Text>
-                    </Pressable>
+                    </SoftPressable>
                   );
                 })}
               </View>
@@ -506,14 +500,13 @@ const styles = StyleSheet.create({
   modalEtiqueta: { fontSize: 14, fontWeight: '700', color: colors.textOnDark, marginTop: 18, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.borderOnDark,
+    backgroundColor: '#EEF6F4',
   },
   chipConIcono: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chipActivo: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipActivo: { backgroundColor: colors.accent },
   chipTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600' },
   input: {
     borderWidth: 1,

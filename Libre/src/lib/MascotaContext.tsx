@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import type { Accesorio, Estado } from '../components/Avatar';
+import { activarSonidos, sonar, Sonido } from './sonido';
 
 /**
  * La mascota acompaña al usuario por toda la app y reacciona, sin palabras, a lo que hace.
@@ -34,6 +35,20 @@ const REACCIONES: Record<Exclude<Evento, 'toque'>, Reaccion> = {
   perfil_nuevo: { estado: 'feliz', anim: 'saltar' },
 };
 
+/** Sonido que acompaña a cada situación */
+const SONIDOS: Partial<Record<Evento, Sonido>> = {
+  toque: 'mascota',
+  resena_buena: 'exito',
+  resena_regular: 'anadir',
+  resena_mala: 'anadir',
+  producto_apto: 'exito',
+  producto_precaucion: 'mascota',
+  producto_no_apto: 'error',
+  sitio_nuevo: 'exito',
+  perfil_guardado: 'exito',
+  perfil_nuevo: 'anadir',
+};
+
 /** Al tocarla responde de formas distintas para que no sea siempre lo mismo. */
 const AL_TOCAR: Reaccion[] = [
   { estado: 'sorprendido', anim: 'inclinar' },
@@ -48,9 +63,10 @@ export interface ConfigMascota {
   accesorio: Accesorio;
   reacciones: boolean;
   vibracion: boolean;
+  sonidos: boolean;
 }
 
-export const CONFIG_INICIAL: ConfigMascota = { nombre: '', accesorio: 'ninguno', reacciones: true, vibracion: true };
+export const CONFIG_INICIAL: ConfigMascota = { nombre: '', accesorio: 'ninguno', reacciones: true, vibracion: true, sonidos: true };
 
 const CLAVE = 'libre:mascota';
 const DURACION_MS = 2600;
@@ -80,6 +96,7 @@ export function MascotaProvider({ children }: { children: ReactNode }) {
   const configRef = useRef(config);
   useEffect(() => {
     configRef.current = config;
+    activarSonidos(config.sonidos);
   }, [config]);
 
   useEffect(() => {
@@ -92,6 +109,7 @@ export function MascotaProvider({ children }: { children: ReactNode }) {
           accesorio: g.accesorio ?? 'ninguno',
           reacciones: g.reacciones !== false,
           vibracion: g.vibracion !== false,
+          sonidos: g.sonidos !== false,
         });
       })
       .catch(() => {});
@@ -117,6 +135,8 @@ export function MascotaProvider({ children }: { children: ReactNode }) {
 
   const reaccionar = useCallback(
     (ev: Evento) => {
+      const sonido = SONIDOS[ev];
+      if (sonido) sonar(sonido);
       if (!configRef.current.reacciones) return;
       const r = ev === 'toque' ? AL_TOCAR[Math.floor(Math.random() * AL_TOCAR.length)] : REACCIONES[ev];
       mostrar(r.estado, r.anim);

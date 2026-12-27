@@ -14,7 +14,7 @@ export default function Aparece({
   const valor = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(valor, { toValue: 1, duration: 320, delay: retraso, useNativeDriver: true }).start();
+    Animated.spring(valor, { toValue: 1, delay: retraso, speed: 11, bounciness: 9, useNativeDriver: true }).start();
   }, [valor, retraso]);
 
   return (
@@ -23,7 +23,10 @@ export default function Aparece({
         style,
         {
           opacity: valor,
-          transform: [{ translateY: valor.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+          transform: [
+            { translateY: valor.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+            { scale: valor.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
+          ],
         },
       ]}
     >

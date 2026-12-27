@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, Keyboard } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Keyboard } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
@@ -30,12 +30,13 @@ import { ScrollView as Fila } from 'react-native-gesture-handler';
 import Deslizable from '../../src/components/Deslizable';
 import Aparece from '../../src/components/Aparece';
 import SoftPressable from '../../src/components/SoftPressable';
+import BarraBusqueda from '../../src/components/BarraBusqueda';
+import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono from '../../src/components/Icono';
 import { colors, fuente, radius, sombra } from '../../src/theme';
 import { VIEWBOX_LANZAMIENTO } from '../../src/config';
 import { DietaLocal, MAX_MARCADORES } from '../../src/lib/datosLocales';
 import { TIENDAS_TIPO } from '../../src/lib/castellano';
-import { abrirEnGoogle } from '../../src/lib/enlacesOpiniones';
 
 // Carga tolerante: si la app instalada no incluye el módulo nativo (falta recompilar),
 // la pestaña avisa en vez de tumbar toda la app con una pantalla en blanco.
@@ -291,6 +292,7 @@ export default function TiendasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <SobreTeclado>
       <Deslizable style={styles.cabecera}>
         <Text style={styles.titulo}>{modo === 'supermercados' ? 'Dónde comprar' : 'Dónde comer'}</Text>
         <View style={styles.selectorModo}>
@@ -309,20 +311,6 @@ export default function TiendasScreen() {
           >
             <Icono nombre="pot" tamano={16} color={modo === 'restaurantes' ? '#fff' : colors.textMutedOnDark} grosor={2.1} />
             <Text style={[styles.modoTexto, modo === 'restaurantes' && styles.modoTextoActivo]}>Restaurantes</Text>
-          </SoftPressable>
-        </View>
-        <View style={styles.filaBusqueda}>
-          <TextInput
-            style={styles.input}
-            placeholder={modo === 'restaurantes' ? 'Restaurante, ciudad o código postal' : 'Busca ciudad, barrio o código postal'}
-            placeholderTextColor={colors.textMutedOnDark}
-            value={busqueda}
-            onChangeText={setBusqueda}
-            onSubmitEditing={buscarLugar}
-            returnKeyType="search"
-          />
-          <SoftPressable style={styles.botonGps} onPress={centrarEnUsuario} haptica>
-            <Icono nombre="pin" tamano={19} color={colors.accent} grosor={2.1} />
           </SoftPressable>
         </View>
         {modo === 'restaurantes' && (
@@ -528,9 +516,6 @@ export default function TiendasScreen() {
                 <Text style={styles.analisisNota}>Según su web. Confírmalo siempre en el restaurante.</Text>
               </View>
             )}
-            <SoftPressable haptica style={[styles.boton, styles.botonClaro]} onPress={() => abrirEnGoogle(restSel)}>
-              <Text style={[styles.botonTexto, { color: colors.accentDeep }]}>Ver estrellas y opiniones en Google</Text>
-            </SoftPressable>
             <View style={styles.dosBotones}>
               <SoftPressable
                 haptica
@@ -550,6 +535,19 @@ export default function TiendasScreen() {
           </Aparece>
         )}
       </View>
+
+      <View style={styles.filaBusqueda}>
+          <BarraBusqueda
+            placeholder={modo === 'restaurantes' ? 'Restaurante o ciudad' : 'Ciudad o barrio'}
+            value={busqueda}
+            onChangeText={setBusqueda}
+            onSubmitEditing={buscarLugar}
+          />
+          <SoftPressable style={styles.botonGps} onPress={centrarEnUsuario} haptica>
+            <Icono nombre="pin" tamano={26} color={colors.accent} grosor={2.1} />
+          </SoftPressable>
+        </View>
+      </SobreTeclado>
     </SafeAreaView>
   );
 }
@@ -604,18 +602,9 @@ const styles = StyleSheet.create({
     ...sombra,
   },
   botonAnadirTexto: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  filaBusqueda: { flexDirection: 'row', gap: 8 },
-  input: {
-    flex: 1,
-    backgroundColor: colors.bgAlt,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    color: colors.textOnDark,
-    fontFamily: fuente.regular,
-  },
+  filaBusqueda: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6 },
   botonGps: {
-    width: 42,
+    width: 64,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bgAlt,

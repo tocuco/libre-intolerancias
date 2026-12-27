@@ -65,22 +65,32 @@ export const nutri: Record<string, string> = {
   e: '#E63E11',
 };
 
-/** Familias de Poppins cargadas en app/_layout.tsx, una por peso */
+/** Fredoka (redondeada, para titulares) y Nunito (texto), cargadas en app/_layout.tsx */
 export const fuente = {
-  /** Fraunces: la letra con personalidad de los titulares */
-  titulo: 'Fraunces_700Bold',
-  tituloSuave: 'Fraunces_600SemiBold',
-  regular: 'Poppins_400Regular',
-  medium: 'Poppins_500Medium',
-  semibold: 'Poppins_600SemiBold',
-  bold: 'Poppins_700Bold',
-  extrabold: 'Poppins_800ExtraBold',
+  titulo: 'Fredoka_700Bold',
+  tituloSuave: 'Fredoka_600SemiBold',
+  regular: 'Nunito_500Medium',
+  medium: 'Nunito_600SemiBold',
+  semibold: 'Nunito_700Bold',
+  bold: 'Nunito_800ExtraBold',
+  extrabold: 'Nunito_900Black',
 };
+
+/** Aclara (k>0) u oscurece (k<0) un color #rgb o #rrggbb. */
+export function tono(hex: string, k: number): string {
+  const h = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex;
+  const meta = k > 0 ? 255 : 0;
+  const canal = (i: number) => {
+    const v = parseInt(h.slice(i, i + 2), 16);
+    return Math.round(v + (meta - v) * Math.abs(k)).toString(16).padStart(2, '0');
+  };
+  return `#${canal(1)}${canal(3)}${canal(5)}`;
+}
 
 /** Escala de espaciado fija (múltiplos de 4). */
 export const espacio = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
-export const radius = { sm: 12, md: 16, lg: 20, xl: 28, pill: 999 };
+export const radius = { sm: 14, md: 20, lg: 24, xl: 32, pill: 999 };
 
 /** Sombra suave y difusa para tarjetas sobre el fondo crema */
 export const sombra: ViewStyle = Platform.select({

@@ -1,9 +1,9 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { Text } from '../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { buscarProductoPorCodigoBarras } from '../src/data/productos';
 import { buscarEnOpenFoodFacts } from '../src/lib/openFoodFacts';
 import { guardarEnCache } from '../src/lib/productCache';
@@ -22,6 +22,13 @@ export default function EscanerScreen() {
   const escaneado = useRef(false);
   const { perfil } = usePerfil();
 
+  // Solo se vuelve a leer cuando esta pantalla está otra vez delante
+  useFocusEffect(
+    useCallback(() => {
+      escaneado.current = false;
+    }, [])
+  );
+
   async function onBarcodeScanned(resultado: BarcodeScanningResult) {
     if (escaneado.current) return;
     escaneado.current = true;
@@ -32,25 +39,28 @@ export default function EscanerScreen() {
     if (local) {
       setBuscando(false);
       router.push(`/producto/${local.id}`);
-      setTimeout(() => (escaneado.current = false), 1500);
       return;
     }
 
-    // Sin cobertura en el súper, al menos queda el catálogo que lleva la app
-    let remoto = (await buscarEnOpenFoodFacts(codigo)) ?? productoDelCatalogo(codigo);
-    // Si no está, o está sin ingredientes, se mira si algún usuario lo ha añadido
-    if (!remoto || remoto.datosIncompletos) {
-      const aportado = await buscarAportacion(codigo);
-      if (aportado) remoto = productoDeAportacion(aportado);
+    try {
+      // Sin cobertura en el súper, al menos queda el catálogo que lleva la app
+      let remoto = (await buscarEnOpenFoodFacts(codigo).catch(() => null)) ?? productoDelCatalogo(codigo);
+      // Si no está, o está sin ingredientes, se mira si algún usuario lo ha añadido
+      if (!remoto || remoto.datosIncompletos) {
+        const aportado = await buscarAportacion(codigo);
+        if (aportado) remoto = productoDeAportacion(aportado);
+      }
+      if (remoto) {
+        guardarEnCache(remoto);
+        router.push(`/producto/${remoto.id}`);
+      } else {
+        router.push({ pathname: '/producto/no-encontrado', params: { codigo } });
+      }
+    } catch {
+      escaneado.current = false;
+    } finally {
+      setBuscando(false);
     }
-    setBuscando(false);
-    if (remoto) {
-      guardarEnCache(remoto);
-      router.push(`/producto/${remoto.id}`);
-    } else {
-      router.push({ pathname: '/producto/no-encontrado', params: { codigo } });
-    }
-    setTimeout(() => (escaneado.current = false), 1500);
   }
 
   if (!permiso) {

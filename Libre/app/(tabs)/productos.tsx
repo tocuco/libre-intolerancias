@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Deslizable from '../../src/components/Deslizable';
-import { View, StyleSheet, TextInput, ActivityIndicator, ScrollView } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,8 @@ import ProductCard from '../../src/components/ProductCard';
 import GrupoChips from '../../src/components/GrupoChips';
 import SelectorPerfil from '../../src/components/SelectorPerfil';
 import SoftPressable from '../../src/components/SoftPressable';
+import BarraBusqueda from '../../src/components/BarraBusqueda';
+import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono from '../../src/components/Icono';
 import { SkeletonProductCard } from '../../src/components/Skeleton';
 import { consultarProductos, supabaseConfigurado, OrdenDb } from '../../src/lib/catalogoRemoto';
@@ -206,66 +208,11 @@ export default function ProductosScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <SobreTeclado>
       <Deslizable>
       <View style={styles.contenido}>
         <Text style={styles.titulo}>Productos para {perfil.nombre}</Text>
         <SelectorPerfil />
-        <View style={styles.filaBusqueda}>
-          <View style={styles.buscador}>
-            <Icono nombre="search" tamano={18} color={colors.textMuted} grosor={2} />
-            <TextInput
-              style={styles.input}
-              placeholder="Busca un producto o marca"
-              placeholderTextColor={colors.textMuted}
-              value={texto}
-              onChangeText={setTexto}
-            />
-          </View>
-          <SoftPressable
-            style={[styles.botonFiltros, activoFiltros && styles.botonFiltrosActivo]}
-            onPress={() => setVerFiltros((v) => !v)}
-            haptica
-          >
-            <Icono nombre="filter" tamano={20} color={activoFiltros ? '#fff' : colors.textDark} grosor={2.2} />
-            {numFiltros > 0 && (
-              <View style={styles.contador}>
-                <Text style={styles.contadorTexto}>{numFiltros}</Text>
-              </View>
-            )}
-          </SoftPressable>
-        </View>
-
-        {verFiltros && (
-          <View style={styles.panel}>
-            <ScrollView
-              style={{ maxHeight: 340 }}
-              showsVerticalScrollIndicator={false}
-              nestedScrollEnabled
-              keyboardShouldPersistTaps="handled"
-            >
-              <GrupoChips titulo="Compatibilidad con tu perfil" opciones={ESTADOS} valor={estado} onChange={(v) => setEstado(v as string)} />
-              <GrupoChips titulo="Categoría" opciones={CATEGORIAS_DB} valor={categoria} onChange={(v) => setCategoria(v as string)} />
-              <GrupoChips titulo="Supermercado" opciones={SUPERS_DB} valor={supermercado} onChange={(v) => setSupermercado(v as string)} />
-              <GrupoChips titulo="Precio" opciones={PRECIOS} valor={precio} onChange={(v) => setPrecio(v as string)} />
-              <GrupoChips titulo="Nutri-Score" opciones={NUTRISCORES} valor={nutri} onChange={(v) => setNutri(v as string)} />
-              <GrupoChips titulo="Ordenar por" opciones={ORDENES} valor={orden} onChange={(v) => setOrden(v as string)} />
-              {usaLocal && (
-                <GrupoChips
-                  titulo="Dieta (solo catálogo sin conexión)"
-                  multi
-                  opciones={DIETAS.map((d) => ({ id: d.id, label: d.nombre }))}
-                  valor={dietas}
-                  onChange={(v) => setDietas(v as string[])}
-                />
-              )}
-              {numFiltros > 0 && (
-                <SoftPressable onPress={limpiar} style={styles.limpiar}>
-                  <Text style={styles.limpiarTexto}>Quitar filtros</Text>
-                </SoftPressable>
-              )}
-            </ScrollView>
-          </View>
-        )}
 
         <Text style={styles.resultados}>
           {usaLocal
@@ -285,7 +232,7 @@ export default function ProductosScreen() {
           <FlashList
             data={datos}
             keyExtractor={(p) => p.id}
-            contentContainerStyle={{ paddingTop: 4, paddingBottom: 110 }}
+            contentContainerStyle={{ paddingTop: 4, paddingBottom: 16 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             onEndReachedThreshold={0.6}
@@ -315,36 +262,67 @@ export default function ProductosScreen() {
             )}
           />
         )}
+        {verFiltros && (
+          <View style={styles.panel}>
+            <ScrollView
+              style={{ maxHeight: 300 }}
+              showsVerticalScrollIndicator={false}
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+            >
+              <GrupoChips titulo="Compatibilidad con tu perfil" opciones={ESTADOS} valor={estado} onChange={(v) => setEstado(v as string)} />
+              <GrupoChips titulo="Categoría" opciones={CATEGORIAS_DB} valor={categoria} onChange={(v) => setCategoria(v as string)} />
+              <GrupoChips titulo="Supermercado" opciones={SUPERS_DB} valor={supermercado} onChange={(v) => setSupermercado(v as string)} />
+              <GrupoChips titulo="Precio" opciones={PRECIOS} valor={precio} onChange={(v) => setPrecio(v as string)} />
+              <GrupoChips titulo="Nutri-Score" opciones={NUTRISCORES} valor={nutri} onChange={(v) => setNutri(v as string)} />
+              <GrupoChips titulo="Ordenar por" opciones={ORDENES} valor={orden} onChange={(v) => setOrden(v as string)} />
+              {usaLocal && (
+                <GrupoChips
+                  titulo="Dieta (solo catálogo sin conexión)"
+                  multi
+                  opciones={DIETAS.map((d) => ({ id: d.id, label: d.nombre }))}
+                  valor={dietas}
+                  onChange={(v) => setDietas(v as string[])}
+                />
+              )}
+              {numFiltros > 0 && (
+                <SoftPressable onPress={limpiar} style={styles.limpiar}>
+                  <Text style={styles.limpiarTexto}>Quitar filtros</Text>
+                </SoftPressable>
+              )}
+            </ScrollView>
+          </View>
+        )}
+        <View style={styles.filaBusqueda}>
+          <BarraBusqueda placeholder="Busca un producto o marca" value={texto} onChangeText={setTexto} />
+          <SoftPressable
+            style={[styles.botonFiltros, activoFiltros && styles.botonFiltrosActivo]}
+            onPress={() => setVerFiltros((v) => !v)}
+            haptica
+          >
+            <Icono nombre="filter" tamano={20} color={activoFiltros ? '#fff' : colors.textDark} grosor={2.2} />
+            {numFiltros > 0 && (
+              <View style={styles.contador}>
+                <Text style={styles.contadorTexto}>{numFiltros}</Text>
+              </View>
+            )}
+          </SoftPressable>
+        </View>
+
       </View>
       </Deslizable>
+      </SobreTeclado>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
+  contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
   titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 12 },
-  filaBusqueda: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  buscador: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    borderRadius: radius.lg,
-    paddingHorizontal: 14,
-    backgroundColor: colors.card,
-    ...sombra,
-  },
-  input: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: colors.textDark,
-    fontFamily: fuente.regular,
-  },
+  filaBusqueda: { flexDirection: 'row', gap: 10, marginTop: 10 },
   botonFiltros: {
-    width: 52,
+    width: 64,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.lg,

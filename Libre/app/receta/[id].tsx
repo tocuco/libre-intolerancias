@@ -7,6 +7,7 @@ import { RECETAS } from '../../src/data/recetas';
 import { useListaCompra } from '../../src/lib/ListaCompraContext';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
+import PasoAnimado from '../../src/components/PasoAnimado';
 import { colors, radius, sombra, fuente } from '../../src/theme';
 
 export default function RecetaScreen() {
@@ -49,7 +50,15 @@ export default function RecetaScreen() {
             <Text style={styles.seccionTitulo}>Preparación</Text>
           </View>
           {receta.preparacion.map((paso, i) => (
-            <Text key={i} style={styles.texto}>{i + 1}. {paso}</Text>
+            <View key={i} style={styles.paso}>
+              <PasoAnimado paso={paso} />
+              <View style={styles.pasoFila}>
+                <View style={styles.numero}>
+                  <Text style={styles.numeroTexto}>{i + 1}</Text>
+                </View>
+                <Text style={[styles.texto, { flex: 1 }]}>{paso}</Text>
+              </View>
+            </View>
           ))}
         </View>
 
@@ -87,6 +96,10 @@ const styles = StyleSheet.create({
   seccionCab: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   seccionTitulo: { fontSize: 15, fontWeight: '800', color: colors.textOnDark },
   texto: { fontSize: 14, color: colors.textDark, lineHeight: 22 },
+  paso: { marginBottom: 16, gap: 8 },
+  pasoFila: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  numero: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  numeroTexto: { color: '#fff', fontSize: 14, fontWeight: '800' },
   boton: {
     marginTop: 24,
     flexDirection: 'row',

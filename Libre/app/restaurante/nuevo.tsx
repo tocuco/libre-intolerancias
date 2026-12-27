@@ -20,9 +20,9 @@ const TIPOS = ['Restaurante', 'Cafetería', 'Bar', 'Panadería', 'Vegano', 'Sin 
  */
 export default function NuevoRestauranteScreen() {
   const { reaccionar } = useMascota();
-  const params = useLocalSearchParams<{ lat?: string; lon?: string }>();
+  const params = useLocalSearchParams<{ lat?: string; lon?: string; nombre?: string }>();
 
-  const [nombre, setNombre] = useState('');
+  const [nombre, setNombre] = useState(params.nombre ?? '');
   const [direccion, setDireccion] = useState('');
   const [ciudad, setCiudad] = useState('');
   const [tipoCocina, setTipoCocina] = useState('');
@@ -122,7 +122,7 @@ export default function NuevoRestauranteScreen() {
           {TIPOS.map((t) => {
             const activo = tipoCocina === t;
             return (
-              <Pressable
+              <SoftPressable
                 key={t}
                 style={[styles.chip, activo && styles.chipActivo]}
                 onPress={() => {
@@ -131,7 +131,7 @@ export default function NuevoRestauranteScreen() {
                 }}
               >
                 <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{t}</Text>
-              </Pressable>
+              </SoftPressable>
             );
           })}
         </View>

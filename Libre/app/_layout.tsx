@@ -3,14 +3,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
-import {
-  Poppins_400Regular,
-  Poppins_500Medium,
-  Poppins_600SemiBold,
-  Poppins_700Bold,
-  Poppins_800ExtraBold,
-} from '@expo-google-fonts/poppins';
-import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
+import { Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
+import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { PerfilProvider } from '../src/lib/PerfilContext';
 import { ListaCompraProvider } from '../src/lib/ListaCompraContext';
 import { MascotaProvider } from '../src/lib/MascotaContext';
@@ -22,13 +16,13 @@ Appearance.setColorScheme?.('light');
 
 export default function RootLayout() {
   const [fuentesListas, errorFuentes] = useFonts({
-    Poppins_400Regular,
-    Poppins_500Medium,
-    Poppins_600SemiBold,
-    Poppins_700Bold,
-    Poppins_800ExtraBold,
-    Fraunces_600SemiBold,
-    Fraunces_700Bold,
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
   });
 
   // Si las fuentes fallan se sigue con la tipografía del sistema en vez de bloquear la app
@@ -47,9 +41,9 @@ export default function RootLayout() {
             headerShadowVisible: false,
             headerTitleAlign: 'center',
             headerTitleStyle: { color: colors.textOnDark, fontFamily: fuente.tituloSuave, fontSize: 18 },
-            contentStyle: { backgroundColor: colors.bg },
-            animation: 'slide_from_right',
-            animationDuration: 260,
+            contentStyle: { backgroundColor: colors.bg, paddingTop: 16 },
+            animation: 'ios_from_right',
+            animationDuration: 320,
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -64,6 +58,7 @@ export default function RootLayout() {
           <Stack.Screen name="restaurante/[id]" options={{ title: 'Restaurante' }} />
           <Stack.Screen name="restaurante/nuevo" options={{ title: 'Añadir restaurante' }} />
           <Stack.Screen name="mascota" options={{ title: 'Mi mascota' }} />
+          <Stack.Screen name="opinar" options={{ title: 'Cuenta tu experiencia' }} />
         </Stack>
         <MascotaEsquina />
       </MascotaProvider>

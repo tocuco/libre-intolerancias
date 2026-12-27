@@ -177,7 +177,8 @@ function aRestaurante(f: Fila): RestauranteResumen {
   };
 }
 
-export const esLocal = (id: string) => id.startsWith(PREFIJO);
+/** `mio-`: sitios añadidos desde este móvil. */
+export const esLocal = (id: string) => id.startsWith(PREFIJO) || id.startsWith('mio-');
 
 /** Sin `todos`, solo los que declaran opciones especiales (o las de la dieta elegida). */
 export function restaurantesLocales(zona: Zona, todos: boolean, dieta?: DietaLocal | null): RestauranteResumen[] {

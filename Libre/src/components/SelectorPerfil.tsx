@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Avatar from './Avatar';
+import Mascota from './Mascota';
 import Icono from './Icono';
 import { Text } from './Texto';
 import { router } from 'expo-router';
@@ -17,11 +18,13 @@ export default function SelectorPerfil() {
   const { reaccionar } = useMascota();
   const [nuevo, setNuevo] = useState(false);
   const [nombre, setNombre] = useState('');
+  const creando = useRef(false);
 
   async function crear() {
     const limpio = nombre.trim();
-    if (limpio.length < 1) return;
-    const creado = await anadirPerfil(limpio);
+    if (limpio.length < 1 || creando.current) return; // un doble toque no crea dos perfiles
+    creando.current = true;
+    const creado = await anadirPerfil(limpio).finally(() => (creando.current = false));
     setNuevo(false);
     setNombre('');
     if (creado) {
@@ -35,14 +38,16 @@ export default function SelectorPerfil() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} style={styles.scroll}>
         {perfiles.map((p) => (
           <SoftPressable key={p.id} onPress={() => cambiarPerfil(p.id)} style={[styles.chip, p.id === perfil.id && styles.chipActivo]}>
-            <Avatar valor={p.avatar} tamano={30} />
-            <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]}>{p.nombre}</Text>
+            {p.id === perfil.id ? <Mascota valor={p.avatar} tamano={62} reactiva={false} /> : <Avatar valor={p.avatar} tamano={62} />}
+            <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]} numberOfLines={1}>{p.nombre}</Text>
           </SoftPressable>
         ))}
         {perfiles.length < MAX_PERFILES && (
           <SoftPressable onPress={() => setNuevo(true)} style={styles.chip} haptica>
-            <Icono nombre="plus" tamano={16} color={colors.textMutedOnDark} grosor={2.4} />
-            <Text style={styles.texto}>Añadir perfil</Text>
+            <View style={styles.mas}>
+              <Icono nombre="plus" tamano={28} color={colors.accentDeep} grosor={2.6} />
+            </View>
+            <Text style={styles.texto}>Añadir</Text>
           </SoftPressable>
         )}
       </ScrollView>
@@ -85,17 +90,18 @@ const styles = StyleSheet.create({
   // paddingVertical da holgura para que el ScrollView horizontal no recorte los chips por abajo.
   fila: { gap: 8, alignItems: 'center', paddingVertical: 3 },
   chip: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: colors.bgAlt,
+    minWidth: 82,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
+    borderRadius: radius.lg,
+    backgroundColor: '#FFFFFF',
   },
   chipActivo: { backgroundColor: colors.accent },
+  mas: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   // lineHeight explícito evita que se corten los descendentes ("p" de perfil) en Android.
-  texto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  texto: { color: colors.textDark, fontSize: 13, fontWeight: '700', lineHeight: 18, maxWidth: 90 },
   textoActivo: { color: '#fff' },
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   caja: { backgroundColor: colors.bg, borderRadius: radius.xl, padding: 20, ...sombra },

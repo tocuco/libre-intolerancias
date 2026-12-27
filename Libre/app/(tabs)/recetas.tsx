@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Deslizable from '../../src/components/Deslizable';
-import { View, StyleSheet, TextInput, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,8 @@ import { usePerfil } from '../../src/lib/PerfilContext';
 import SelectorPerfil from '../../src/components/SelectorPerfil';
 import GrupoChips from '../../src/components/GrupoChips';
 import SoftPressable from '../../src/components/SoftPressable';
+import BarraBusqueda from '../../src/components/BarraBusqueda';
+import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono from '../../src/components/Icono';
 import { colors, fuente, radius, sombra } from '../../src/theme';
 
@@ -100,38 +102,46 @@ export default function RecetasScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <SobreTeclado>
       <Deslizable>
       <View style={styles.contenido}>
         <Text style={styles.titulo}>Recetas para {perfil.nombre}</Text>
         <SelectorPerfil />
 
-        <View style={styles.filaBusqueda}>
-          <View style={styles.buscador}>
-            <Icono nombre="search" tamano={18} color={colors.textMuted} grosor={2} />
-            <TextInput
-              style={styles.input}
-              placeholder="Receta o ingrediente"
-              placeholderTextColor={colors.textMuted}
-              value={texto}
-              onChangeText={setTexto}
-            />
-          </View>
-          <SoftPressable
-            style={[styles.botonFiltros, activoFiltros && styles.botonFiltrosActivo]}
-            onPress={() => setVerFiltros((v) => !v)}
-            haptica
-          >
-            <Icono nombre="filter" tamano={20} color={activoFiltros ? '#fff' : colors.textDark} grosor={2.2} />
-            {numFiltros > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeTexto}>{numFiltros}</Text>
+
+        <Text style={styles.contador}>
+          {resultados.length} recetas
+          {perfil.intolerancias.length > 0 && ocultas > 0 ? ` · ${ocultas} ocultas por tu perfil` : ''}
+        </Text>
+        <FlashList
+          data={resultados}
+          keyExtractor={(r) => r.id}
+          contentContainerStyle={{ paddingTop: 4, paddingBottom: 16 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<Text style={styles.vacio}>No hay recetas con esos filtros</Text>}
+          renderItem={({ item }) => (
+            <SoftPressable style={styles.card} onPress={() => router.push(`/receta/${item.id}`)} escala={0.975} haptica>
+              <View style={styles.emojiCaja}>
+                <Text style={styles.emoji}>{item.emoji}</Text>
               </View>
-            )}
-          </SoftPressable>
-        </View>
-
-        <GrupoChips titulo="Momento" opciones={MOMENTOS} valor={momento} onChange={(v) => setMomento(v as string)} />
-
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.nombre} numberOfLines={2}>
+                  {item.nombre}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {item.momento} · {item.tiempoMin} min · {item.dificultad} · {item.costeAprox}
+                </Text>
+                {(item.dietas ?? []).length > 0 && (
+                  <Text style={styles.dietaTag} numberOfLines={1}>
+                    {(item.dietas ?? []).map((d) => DIETAS.find((x) => x.id === d)?.nombre).join(' · ')}
+                  </Text>
+                )}
+              </View>
+              <Icono nombre="chevron" tamano={18} color={colors.textMuted} grosor={2.2} />
+            </SoftPressable>
+          )}
+        />
         {verFiltros && (
           <View style={styles.panel}>
             <ScrollView
@@ -159,70 +169,38 @@ export default function RecetasScreen() {
             </ScrollView>
           </View>
         )}
+        <View style={styles.filaBusqueda}>
+          <BarraBusqueda placeholder="Receta o ingrediente" value={texto} onChangeText={setTexto} />
+          <SoftPressable
+            style={[styles.botonFiltros, activoFiltros && styles.botonFiltrosActivo]}
+            onPress={() => setVerFiltros((v) => !v)}
+            haptica
+          >
+            <Icono nombre="filter" tamano={20} color={activoFiltros ? '#fff' : colors.textDark} grosor={2.2} />
+            {numFiltros > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeTexto}>{numFiltros}</Text>
+              </View>
+            )}
+          </SoftPressable>
+        </View>
 
-        <Text style={styles.contador}>
-          {resultados.length} recetas
-          {perfil.intolerancias.length > 0 && ocultas > 0 ? ` · ${ocultas} ocultas por tu perfil` : ''}
-        </Text>
-        <FlashList
-          data={resultados}
-          keyExtractor={(r) => r.id}
-          contentContainerStyle={{ paddingTop: 4, paddingBottom: 110 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={styles.vacio}>No hay recetas con esos filtros</Text>}
-          renderItem={({ item }) => (
-            <SoftPressable style={styles.card} onPress={() => router.push(`/receta/${item.id}`)} escala={0.975} haptica>
-              <View style={styles.emojiCaja}>
-                <Text style={styles.emoji}>{item.emoji}</Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.nombre} numberOfLines={2}>
-                  {item.nombre}
-                </Text>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {item.momento} · {item.tiempoMin} min · {item.dificultad} · {item.costeAprox}
-                </Text>
-                {(item.dietas ?? []).length > 0 && (
-                  <Text style={styles.dietaTag} numberOfLines={1}>
-                    {(item.dietas ?? []).map((d) => DIETAS.find((x) => x.id === d)?.nombre).join(' · ')}
-                  </Text>
-                )}
-              </View>
-              <Icono nombre="chevron" tamano={18} color={colors.textMuted} grosor={2.2} />
-            </SoftPressable>
-          )}
-        />
+        <GrupoChips titulo="Momento" opciones={MOMENTOS} valor={momento} onChange={(v) => setMomento(v as string)} />
+
       </View>
       </Deslizable>
+      </SobreTeclado>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
+  contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
   titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 12 },
-  filaBusqueda: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  buscador: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    borderRadius: radius.lg,
-    paddingHorizontal: 14,
-    backgroundColor: colors.card,
-    ...sombra,
-  },
-  input: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 14,
-    color: colors.textDark,
-    fontFamily: fuente.regular,
-  },
+  filaBusqueda: { flexDirection: 'row', gap: 10, marginTop: 10 },
   botonFiltros: {
-    width: 52,
+    width: 64,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.lg,

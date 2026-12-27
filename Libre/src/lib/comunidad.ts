@@ -12,7 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATALOGO_API_URL } from '../config';
 import { IntoleranciaId } from '../data/intolerancias';
 import { DietaLocal, buscarRestaurantesLocales, esLocal, restauranteLocal, restaurantesLocales } from './datosLocales';
-import { apodoLocal, conResenasLocales, guardarApodoLocal, guardarResenaLocal, resenasDe } from './resenasLocales';
+import { apodoLocal, conResenasLocales, guardarApodoLocal, guardarResenaLocal, guardarSitioLocal, resenasDe, sitiosLocales } from './resenasLocales';
 
 const API = CATALOGO_API_URL;
 const CLAVE_USUARIO = 'libre-usuario-id';
@@ -146,15 +146,20 @@ const marcarCaido = () => {
 async function pedir<T>(ruta: string, opciones?: RequestInit, signal?: AbortSignal): Promise<T> {
   if (Date.now() < servidorCaidoHasta) throw new Error('Servidor no disponible');
   let res: Response;
+  // Sin señal propia (escrituras), a los 8 s se abandona para que ningún botón se quede esperando
+  const limite = signal ? null : new AbortController();
+  const reloj = limite ? setTimeout(() => limite.abort(), 8000) : undefined;
   try {
     res = await fetch(`${API}${ruta}`, {
       ...opciones,
-      signal,
+      signal: signal ?? limite?.signal,
       headers: { 'Content-Type': 'application/json', ...(opciones?.headers ?? {}) },
     });
   } catch (e) {
     if (!signal?.aborted) marcarCaido();
     throw e;
+  } finally {
+    clearTimeout(reloj);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -232,7 +237,7 @@ export async function borrarMisDatos(): Promise<boolean> {
       enServidor = false;
     }
   }
-  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados']);
+  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales']);
   usuarioMem = null;
   return enServidor;
 }
@@ -269,7 +274,10 @@ export async function cargarRestaurantes(
     lista = await leer<RestauranteResumen[]>(`/restaurantes?${qs}`, signal);
   } catch (e) {
     if (signal?.aborted) throw e;
-    return conResenasLocales(restaurantesLocales(b, todos, dieta));
+    const mios = dieta
+      ? []
+      : (await sitiosLocales()).filter((r) => r.lat >= b.sur && r.lat <= b.norte && r.lon >= b.oeste && r.lon <= b.este);
+    return conResenasLocales([...mios, ...restaurantesLocales(b, todos, dieta)]);
   }
   // El filtro lo hace el servidor; se repite aquí por si todavía está la versión anterior desplegada
   if (dieta) return lista.filter((r) => r.analisis?.flags?.[dieta] === 'apto');
@@ -284,26 +292,52 @@ export async function buscarRestaurantes(texto: string, lat: number, lon: number
     );
     return Array.isArray(lista) ? lista : [];
   } catch {
-    return conResenasLocales(buscarRestaurantesLocales(texto, lat, lon));
+    const q = texto.trim().toLowerCase();
+    const mios = (await sitiosLocales()).filter((r) => r.nombre.toLowerCase().includes(q));
+    return conResenasLocales([...mios, ...buscarRestaurantesLocales(texto, lat, lon)]);
   }
 }
 
 export async function obtenerRestaurante(id: string): Promise<RestauranteResumen | null> {
   if (esLocal(id)) {
-    const r = restauranteLocal(id);
+    const r = restauranteLocal(id) ?? (await sitiosLocales()).find((x) => x.id === id);
     return r ? (await conResenasLocales([r]))[0] : null;
   }
   return pedir<RestauranteResumen | null>(`/restaurantes/${encodeURIComponent(id)}`);
 }
 
-/** Añade un restaurante y devuelve su id. Crea la sesión anónima si hace falta. */
+/**
+ * Añade un restaurante y devuelve su id. Si el servidor no responde, el sitio se guarda en el móvil
+ * (id `mio-`) para que se pueda valorar igualmente.
+ */
 export async function anadirRestaurante(r: NuevoRestaurante): Promise<string> {
   const usuarioId = await asegurarSesion();
-  const res = await pedir<{ id: string }>('/restaurantes', {
-    method: 'POST',
-    body: JSON.stringify({ ...r, usuarioId }),
-  });
-  return res.id;
+  try {
+    const res = await pedir<{ id: string }>('/restaurantes', {
+      method: 'POST',
+      body: JSON.stringify({ ...r, usuarioId }),
+    });
+    return res.id;
+  } catch {
+    const id = `mio-${uuid()}`;
+    await guardarSitioLocal({
+      id,
+      nombre: r.nombre,
+      direccion: r.direccion ?? null,
+      ciudad: r.ciudad ?? null,
+      lat: r.lat,
+      lon: r.lon,
+      tipo_cocina: r.tipo_cocina ?? null,
+      telefono: r.telefono ?? null,
+      sitio_web: r.sitio_web ?? null,
+      creado_por: usuarioId,
+      creado_en: new Date().toISOString(),
+      fuente: 'comunidad',
+      media_estrellas: 0,
+      num_valoraciones: 0,
+    });
+    return id;
+  }
 }
 
 // ----------------------------------------------------------------------------
