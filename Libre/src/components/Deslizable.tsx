@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { Href, router, usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
-/** Mismo orden que la barra inferior. */
-const PESTANAS = ['/', '/productos', '/tiendas', '/recetas', '/perfil', '/mas'];
-
-/** Deslizar el dedo en horizontal cambia a la pestaña de al lado. */
+/** Deslizar el dedo hacia la derecha desde cualquier sección vuelve al inicio. */
 export default function Deslizable({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const ruta = usePathname();
 
@@ -20,11 +17,10 @@ export default function Deslizable({ children, style }: { children: React.ReactN
         .runOnJS(true)
         .onEnd((e) => {
           if (Math.abs(e.translationX) < 70 && Math.abs(e.velocityX) < 700) return;
-          const actual = PESTANAS.indexOf(ruta);
-          const destino = PESTANAS[actual + (e.translationX < 0 ? 1 : -1)];
-          if (actual < 0 || !destino) return;
+          // Deslizar hacia la derecha vuelve al panel de inicio
+          if (ruta === '/' || e.translationX < 0) return;
           Haptics.selectionAsync().catch(() => {});
-          router.navigate(destino as Href);
+          router.navigate('/');
         }),
     [ruta]
   );

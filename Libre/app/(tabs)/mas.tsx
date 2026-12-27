@@ -21,7 +21,7 @@ export default function MasScreen() {
   const { perfil } = usePerfil();
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <Deslizable>
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
         <Text style={styles.titulo}>Más</Text>

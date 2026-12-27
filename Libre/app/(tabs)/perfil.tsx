@@ -123,7 +123,7 @@ export default function PerfilScreen() {
   const avisosOk = disclaimerAceptado && (intolerancias.length === 0 || consentimientoSalud);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <Deslizable>
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.yo}>

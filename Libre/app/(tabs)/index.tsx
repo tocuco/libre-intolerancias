@@ -9,19 +9,23 @@ import { contarMisResenas } from '../../src/lib/resenasLocales';
 import { usePerfil } from '../../src/lib/PerfilContext';
 import { RECETAS } from '../../src/data/recetas';
 import { nombreIntolerancia } from '../../src/data/intolerancias';
-import QuickAction from '../../src/components/QuickAction';
 import SelectorPerfil from '../../src/components/SelectorPerfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Aparece from '../../src/components/Aparece';
 import Marca from '../../src/components/Marca';
 import Icono, { NombreIcono } from '../../src/components/Icono';
-import { colors, radius, sombra, fuente } from '../../src/theme';
+import { colors, radius, sombra, sombraSuave, fuente } from '../../src/theme';
 
-const ACCESOS: { icono: NombreIcono; color: string; tinte: string; label: string; ruta: string }[] = [
-  { icono: 'search', color: '#2E9E8F', tinte: '#DDF2EE', label: 'Productos', ruta: '/productos' },
-  { icono: 'pot', color: '#B46A12', tinte: '#FFEBC7', label: 'Recetas', ruta: '/recetas' },
-  { icono: 'list', color: '#1F6F66', tinte: '#E7F4E0', label: 'Lista', ruta: '/lista' },
-  { icono: 'user', color: '#B4543A', tinte: '#FFE2D5', label: 'Perfil', ruta: '/perfil' },
+const BOTONES: { icono: NombreIcono; titulo: string; sub: string; ruta: string; color: string; fondo: string; tinte: string; ancho?: boolean }[] = [
+  { icono: 'barcode', titulo: 'Escanear un producto', sub: 'Verde si es apto, rojo si no, y por qué', ruta: '/escaner', color: '#fff', fondo: '#20A08C', tinte: 'rgba(255,255,255,0.22)', ancho: true },
+  { icono: 'pin', titulo: 'Dónde comer', sub: 'Mapa de toda España con reseñas', ruta: '/tiendas', color: '#B3345F', fondo: '#FCE4EB', tinte: '#fff' },
+  { icono: 'search', titulo: 'Productos', sub: 'Con foto y alérgenos', ruta: '/productos', color: '#1F6F66', fondo: '#DDF2EE', tinte: '#fff' },
+  { icono: 'pot', titulo: 'Recetas', sub: 'Sin gluten, sin lactosa…', ruta: '/recetas', color: '#A5600D', fondo: '#FFEBC7', tinte: '#fff' },
+  { icono: 'list', titulo: 'Mi lista', sub: 'La compra', ruta: '/lista', color: '#4E6B1F', fondo: '#E7F4D8', tinte: '#fff' },
+  { icono: 'user', titulo: 'Mi perfil', sub: 'Intolerancias y dieta', ruta: '/perfil', color: '#7A4E86', fondo: '#EEE3F5', tinte: '#fff' },
+  { icono: 'camera', titulo: 'Leer etiqueta', sub: 'Con la cámara', ruta: '/etiqueta', color: '#B4543A', fondo: '#FFE2D5', tinte: '#fff' },
+  { icono: 'shield', titulo: 'Privacidad', sub: 'Tus datos y avisos', ruta: '/privacidad', color: '#43586B', fondo: '#E3EBF3', tinte: '#fff' },
+  { icono: 'more', titulo: 'Más', sub: 'Información y créditos', ruta: '/mas', color: '#43586B', fondo: '#EDF0F2', tinte: '#fff' },
 ];
 
 export default function InicioScreen() {
@@ -63,20 +67,8 @@ export default function InicioScreen() {
           </LinearGradient>
         </Aparece>
 
-        <Aparece retraso={80} style={{ marginTop: 16 }}>
+        <Aparece retraso={80} style={{ marginTop: 14 }}>
           <SelectorPerfil />
-          <View style={styles.dosCards}>
-            <SoftPressable style={[styles.principal, styles.card2]} onPress={() => router.push('/escaner')} haptica>
-              <Icono nombre="barcode" tamano={30} color="#fff" grosor={2.2} />
-              <Text style={styles.principalTitulo}>Escanear</Text>
-              <Text style={styles.principalTexto}>¿Puedo comerlo? Verde o rojo</Text>
-            </SoftPressable>
-            <SoftPressable style={[styles.principal, styles.card2, styles.secundario]} onPress={() => router.push('/tiendas')} haptica>
-              <Icono nombre="pin" tamano={30} color="#fff" grosor={2.2} />
-              <Text style={styles.principalTitulo}>Dónde comer</Text>
-              <Text style={styles.principalTexto}>Mapa con reseñas</Text>
-            </SoftPressable>
-          </View>
           <SoftPressable style={styles.buscador} onPress={() => router.push('/productos')} escala={0.98} haptica>
             <Icono nombre="search" tamano={19} color={colors.accent} grosor={2} />
             <Text style={styles.buscadorTexto}>Buscar productos, recetas…</Text>
@@ -87,12 +79,32 @@ export default function InicioScreen() {
           <Aparece retraso={120}>
             <SoftPressable style={styles.avisoBox} onPress={() => router.push('/perfil')} escala={0.98} haptica>
               <Text style={styles.avisoTexto}>
-                Aún no has configurado las intolerancias de {perfil.nombre}. Toca aquí para personalizar
-                toda la app.
+                Aún no has configurado las intolerancias de {perfil.nombre}. Toca aquí para personalizar toda la app.
               </Text>
             </SoftPressable>
           </Aparece>
         )}
+
+        <View style={styles.panel}>
+          {BOTONES.map((b, i) => (
+            <Aparece key={b.ruta} retraso={140 + i * 40} style={b.ancho ? styles.celdaAncha : styles.celda}>
+              <SoftPressable
+                style={[styles.boton, { backgroundColor: b.fondo }, b.ancho && styles.botonAncho]}
+                onPress={() => router.push(b.ruta as never)}
+                escala={0.96}
+                haptica
+              >
+                <View style={[styles.botonIcono, { backgroundColor: b.tinte }]}>
+                  <Icono nombre={b.icono} tamano={b.ancho ? 30 : 26} color={b.color} grosor={2.1} />
+                </View>
+                <View style={{ flex: b.ancho ? 1 : undefined }}>
+                  <Text style={[styles.botonTitulo, { color: b.color }]}>{b.titulo}</Text>
+                  <Text style={[styles.botonSub, b.ancho && { color: "rgba(255,255,255,0.92)" }]} numberOfLines={2}>{b.sub}</Text>
+                </View>
+              </SoftPressable>
+            </Aparece>
+          ))}
+        </View>
 
         <SoftPressable style={styles.comunidad} onPress={() => router.push('/tiendas')} escala={0.98} haptica>
           <Icono nombre="heart" tamano={30} color={colors.frambuesa} />
@@ -100,26 +112,11 @@ export default function InicioScreen() {
             <Text style={styles.comunidadTitulo}>Entre todos comemos mejor</Text>
             <Text style={styles.comunidadTexto}>
               {misResenas > 0
-                ? `Gracias: has compartido ${misResenas} ${misResenas === 1 ? 'experiencia' : 'experiencias'}. ¿Dónde más has comido?`
-                : '¿Has comido en un sitio que te cuidó bien (o mal)? Tu opinión ayuda a otras personas como tú.'}
+                ? `Gracias: has compartido ${misResenas} ${misResenas === 1 ? 'experiencia' : 'experiencias'}.`
+                : '¿Comiste en un sitio que te cuidó bien (o mal)? Tu opinión ayuda a otras personas como tú.'}
             </Text>
-            <Text style={styles.comunidadEnlace}>Compartir mi experiencia</Text>
           </View>
         </SoftPressable>
-
-        <View style={styles.grid}>
-          {ACCESOS.map((a, i) => (
-            <Aparece key={a.ruta} retraso={160 + i * 50}>
-              <QuickAction
-                icono={a.icono}
-                color={a.color}
-                label={a.label}
-                tinte={a.tinte}
-                onPress={() => router.push(a.ruta as never)}
-              />
-            </Aparece>
-          ))}
-        </View>
 
         <Text style={styles.seccionTitulo}>Hoy te recomendamos</Text>
         <Aparece retraso={480}>
@@ -222,6 +219,14 @@ const styles = StyleSheet.create({
   comunidadTitulo: { fontSize: 17, fontFamily: fuente.titulo, color: colors.textDark },
   comunidadTexto: { fontSize: 12.5, color: colors.textDark, marginTop: 4, lineHeight: 18 },
   comunidadEnlace: { fontSize: 13, fontWeight: '700', color: colors.frambuesa, marginTop: 8 },
+  panel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: 16 },
+  celda: { width: '48%' },
+  celdaAncha: { width: '100%' },
+  boton: { borderRadius: radius.xl, padding: 14, gap: 10, minHeight: 112, ...sombraSuave },
+  botonAncho: { flexDirection: 'row', alignItems: 'center', minHeight: 84, gap: 14 },
+  botonIcono: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  botonTitulo: { fontSize: 15, fontFamily: fuente.semibold, lineHeight: 20 },
+  botonSub: { fontSize: 11.5, color: 'rgba(34,58,55,0.72)', marginTop: 2, lineHeight: 15 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

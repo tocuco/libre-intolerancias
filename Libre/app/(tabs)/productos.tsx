@@ -205,7 +205,7 @@ export default function ProductosScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <Deslizable>
       <View style={styles.contenido}>
         <Text style={styles.titulo}>Productos para {perfil.nombre}</Text>

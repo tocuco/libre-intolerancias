@@ -1,88 +1,73 @@
-import { Tabs } from 'expo-router';
+import { Tabs, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { View, ColorValue } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Icono, { NombreIcono } from '../../src/components/Icono';
+import { Text } from '../../src/components/Texto';
+import SoftPressable from '../../src/components/SoftPressable';
+import Icono from '../../src/components/Icono';
 import { colors, fuente, radius } from '../../src/theme';
 
-function TabIcon({ nombre, color, focused }: { nombre: NombreIcono; color: ColorValue; focused: boolean }) {
-  const c = typeof color === 'string' ? color : colors.accent;
+/** Cabecera fina de las secciones: un botón grande para volver al panel de inicio y el título. */
+function Cabecera({ titulo }: { titulo: string }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View
-      style={{
-        width: 48,
-        height: 28,
-        borderRadius: radius.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: focused ? colors.accentSoft : 'transparent',
-      }}
-    >
-      <Icono nombre={nombre} tamano={22} color={c} grosor={focused ? 2.2 : 1.9} />
+    <View style={[styles.cabecera, { paddingTop: insets.top + 6 }]}>
+      <SoftPressable
+        style={styles.inicio}
+        escala={0.94}
+        haptica
+        onPress={() => {
+          Haptics.selectionAsync().catch(() => {});
+          router.navigate('/');
+        }}
+      >
+        <Icono nombre="home" tamano={18} color={colors.accentDeep} grosor={2.1} />
+        <Text style={styles.inicioTexto}>Inicio</Text>
+      </SoftPressable>
+      <Text style={styles.titulo}>{titulo}</Text>
     </View>
   );
 }
 
 export default function TabsLayout() {
-  const insets = useSafeAreaInsets();
-  // Deja hueco para la barra de gestos/navegación de Android (insets.bottom) más un margen
-  // cómodo, para que los iconos no queden pegados al borde y no se salga uno de la app sin querer.
-  const margenInferior = insets.bottom + 14;
-
   return (
     <Tabs
-      screenListeners={{
-        tabPress: () => {
-          Haptics.selectionAsync().catch(() => {});
-        },
-      }}
+      backBehavior="initialRoute"
       screenOptions={{
-        headerShown: false,
-        animation: 'shift',
-        tabBarActiveTintColor: colors.accentDeep,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 10, fontFamily: fuente.semibold, lineHeight: 15, marginTop: 2 },
-        tabBarItemStyle: { paddingTop: 2, paddingHorizontal: 0 },
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopWidth: 0,
-          borderTopLeftRadius: radius.xl,
-          borderTopRightRadius: radius.xl,
-          height: 62 + margenInferior,
-          paddingTop: 6,
-          paddingBottom: margenInferior,
-          elevation: 12,
-          shadowColor: '#2A3D33',
-          shadowOpacity: 0.12,
-          shadowRadius: 16,
-          shadowOffset: { width: 0, height: -4 },
-        },
+        animation: 'fade',
+        // Toda la navegación vive en los botones de la pantalla de inicio: no hay barra inferior
+        tabBarStyle: { display: 'none' },
+        header: ({ options }) => <Cabecera titulo={String(options.title ?? '')} />,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: 'Inicio', tabBarIcon: ({ color, focused }) => <TabIcon nombre="home" color={color} focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="productos"
-        options={{ title: 'Productos', tabBarIcon: ({ color, focused }) => <TabIcon nombre="search" color={color} focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="tiendas"
-        options={{ title: 'Mapa', tabBarIcon: ({ color, focused }) => <TabIcon nombre="pin" color={color} focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="recetas"
-        options={{ title: 'Recetas', tabBarIcon: ({ color, focused }) => <TabIcon nombre="pot" color={color} focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="perfil"
-        options={{ title: 'Perfil', tabBarIcon: ({ color, focused }) => <TabIcon nombre="user" color={color} focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="mas"
-        options={{ title: 'Más', tabBarIcon: ({ color, focused }) => <TabIcon nombre="more" color={color} focused={focused} /> }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Inicio', headerShown: false }} />
+      <Tabs.Screen name="productos" options={{ title: 'Productos' }} />
+      <Tabs.Screen name="tiendas" options={{ title: 'Mapa' }} />
+      <Tabs.Screen name="recetas" options={{ title: 'Recetas' }} />
+      <Tabs.Screen name="perfil" options={{ title: 'Mi perfil' }} />
+      <Tabs.Screen name="mas" options={{ title: 'Más' }} />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  cabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    backgroundColor: colors.bg,
+  },
+  inicio: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.accentSoft,
+    borderRadius: radius.pill,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  inicioTexto: { color: colors.accentDeep, fontSize: 14, fontFamily: fuente.semibold, lineHeight: 20 },
+  titulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textDark },
+});

@@ -281,7 +281,7 @@ export default function TiendasScreen() {
   const km = seleccion && usuario ? distanciaKm(usuario.lat, usuario.lon, seleccion.lat, seleccion.lon) : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['bottom']}>
       <Deslizable style={styles.cabecera}>
         <Text style={styles.titulo}>{modo === 'supermercados' ? 'Dónde comprar' : 'Dónde comer'}</Text>
         <View style={styles.selectorModo}>
