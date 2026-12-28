@@ -129,7 +129,7 @@ export default function CadenaScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: 'transparent' },
   aviso: { color: colors.textMutedOnDark, fontSize: 12, lineHeight: 17, marginBottom: 14 },
   buscador: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10, color: colors.textDark },
   boton: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 12, alignItems: 'center', marginTop: 8 },

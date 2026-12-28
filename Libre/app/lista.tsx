@@ -63,7 +63,7 @@ export default function ListaScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
   vacioBox: { alignItems: 'center', marginTop: 70, paddingHorizontal: 20, gap: 16 },
   vacioIcono: {

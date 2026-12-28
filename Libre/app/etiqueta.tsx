@@ -253,9 +253,9 @@ export default function EtiquetaScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { padding: 20, paddingBottom: 60, alignItems: 'center' },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: 'transparent' },
   textoCentro: { textAlign: 'center', color: colors.textOnDark, fontSize: 15 },
   marcoFoto: { borderWidth: 6, borderRadius: radius.lg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' },
   marca: { position: 'absolute', borderWidth: 3, borderRadius: 6 },

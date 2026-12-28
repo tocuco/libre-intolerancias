@@ -1,6 +1,7 @@
 import { DietaId, IntoleranciaId } from './intolerancias';
 import { RECETAS_EXTRA } from './recetasExtra';
 import { RECETAS_CHEF } from './recetasChef';
+import { RECETAS_GENERADAS } from './recetasGeneradas';
 
 export type Momento = 'Desayuno' | 'Comida' | 'Merienda' | 'Cena' | 'Postre';
 
@@ -19,6 +20,9 @@ export interface Receta {
   ingredientes: string[];
   preparacion: string[];
 }
+
+/** Las recetas creadas combinando ingredientes (no probadas una a una). */
+export const esGenerada = (r: Receta) => r.id.startsWith('rg');
 
 const RECETAS_BASE: Receta[] = [
   {
@@ -186,7 +190,7 @@ const RECETAS_BASE: Receta[] = [
   },
 ];
 
-export const RECETAS: Receta[] = [...RECETAS_BASE, ...RECETAS_EXTRA, ...RECETAS_CHEF];
+export const RECETAS: Receta[] = [...RECETAS_BASE, ...RECETAS_EXTRA, ...RECETAS_CHEF, ...RECETAS_GENERADAS];
 
 export function recetaEsCompatible(receta: Receta, intolerancias: IntoleranciaId[]): boolean {
   return !receta.contiene.some((i) => intolerancias.includes(i));

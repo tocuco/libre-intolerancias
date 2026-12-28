@@ -20,6 +20,8 @@ async function leerTodas(): Promise<Valoracion[]> {
 export const resenasDe = async (restauranteId: string) =>
   (await leerTodas()).filter((v) => v.restaurante_id === restauranteId);
 
+export const todasLasResenas = () => leerTodas();
+
 export const contarMisResenas = async () => (await leerTodas()).length;
 
 /** Una por sitio: la nueva sustituye a la anterior. */

@@ -67,6 +67,8 @@ export const nutri: Record<string, string> = {
 
 /** Plus Jakarta Sans: sencilla y adulta, cargada en app/_layout.tsx */
 export const fuente = {
+  /** Solo para el nombre de la persona en la bienvenida */
+  nombre: 'Pacifico_400Regular',
   titulo: 'PlusJakartaSans_600SemiBold',
   tituloSuave: 'PlusJakartaSans_600SemiBold',
   regular: 'PlusJakartaSans_400Regular',

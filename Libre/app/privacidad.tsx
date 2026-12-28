@@ -73,7 +73,7 @@ export default function PrivacidadScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { padding: 20, paddingBottom: 60 },
   borrador: { fontSize: 12, color: colors.warningText, backgroundColor: colors.warningBg, padding: 10, borderRadius: 10 },
   titulo: { fontSize: 15, fontWeight: '700', color: colors.textOnDark },

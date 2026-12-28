@@ -240,7 +240,7 @@ export async function borrarMisDatos(): Promise<boolean> {
       enServidor = false;
     }
   }
-  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales']);
+  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales', 'libre:experiencias']);
   usuarioMem = null;
   return enServidor;
 }

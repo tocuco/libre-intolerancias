@@ -11,7 +11,10 @@ import Icono, { NombreIcono } from '../../src/components/Icono';
 import { colors, radius, sombra } from '../../src/theme';
 
 const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
-  { icono: 'heart', label: 'Mi mascota', ruta: '/mascota' },
+  { icono: 'heart', label: 'Mi icono', ruta: '/mascota' },
+  { icono: 'camera', label: 'Cambiar el fondo', ruta: '/fondos' },
+  { icono: 'star', label: 'Comunidad y mis puntos', ruta: '/comunidad' },
+  { icono: 'shield', label: 'Tarjeta para el camarero', ruta: '/tarjeta' },
   { icono: 'user', label: 'Perfiles e intolerancias', ruta: '/perfil' },
   { icono: 'camera', label: 'Leer una etiqueta con la cámara', ruta: '/etiqueta' },
   { icono: 'plus', label: 'Añadir un producto', ruta: '/aportar' },
@@ -80,7 +83,7 @@ export default function MasScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 30 },
   resumenBox: {
     flexDirection: 'row',

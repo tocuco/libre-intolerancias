@@ -82,7 +82,7 @@ export default function AportarScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { padding: 20, paddingBottom: 60 },
   ayuda: { fontSize: 12, color: colors.textMutedOnDark, marginTop: 6, lineHeight: 18 },
   etiqueta: { fontSize: 14, fontWeight: '700', color: colors.textOnDark, marginTop: 16, marginBottom: 6 },

@@ -149,7 +149,7 @@ export default function PerfilScreen() {
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
-              <Text style={styles.ayuda}>Toca tu mascota para personalizarla</Text>
+              <Text style={styles.ayuda}>Toca tu icono para cambiarlo</Text>
             </View>
           </View>
           <SelectorPerfil />
@@ -286,13 +286,13 @@ export default function PerfilScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 },
   yo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
   enlaceMascota: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 12, marginTop: 12 },
   enlaceMascotaTexto: { flex: 1, fontSize: 12.5, color: colors.accentDeep, fontFamily: fuente.medium },
   etiqueta: { fontSize: 13, fontWeight: '700', color: colors.textOnDark, marginTop: 12, marginBottom: 6 },
-  barraGuardar: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg },
+  barraGuardar: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, backgroundColor: 'transparent' },
   yoNombre: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textDark },
   seccion: { fontSize: 15, fontWeight: '700', marginTop: 18, marginBottom: 4, color: colors.textOnDark },
   ayuda: { fontSize: 12, color: colors.textMutedOnDark, marginBottom: 10 },

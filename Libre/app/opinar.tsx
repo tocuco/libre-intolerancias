@@ -148,7 +148,7 @@ export default function OpinarScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   lista: { paddingHorizontal: 16, paddingBottom: 16 },
   titulo: { fontSize: 17, fontFamily: fuente.titulo, color: colors.textDark, marginBottom: 12, paddingRight: 70 },
   vacio: { fontSize: 15, textAlign: 'center', color: colors.textMuted, marginTop: 30 },

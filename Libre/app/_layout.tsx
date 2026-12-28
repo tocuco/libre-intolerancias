@@ -1,9 +1,12 @@
 import { Appearance, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
 import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
+import { Pacifico_400Regular } from '@expo-google-fonts/pacifico';
+import ConFondo from '../src/components/FondoAnimado';
+import { FondoProvider, useFondo } from '../src/lib/fondos';
 import { PerfilProvider } from '../src/lib/PerfilContext';
 import { ListaCompraProvider } from '../src/lib/ListaCompraContext';
 import { MascotaProvider } from '../src/lib/MascotaContext';
@@ -19,6 +22,7 @@ export default function RootLayout() {
     PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
+    Pacifico_400Regular,
   });
 
   // Si las fuentes fallan se sigue con la tipografía del sistema en vez de bloquear la app
@@ -26,20 +30,41 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+    <FondoProvider>
     <PerfilProvider>
       <ListaCompraProvider>
       <MascotaProvider>
-        <StatusBar style="dark" />
+        <Navegacion />
+        <MascotaEsquina />
+      </MascotaProvider>
+      </ListaCompraProvider>
+    </PerfilProvider>
+    </FondoProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+/** Las pantallas, con la cabecera teñida del color del fondo elegido. */
+function Navegacion() {
+  const { fondo } = useFondo();
+  const ruta = usePathname();
+  return (
+    <>
+        <StatusBar style={fondo.oscuro && ruta !== '/tiendas' ? 'light' : 'dark'} />
         <Stack
+          screenLayout={({ children, route }) => <ConFondo ruta={route.name}>{children}</ConFondo>}
           screenOptions={{
             headerTintColor: colors.accent,
-            headerStyle: { backgroundColor: colors.bg },
+            headerStyle: { backgroundColor: fondo.base },
             headerShadowVisible: false,
             headerTitleAlign: 'center',
-            headerTitleStyle: { color: colors.textOnDark, fontFamily: fuente.tituloSuave, fontSize: 16 },
-            contentStyle: { backgroundColor: colors.bg, paddingTop: 4 },
+            headerTitleStyle: { color: fondo.oscuro ? '#FFFFFF' : colors.textOnDark, fontFamily: fuente.tituloSuave, fontSize: 16 },
+            contentStyle: { backgroundColor: fondo.base },
             animation: 'ios_from_right',
-            animationDuration: 320,
+            animationDuration: 420,
+            // Volver arrastrando con el dedo (en iPhone, desde cualquier punto)
+            gestureEnabled: true,
+            fullScreenGestureEnabled: true,
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -53,13 +78,12 @@ export default function RootLayout() {
           <Stack.Screen name="privacidad" options={{ title: 'Privacidad' }} />
           <Stack.Screen name="restaurante/[id]" options={{ title: 'Restaurante' }} />
           <Stack.Screen name="restaurante/nuevo" options={{ title: 'Añadir restaurante' }} />
-          <Stack.Screen name="mascota" options={{ title: 'Mi mascota' }} />
+          <Stack.Screen name="mascota" options={{ title: 'Mi icono' }} />
+          <Stack.Screen name="fondos" options={{ title: 'Fondo de la app' }} />
+          <Stack.Screen name="comunidad" options={{ title: 'Comunidad' }} />
+          <Stack.Screen name="tarjeta" options={{ title: 'Para el camarero' }} />
           <Stack.Screen name="opinar" options={{ title: 'Cuenta tu experiencia' }} />
         </Stack>
-        <MascotaEsquina />
-      </MascotaProvider>
-      </ListaCompraProvider>
-    </PerfilProvider>
-    </GestureHandlerRootView>
+    </>
   );
 }

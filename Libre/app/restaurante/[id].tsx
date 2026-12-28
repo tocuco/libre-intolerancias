@@ -160,7 +160,7 @@ export default function RestauranteScreen() {
       return;
     }
     if (apodo.trim().length < 2) {
-      Alert.alert('Falta tu nombre', 'Escribe el nombre que se verá junto a tu mascota.');
+      Alert.alert('Falta tu nombre', 'Escribe el nombre que se verá junto a tu icono.');
       return;
     }
     if (textoOfensivo(comentario) || textoOfensivo(apodo)) {
@@ -182,7 +182,7 @@ export default function RestauranteScreen() {
       if (meSentoBien === 'si' && opcionesSinLactosa === 'si') cubre.push('lactosa');
       await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien }, comentario, {
         nombre: apodo.trim(),
-        mascota: { avatar: perfil.avatar, orejas: perfil.orejas, cuernos: perfil.cuernos, ojos: perfil.ojos, accesorio: perfil.accesorio },
+        mascota: { avatar: perfil.avatar, accesorio: perfil.accesorio },
       });
       setModal(false);
       reaccionar(estrellas >= 4 ? 'resena_buena' : estrellas === 3 ? 'resena_regular' : 'resena_mala');
@@ -444,7 +444,7 @@ export default function RestauranteScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { padding: 20, paddingBottom: 60 },
   vacio: { textAlign: 'center', color: colors.textMutedOnDark, marginTop: 40 },
   nombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textOnDark },

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DietaId, IntoleranciaId } from '../data/intolerancias';
-import type { Accesorio, ColorOjos, Cuernos, Orejas } from '../components/Avatar';
+import type { Accesorio } from '../components/Avatar';
 
 const KEY = 'libre:perfil';
 const KEY_ALMACEN = 'libre:perfiles';
@@ -8,10 +8,18 @@ const KEY_ALMACEN = 'libre:perfiles';
 export const MAX_PERFILES = 4;
 export const ID_PRINCIPAL = 'principal';
 
-/** Mascotas elegibles (ver components/Avatar.tsx). Cada perfil tiene la suya. */
-export const AVATARES = ['av:pua', 'av:kai', 'av:koa', 'av:mahina', 'av:hoku'];
-/** Mascotas de la versión anterior y la que ocupa su lugar */
-const ANTERIORES: Record<string, string> = { 'av:nube': 'av:pua', 'av:gota': 'av:kai', 'av:brote': 'av:koa', 'av:mora': 'av:mahina', 'av:chispa': 'av:hoku' };
+/** Iconos de perfil elegibles (dibujados en components/Avatar.tsx). Cada perfil tiene el suyo. */
+export const AVATARES = [
+  'av:fresa', 'av:futbol', 'av:pizza', 'av:aguacate', 'av:donut', 'av:helado', 'av:hamburguesa', 'av:taco',
+  'av:sushi', 'av:cupcake', 'av:sandia', 'av:platano', 'av:pina', 'av:manzana', 'av:zanahoria', 'av:huevo',
+  'av:cafe', 'av:batido', 'av:pan', 'av:queso', 'av:cactus', 'av:estrella', 'av:nube', 'av:luna',
+  'av:planeta', 'av:basket', 'av:mando',
+];
+/** Mascotas de versiones anteriores y el icono que ocupa su lugar */
+const ANTERIORES: Record<string, string> = {
+  'av:pua': 'av:fresa', 'av:kai': 'av:futbol', 'av:koa': 'av:aguacate', 'av:mahina': 'av:donut', 'av:hoku': 'av:pizza',
+  'av:nube': 'av:fresa', 'av:gota': 'av:futbol', 'av:brote': 'av:aguacate', 'av:mora': 'av:donut', 'av:chispa': 'av:pizza',
+};
 
 export interface Perfil {
   id: string;
@@ -21,10 +29,6 @@ export interface Perfil {
   /** El complemento y el nombre son de la mascota de este perfil, no de todas */
   accesorio: Accesorio;
   nombreMascota: string;
-  /** 'auto' = lo propio del personaje */
-  orejas: Orejas;
-  cuernos: Cuernos;
-  ojos: ColorOjos;
   /** Edad en años; null si no se ha indicado. Se usa para las recomendaciones por edad. */
   edad: number | null;
   intolerancias: IntoleranciaId[];
@@ -50,9 +54,6 @@ export const PERFIL_VACIO: Perfil = {
   avatar: AVATARES[0],
   accesorio: 'ninguno',
   nombreMascota: '',
-  orejas: 'auto',
-  cuernos: 'auto',
-  ojos: 'auto',
   edad: null,
   intolerancias: [],
   toleraSinLactosa: false,

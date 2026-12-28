@@ -194,7 +194,7 @@ function Campo({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { padding: 20, paddingBottom: 60 },
   titulo: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textOnDark },
   sub: { fontSize: 14, color: colors.textMutedOnDark, marginTop: 4 },

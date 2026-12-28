@@ -323,7 +323,7 @@ const esCatalogoLibre = (p: Producto) => /^[px]\d+$/.test(p.id);
 const styles = StyleSheet.create({
   traduciendo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   enlace: { color: colors.accent, fontSize: 12, fontWeight: '700', marginTop: 8 },
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { padding: 20, paddingBottom: 60 },
   vacio: { textAlign: 'center', color: colors.textMutedOnDark, marginTop: 40 },
   hero: {

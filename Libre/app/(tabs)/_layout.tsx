@@ -5,13 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../src/components/Texto';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
+import ConFondo from '../../src/components/FondoAnimado';
+import { useFondo } from '../../src/lib/fondos';
 import { colors, fuente, radius } from '../../src/theme';
 
 /** Cabecera fina de las secciones: un botón grande para volver al panel de inicio y el título. */
 function Cabecera({ titulo }: { titulo: string }) {
   const insets = useSafeAreaInsets();
+  const { fondo } = useFondo();
   return (
-    <View style={[styles.cabecera, { paddingTop: insets.top + 4 }]}>
+    <View style={[styles.cabecera, { paddingTop: insets.top + 4, backgroundColor: fondo.base }]}>
       <SoftPressable
         style={styles.inicio}
         escala={0.94}
@@ -24,7 +27,7 @@ function Cabecera({ titulo }: { titulo: string }) {
         <Icono nombre="home" tamano={18} color={colors.accentDeep} grosor={2.1} />
         <Text style={styles.inicioTexto}>Inicio</Text>
       </SoftPressable>
-      <Text style={styles.titulo}>{titulo}</Text>
+      <Text style={[styles.titulo, fondo.oscuro && { color: '#FFFFFF' }]}>{titulo}</Text>
     </View>
   );
 }
@@ -33,9 +36,10 @@ export default function TabsLayout() {
   return (
     <Tabs
       backBehavior="initialRoute"
+      screenLayout={({ children, route }) => <ConFondo ruta={route.name}>{children}</ConFondo>}
       screenOptions={{
-        // Sin transición entre secciones: va más ligero y los botones responden siempre
-        animation: 'none',
+        // Fundido suave al ir y volver del inicio
+        animation: 'fade',
         // Toda la navegación vive en los botones de la pantalla de inicio: no hay barra inferior
         tabBarStyle: { display: 'none' },
         header: ({ options }) => <Cabecera titulo={String(options.title ?? '')} />,
@@ -60,7 +64,6 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 80,
     paddingBottom: 8,
-    backgroundColor: colors.bg,
   },
   inicio: {
     flexDirection: 'row',

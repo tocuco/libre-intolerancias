@@ -2,7 +2,7 @@ import { View, StyleSheet, ScrollView } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
-import { RECETAS } from '../../src/data/recetas';
+import { RECETAS, esGenerada } from '../../src/data/recetas';
 import { useListaCompra } from '../../src/lib/ListaCompraContext';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono from '../../src/components/Icono';
@@ -36,6 +36,12 @@ export default function RecetaScreen() {
             </Text>
           </View>
         </View>
+
+        {esGenerada(receta) && (
+          <Text style={styles.aviso}>
+            Combinación creada automáticamente, sin probar en cocina. Revisa las etiquetas de lo que uses.
+          </Text>
+        )}
 
         <View style={styles.seccionBox}>
           <View style={styles.seccionCab}>
@@ -81,8 +87,9 @@ export default function RecetaScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { paddingHorizontal: 16, paddingBottom: 30 },
+  aviso: { fontSize: 11.5, color: colors.textMuted, marginBottom: 8 },
   vacio: { textAlign: 'center', color: colors.textMutedOnDark, marginTop: 40 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   foto: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

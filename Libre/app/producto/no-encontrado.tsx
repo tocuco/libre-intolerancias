@@ -35,7 +35,7 @@ export default function ProductoNoEncontrado() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 },
   icono: {
     width: 72, height: 72, borderRadius: radius.xl,

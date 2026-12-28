@@ -194,11 +194,12 @@ export default function RecetasScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
+  safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { flex: 1, paddingHorizontal: 14, paddingTop: 2, paddingBottom: 6 },
   filaBusqueda: { flexDirection: 'row', gap: 10, marginTop: 10 },
   botonFiltros: {
     width: 52,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.lg,

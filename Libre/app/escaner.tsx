@@ -113,7 +113,7 @@ export default function EscanerScreen() {
 
 const styles = StyleSheet.create({
   contenedor: { flex: 1, backgroundColor: '#000' },
-  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg },
+  centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: 'transparent' },
   texto: { textAlign: 'center', color: colors.textOnDark, fontSize: 15 },
   overlay: {
     position: 'absolute',

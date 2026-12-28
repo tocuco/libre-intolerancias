@@ -4,7 +4,8 @@ import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
 import * as Location from 'expo-location';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, usePathname } from 'expo-router';
+import { nombreIntolerancia } from '../../src/data/intolerancias';
 import { CADENAS } from '../../src/data/cadenas';
 import { PRODUCTOS } from '../../src/data/productos';
 import { evaluarCompatibilidad } from '../../src/lib/compatibilidad';
@@ -64,6 +65,13 @@ const cumpleFiltro = (t: Tienda, filtro: string) => {
   return dieta ? t.dietas?.[dieta.id] === 'apto' : t.cadena.id === filtro;
 };
 
+/** Lo del perfil sobre lo que hay datos de locales (el resto solo se puede preguntar allí). */
+const necesidades = (intolerancias: string[], dietas: string[]) =>
+  FILTROS_DIETA.map((d) => d.id).filter((id) => intolerancias.includes(id) || dietas.includes(id));
+
+/** Declara opciones para todo lo que necesita el perfil. */
+const sirve = (flags: Record<string, string> | undefined, pide: string[]) => pide.every((n) => flags?.[n] === 'apto');
+
 /** Tiendas que se pintan a la vez como máximo. */
 const MAX_TIENDAS = 1500;
 
@@ -112,14 +120,35 @@ export default function TiendasScreen() {
   const [lejos, setLejos] = useState(true);
   const [filtro, setFiltro] = useState<string | null>(null);
   const [dieta, setDieta] = useState<DietaLocal | null>(null);
+  // Al entrar en el mapa se ve lo apto para el perfil activo
+  const [paraMi, setParaMi] = useState(true);
+  const ruta = usePathname();
+  useEffect(() => {
+    if (ruta !== '/') return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setParaMi(true);
+    setDieta(null);
+    setFiltro(null);
+  }, [ruta]);
+  const pide = useMemo(() => necesidades(perfil.intolerancias, perfil.dietas), [perfil.intolerancias, perfil.dietas]);
+  const sinDatos = perfil.intolerancias.filter((i) => i !== 'gluten' && i !== 'lactosa');
+  const efectiva: DietaLocal | null = paraMi ? (pide[0] ?? null) : dieta;
   const [seleccion, setSeleccion] = useState<Tienda | null>(null);
   const [restSel, setRestSel] = useState<RestauranteResumen | null>(null);
   const [usuario, setUsuario] = useState<{ lat: number; lon: number } | null>(null);
   const [busqueda, setBusqueda] = useState('');
 
   const visibles = useMemo(
-    () => (filtro ? tiendas.filter((t) => cumpleFiltro(t, filtro)) : tiendas).slice(0, MAX_TIENDAS),
-    [tiendas, filtro]
+    () =>
+      (filtro ? tiendas.filter((t) => cumpleFiltro(t, filtro)) : paraMi ? tiendas.filter((t) => sirve(t.dietas, pide)) : tiendas).slice(
+        0,
+        MAX_TIENDAS
+      ),
+    [tiendas, filtro, paraMi, pide]
+  );
+  const locales = useMemo(
+    () => (paraMi ? restaurantes.filter((r) => sirve(r.analisis?.flags, pide)) : restaurantes),
+    [restaurantes, paraMi, pide]
   );
 
   const run = (js: string) => web.current?.injectJavaScript(`${js};true;`);
@@ -130,11 +159,11 @@ export default function TiendasScreen() {
       modo === 'supermercados'
         ? visibles.map((t) => [t.id, t.lat, t.lon, t.cadena.color, t.nombre])
         : // El elegido en el buscador se pinta aunque todavía no tenga reseñas
-          (restSel && !restaurantes.some((r) => r.id === restSel.id) ? [...restaurantes, restSel] : restaurantes)
+          (restSel && !locales.some((r) => r.id === restSel.id) ? [...locales, restSel] : locales)
             .map((r) => [r.id, r.lat, r.lon, FIABILIDAD_INFO[fiabilidad(r)].color, r.nombre.slice(0, 36), '🍽️'])
             // Los grises (sin información) van primero para que los de color se dibujen por encima
             .sort((x, y) => Number(y[3] === FIABILIDAD_INFO.sin_datos.color) - Number(x[3] === FIABILIDAD_INFO.sin_datos.color)),
-    [modo, visibles, restaurantes, restSel]
+    [modo, visibles, locales, restSel]
   );
 
   // Enviar marcadores al mapa cuando cambian
@@ -181,7 +210,7 @@ export default function TiendasScreen() {
         return;
       }
       setLejos(false);
-      const clave = `${modo}|${dieta}`;
+      const clave = `${modo}|${efectiva}`;
       const c = cubierto.current;
       if (c && c.clave === clave && span > c.span * 0.4 && b.sur >= c.b.sur && b.norte <= c.b.norte && b.oeste >= c.b.oeste && b.este <= c.b.este) return;
       // Se carga con un margen alrededor para que los desplazamientos cortos sean instantáneos
@@ -197,7 +226,7 @@ export default function TiendasScreen() {
         const lista =
           modo === 'supermercados'
             ? await cargarSupermercados(area, ctrl.signal)
-            : await cargarRestaurantes(area, verTodos, ctrl.signal, dieta);
+            : await cargarRestaurantes(area, verTodos, ctrl.signal, efectiva);
         if (ctrl.signal.aborted) return;
         if (modo === 'supermercados') setTiendas(lista as Tienda[]);
         else setRestaurantes(lista as RestauranteResumen[]);
@@ -214,7 +243,7 @@ export default function TiendasScreen() {
         if (abortRef.current === ctrl) setCargando(false);
       }
     },
-    [modo, verTodos, dieta]
+    [modo, verTodos, efectiva]
   );
 
   // Al volver de una ficha (p. ej. tras dejar una reseña) se refresca la zona visible
@@ -372,9 +401,13 @@ export default function TiendasScreen() {
                   ? `${visibles.length} tiendas por aquí`
                   : restaurantes.length >= MAX_MARCADORES
                     ? 'Acerca el mapa para ver todos los restaurantes'
-                  : restaurantes.length === 0 && !verTodos
-                    ? 'Aún no hay información aquí. Busca un sitio y deja la primera reseña'
-                    : `${restaurantes.length} locales ${verTodos && !dieta ? 'por aquí' : 'con opciones'}`)}
+                    : paraMi && sinDatos.length > 0
+                      ? `${locales.length} locales. Sin datos de ${sinDatos.map(nombreIntolerancia).join(', ').toLowerCase()}: pregunta allí`
+                      : paraMi && pide.length > 0
+                        ? locales.length === 0
+                          ? 'Nada apto confirmado aquí. Prueba «Todos»'
+                          : `${locales.length} con opciones para ti. Confírmalo allí`
+                        : `${locales.length} locales ${efectiva ? 'con opciones' : 'por aquí'}`)}
           </Text>
         </View>
 
@@ -394,22 +427,61 @@ export default function TiendasScreen() {
             </View>
           </View>
           <Fila horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <Chip
+              texto={perfil.nombre === 'Yo' ? 'Para mí' : `Para ${perfil.nombre}`}
+              activo={paraMi}
+              onPress={() => {
+                setParaMi(true);
+                setDieta(null);
+                setFiltro(null);
+              }}
+            />
             {modo === 'restaurantes' ? (
               <>
-                <Chip texto="Todos" activo={!dieta} onPress={() => setDieta(null)} />
+                <Chip
+                  texto="Todos"
+                  activo={!paraMi && !dieta}
+                  onPress={() => {
+                    setParaMi(false);
+                    setDieta(null);
+                  }}
+                />
                 {FILTROS_DIETA.map((d) => (
-                  <Chip key={d.id} texto={d.texto} activo={dieta === d.id} onPress={() => setDieta(dieta === d.id ? null : d.id)} />
+                  <Chip
+                    key={d.id}
+                    texto={d.texto}
+                    activo={!paraMi && dieta === d.id}
+                    onPress={() => {
+                      setParaMi(false);
+                      setDieta(d.id);
+                    }}
+                  />
                 ))}
               </>
             ) : (
               <>
-                <Chip texto="Todas" activo={filtro === null} onPress={() => setFiltro(null)} />
-                {[...FILTROS_DIETA.filter((d) => d.id !== 'vegetariano'), { id: 'dietetica', texto: 'Dietética y eco' }, { id: 'panaderia', texto: 'Panaderías' }].map((f) => (
-                  <Chip key={f.id} texto={f.texto} activo={filtro === f.id} onPress={() => setFiltro(filtro === f.id ? null : f.id)} />
-                ))}
-                {CADENAS.filter((c) => c.id !== 'otros').map((c) => (
-                  <Chip key={c.id} texto={c.nombre} color={c.color} activo={filtro === c.id} onPress={() => setFiltro(filtro === c.id ? null : c.id)} />
-                ))}
+                <Chip
+                  texto="Todas"
+                  activo={!paraMi && filtro === null}
+                  onPress={() => {
+                    setParaMi(false);
+                    setFiltro(null);
+                  }}
+                />
+                {[...FILTROS_DIETA.filter((d) => d.id !== 'vegetariano'), { id: 'dietetica', texto: 'Dietética y eco' }, { id: 'panaderia', texto: 'Panaderías' }, ...CADENAS.filter((c) => c.id !== 'otros').map((c) => ({ id: c.id as string, texto: c.nombre, color: c.color }))].map(
+                  (f: { id: string; texto: string; color?: string }) => (
+                    <Chip
+                      key={f.id}
+                      texto={f.texto}
+                      color={f.color}
+                      activo={!paraMi && filtro === f.id}
+                      onPress={() => {
+                        setParaMi(false);
+                        setFiltro(f.id);
+                      }}
+                    />
+                  )
+                )}
               </>
             )}
           </Fila>
@@ -424,11 +496,15 @@ export default function TiendasScreen() {
               </Pressable>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled">
-              {resultados.map((r) => (
+              {/* Primero los que declaran opciones para el perfil */}
+              {[...resultados].sort((x, y) => Number(sirve(y.analisis?.flags, pide)) - Number(sirve(x.analisis?.flags, pide))).map((r) => (
                 <Pressable key={r.id} style={styles.resultado} onPress={() => elegirResultado(r)}>
                   <View style={[styles.punto, { backgroundColor: FIABILIDAD_INFO[fiabilidad(r)].color }]} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.hojaNombre}>{r.nombre}</Text>
+                    {pide.length > 0 && sirve(r.analisis?.flags, pide) && (
+                      <Text style={[styles.hojaMeta, { color: colors.apto, fontWeight: '700' }]}>Con opciones para tu perfil</Text>
+                    )}
                     <Text style={styles.hojaMeta}>
                       {[r.direccion, r.ciudad].filter(Boolean).join(' · ') || FIABILIDAD_INFO[fiabilidad(r)].leyenda}
                     </Text>
