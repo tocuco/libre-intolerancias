@@ -14,7 +14,7 @@ import SoftPressable from '../../src/components/SoftPressable';
 import BarraBusqueda from '../../src/components/BarraBusqueda';
 import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono from '../../src/components/Icono';
-import { colors, fuente, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra } from '../../src/theme';
 
 const MOMENTOS = [
   { id: 'todas', label: 'Todas' },
@@ -105,7 +105,6 @@ export default function RecetasScreen() {
       <SobreTeclado>
       <Deslizable>
       <View style={styles.contenido}>
-        <Text style={styles.titulo}>Recetas para {perfil.nombre}</Text>
         <SelectorPerfil />
 
 
@@ -196,11 +195,10 @@ export default function RecetasScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 12 },
+  contenido: { flex: 1, paddingHorizontal: 14, paddingTop: 2, paddingBottom: 6 },
   filaBusqueda: { flexDirection: 'row', gap: 10, marginTop: 10 },
   botonFiltros: {
-    width: 64,
+    width: 52,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.lg,

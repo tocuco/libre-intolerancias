@@ -10,20 +10,20 @@ import { Platform, ViewStyle } from 'react-native';
  */
 export const colors = {
   // Fondos y superficies
-  bg: '#F5FBFA',
-  bgAlt: '#EEF6F4',
-  surface2: '#F2F7F6',
+  bg: '#FBF9F8',
+  bgAlt: '#F3F1F4',
+  surface2: '#F6F4F7',
   card: '#FFFFFF',
 
   // Marca
-  accent: '#0DB49B',
-  accentSoft: '#D3F6EF',
-  accentDeep: '#0C7566',
+  accent: '#57AFA2',
+  accentSoft: '#E3F3F0',
+  accentDeep: '#35736A',
   logo: '#58BCAB',
   logoClaro: '#9ADBCD',
   coral: '#FF6F5B',
-  lavanda: '#8B46C8',
-  frambuesa: '#EC4C82',
+  lavanda: '#8E7CB5',
+  frambuesa: '#D9829B',
   frambuesaSoft: '#FCE8ED',
   melocoton: '#FFC3A6',
   crema: '#FFF8F3',
@@ -31,12 +31,12 @@ export const colors = {
   sol: '#FFC233',
 
   // Texto y líneas (los *OnDark se conservan: son el texto/borde sobre el fondo claro)
-  textOnDark: '#223A37',
-  textMutedOnDark: '#647A76',
-  textDark: '#223A37',
-  textMuted: '#647A76',
-  border: '#E3EEEB',
-  borderOnDark: '#DCEAE6',
+  textOnDark: '#3A3C4A',
+  textMutedOnDark: '#80818F',
+  textDark: '#3A3C4A',
+  textMuted: '#80818F',
+  border: '#ECE9EE',
+  borderOnDark: '#E5E1E8',
 
   // Avisos
   warningBg: '#FBEED0',
@@ -65,15 +65,15 @@ export const nutri: Record<string, string> = {
   e: '#E63E11',
 };
 
-/** Fredoka (redondeada, para titulares) y Nunito (texto), cargadas en app/_layout.tsx */
+/** Plus Jakarta Sans: sencilla y adulta, cargada en app/_layout.tsx */
 export const fuente = {
-  titulo: 'Fredoka_500Medium',
-  tituloSuave: 'Fredoka_500Medium',
-  regular: 'Nunito_400Regular',
-  medium: 'Nunito_500Medium',
-  semibold: 'Nunito_600SemiBold',
-  bold: 'Nunito_700Bold',
-  extrabold: 'Nunito_700Bold',
+  titulo: 'PlusJakartaSans_600SemiBold',
+  tituloSuave: 'PlusJakartaSans_600SemiBold',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semibold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_600SemiBold',
+  extrabold: 'PlusJakartaSans_700Bold',
 };
 
 /** Aclara (k>0) u oscurece (k<0) un color #rgb o #rrggbb. */

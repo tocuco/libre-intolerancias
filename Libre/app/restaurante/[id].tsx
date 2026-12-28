@@ -26,6 +26,8 @@ import {
 import Icono from '../../src/components/Icono';
 import SoftPressable from '../../src/components/SoftPressable';
 import Opiniones from '../../src/components/Opiniones';
+import Avatar from '../../src/components/Avatar';
+import Desplegable from '../../src/components/Desplegable';
 import { textoOfensivo } from '../../src/lib/moderacion';
 import IconoAlimento from '../../src/components/IconoAlimento';
 import { esLocal } from '../../src/lib/datosLocales';
@@ -116,13 +118,14 @@ export default function RestauranteScreen() {
     setComentario('');
     setIntolOk([]);
     setRespuestas({ opcionesSinGluten: 'nose', opcionesSinLactosa: 'nose', contaminacionCruzada: 'nose', meSentoBien: 'nose' });
-    setApodo((a) => a || `Comensal${100 + Math.floor(Math.random() * 900)}`);
+    // Se firma con el nombre del perfil
+    setApodo(perfil.nombre !== 'Yo' ? perfil.nombre : '');
     setModal(true);
     try {
       const usuarioId = await asegurarSesion();
       const [previa, apo] = await Promise.all([miValoracion(id!), obtenerApodo(usuarioId)]);
       setApodoGuardado(apo);
-      if (apo) setApodo(apo);
+      if (apo) setApodo((a) => a || apo);
       if (previa) {
         setEstrellas(previa.estrellas);
         setComentario(previa.comentario ?? '');
@@ -156,18 +159,18 @@ export default function RestauranteScreen() {
       Alert.alert('Falta la puntuación', 'Toca una estrella de 1 a 5.');
       return;
     }
-    if (!apodoGuardado && apodo.trim().length < 2) {
-      Alert.alert('Elige un apodo', 'Escribe un apodo (2-24 caracteres) que se mostrará junto a tu valoración.');
+    if (apodo.trim().length < 2) {
+      Alert.alert('Falta tu nombre', 'Escribe el nombre que se verá junto a tu mascota.');
       return;
     }
-    if (textoOfensivo(comentario) || textoOfensivo(apodoGuardado ?? apodo)) {
+    if (textoOfensivo(comentario) || textoOfensivo(apodo)) {
       Alert.alert('Revisa el texto', 'Hay palabras ofensivas. Cámbialas para poder publicar.');
       return;
     }
     setEnviando(true);
     try {
       // Sin servidor, el apodo se queda guardado en el móvil
-      if (!apodoGuardado) {
+      if (apodo.trim() !== apodoGuardado) {
         const envio = guardarApodo(apodo);
         // En los sitios del móvil el apodo se guarda en local: no hay que esperar al servidor
         if (esLocal(id!)) envio.catch(() => {});
@@ -177,7 +180,10 @@ export default function RestauranteScreen() {
       const cubre: IntoleranciaId[] = intolOk.filter((i) => i !== 'gluten' && i !== 'lactosa');
       if (meSentoBien === 'si' && opcionesSinGluten === 'si') cubre.push('gluten');
       if (meSentoBien === 'si' && opcionesSinLactosa === 'si') cubre.push('lactosa');
-      await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien }, comentario);
+      await valorar(id!, estrellas, cubre, { opcionesSinGluten, opcionesSinLactosa, contaminacionCruzada, meSentoBien }, comentario, {
+        nombre: apodo.trim(),
+        mascota: { avatar: perfil.avatar, orejas: perfil.orejas, cuernos: perfil.cuernos, ojos: perfil.ojos, accesorio: perfil.accesorio },
+      });
       setModal(false);
       reaccionar(estrellas >= 4 ? 'resena_buena' : estrellas === 3 ? 'resena_regular' : 'resena_mala');
       await cargar();
@@ -359,7 +365,20 @@ export default function RestauranteScreen() {
                 maxLength={500}
               />
 
-              <Text style={styles.modalEtiqueta}>Detalles rápidos (opcional)</Text>
+              <View style={styles.firma}>
+                <Avatar aspecto={perfil} tamano={46} />
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder="Firmar con tu nombre"
+                  placeholderTextColor={colors.textMuted}
+                  value={apodo}
+                  onChangeText={setApodo}
+                  maxLength={40}
+                  accessibilityLabel="Firmas como"
+                />
+              </View>
+
+              <Desplegable titulo="Más detalles (opcional)" icono="shield" resumen="Sin gluten, sin lactosa y otras">
               {PREGUNTAS.map((p) => (
                 <View key={p.clave} style={styles.preguntaFila}>
                   <Text style={styles.preguntaTexto}>{p.texto}</Text>
@@ -400,19 +419,7 @@ export default function RestauranteScreen() {
                 })}
               </View>
 
-              {!apodoGuardado && (
-                <>
-                  <Text style={styles.modalEtiqueta}>Tu apodo (puedes cambiarlo)</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Ej: Ana_SinGluten"
-                    placeholderTextColor={colors.textMuted}
-                    value={apodo}
-                    onChangeText={setApodo}
-                    maxLength={24}
-                  />
-                </>
-              )}
+              </Desplegable>
               <Text style={styles.analisisNota}>Tu opinión es pública. Sé respetuoso y no incluyas datos personales.</Text>
             </ScrollView>
 
@@ -496,6 +503,7 @@ const styles = StyleSheet.create({
     padding: 20,
     maxHeight: '85%',
   },
+  firma: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 10 },
   modalTitulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 10 },
   modalEtiqueta: { fontSize: 14, fontWeight: '700', color: colors.textOnDark, marginTop: 18, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

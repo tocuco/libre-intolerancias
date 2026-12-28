@@ -145,11 +145,11 @@ export default function PerfilScreen() {
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.yo}>
             <Pressable onPress={() => router.push('/mascota')} hitSlop={6}>
-              <Avatar valor={perfil.avatar} accesorio={perfil.accesorio} tamano={120} />
+              <Avatar aspecto={perfil} tamano={76} />
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>
-              <Text style={styles.ayuda}>Toca a tu mascota para cambiarla. Todo se adapta a este perfil.</Text>
+              <Text style={styles.ayuda}>Toca tu mascota para personalizarla</Text>
             </View>
           </View>
           <SelectorPerfil />
@@ -232,7 +232,7 @@ export default function PerfilScreen() {
 
           <Desplegable titulo="Nombre y perfiles" icono="plus" resumen={`${nombre || perfil.nombre} · ${perfiles.length}/${MAX_PERFILES} perfiles`}>
             <Text style={styles.etiqueta}>Nombre de este perfil</Text>
-            <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={20} />
+            <TextInput style={styles.input} value={nombre} onChangeText={setNombre} maxLength={32} />
             <Text style={[styles.etiqueta, { marginTop: 16 }]}>Crear otro perfil</Text>
             {perfiles.length < MAX_PERFILES && (
               <View style={styles.filaNuevo}>
@@ -287,13 +287,13 @@ export default function PerfilScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { padding: 20, paddingBottom: 24 },
-  yo: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 12 },
+  contenido: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 },
+  yo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
   enlaceMascota: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: 12, marginTop: 12 },
   enlaceMascotaTexto: { flex: 1, fontSize: 12.5, color: colors.accentDeep, fontFamily: fuente.medium },
   etiqueta: { fontSize: 13, fontWeight: '700', color: colors.textOnDark, marginTop: 12, marginBottom: 6 },
   barraGuardar: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10, backgroundColor: colors.bg },
-  yoNombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textDark },
+  yoNombre: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textDark },
   seccion: { fontSize: 15, fontWeight: '700', marginTop: 18, marginBottom: 4, color: colors.textOnDark },
   ayuda: { fontSize: 12, color: colors.textMutedOnDark, marginBottom: 10 },
   lista: {

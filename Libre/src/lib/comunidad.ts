@@ -10,6 +10,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATALOGO_API_URL, SERVIDOR_ACTIVO } from '../config';
+import type { Aspecto } from '../components/Avatar';
 import { IntoleranciaId } from '../data/intolerancias';
 import { DietaLocal, buscarRestaurantesLocales, esLocal, restauranteLocal, restaurantesLocales } from './datosLocales';
 import { apodoLocal, conResenasLocales, guardarApodoLocal, guardarResenaLocal, guardarSitioLocal, resenasDe, sitiosLocales } from './resenasLocales';
@@ -111,6 +112,8 @@ export interface Valoracion {
   local?: boolean;
   /** Apodo del autor, resuelto por el servidor. */
   apodo?: string;
+  /** La mascota con la que firmó */
+  mascota?: Aspecto;
 }
 
 export interface NuevoRestaurante {
@@ -350,7 +353,8 @@ export async function valorar(
   estrellas: number,
   intoleranciasOk: IntoleranciaId[],
   respuestas: Respuestas,
-  comentario = ''
+  comentario = '',
+  autor?: { nombre: string; mascota: Aspecto }
 ): Promise<void> {
   const usuarioId = await asegurarSesion();
   if (esLocal(restauranteId)) {
@@ -368,14 +372,15 @@ export async function valorar(
       opciones_sin_lactosa: respuestas.opcionesSinLactosa,
       contaminacion_cruzada: respuestas.contaminacionCruzada,
       me_sento_bien: respuestas.meSentoBien,
-      apodo: (await apodoLocal()) ?? undefined,
+      apodo: autor?.nombre ?? (await apodoLocal()) ?? undefined,
+      mascota: autor?.mascota,
       local: true,
     });
     return;
   }
   await pedir('/valoraciones', {
     method: 'POST',
-    body: JSON.stringify({ restauranteId, usuarioId, estrellas, intoleranciasOk, comentario, ...respuestas }),
+    body: JSON.stringify({ restauranteId, usuarioId, estrellas, intoleranciasOk, comentario, mascota: autor?.mascota, ...respuestas }),
   });
 }
 

@@ -150,7 +150,7 @@ export default function OpinarScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   lista: { paddingHorizontal: 16, paddingBottom: 16 },
-  titulo: { fontSize: 24, fontFamily: fuente.titulo, color: colors.textDark, marginBottom: 12, paddingRight: 70 },
+  titulo: { fontSize: 17, fontFamily: fuente.titulo, color: colors.textDark, marginBottom: 12, paddingRight: 70 },
   vacio: { fontSize: 15, textAlign: 'center', color: colors.textMuted, marginTop: 30 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: radius.lg, padding: 14, marginBottom: 10 },
   icono: { width: 50, height: 50, borderRadius: radius.md, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },

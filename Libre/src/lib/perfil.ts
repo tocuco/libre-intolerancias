@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DietaId, IntoleranciaId } from '../data/intolerancias';
-import type { Accesorio } from '../components/Avatar';
+import type { Accesorio, ColorOjos, Cuernos, Orejas } from '../components/Avatar';
 
 const KEY = 'libre:perfil';
 const KEY_ALMACEN = 'libre:perfiles';
@@ -9,7 +9,9 @@ export const MAX_PERFILES = 4;
 export const ID_PRINCIPAL = 'principal';
 
 /** Mascotas elegibles (ver components/Avatar.tsx). Cada perfil tiene la suya. */
-export const AVATARES = ['av:nube', 'av:brote', 'av:mora', 'av:gota', 'av:chispa'];
+export const AVATARES = ['av:pua', 'av:kai', 'av:koa', 'av:mahina', 'av:hoku'];
+/** Mascotas de la versión anterior y la que ocupa su lugar */
+const ANTERIORES: Record<string, string> = { 'av:nube': 'av:pua', 'av:gota': 'av:kai', 'av:brote': 'av:koa', 'av:mora': 'av:mahina', 'av:chispa': 'av:hoku' };
 
 export interface Perfil {
   id: string;
@@ -19,6 +21,10 @@ export interface Perfil {
   /** El complemento y el nombre son de la mascota de este perfil, no de todas */
   accesorio: Accesorio;
   nombreMascota: string;
+  /** 'auto' = lo propio del personaje */
+  orejas: Orejas;
+  cuernos: Cuernos;
+  ojos: ColorOjos;
   /** Edad en años; null si no se ha indicado. Se usa para las recomendaciones por edad. */
   edad: number | null;
   intolerancias: IntoleranciaId[];
@@ -44,6 +50,9 @@ export const PERFIL_VACIO: Perfil = {
   avatar: AVATARES[0],
   accesorio: 'ninguno',
   nombreMascota: '',
+  orejas: 'auto',
+  cuernos: 'auto',
+  ojos: 'auto',
   edad: null,
   intolerancias: [],
   toleraSinLactosa: false,
@@ -58,8 +67,9 @@ export const PERFIL_VACIO: Perfil = {
 export const ALMACEN_VACIO: AlmacenPerfiles = { activoId: ID_PRINCIPAL, perfiles: [PERFIL_VACIO] };
 
 function conMascota(perfiles: Perfil[]): Perfil[] {
-  const usadas = new Set(perfiles.map((p) => p.avatar).filter((a) => AVATARES.includes(a)));
+  const usadas = new Set(perfiles.map((p) => ANTERIORES[p.avatar] ?? p.avatar).filter((a) => AVATARES.includes(a)));
   return perfiles.map((p) => {
+    if (ANTERIORES[p.avatar]) p = { ...p, avatar: ANTERIORES[p.avatar] };
     if (AVATARES.includes(p.avatar)) return p;
     const libre = AVATARES.find((a) => !usadas.has(a)) ?? AVATARES[0];
     usadas.add(libre);

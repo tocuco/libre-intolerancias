@@ -95,11 +95,11 @@ export function PerfilProvider({ children }: { children: React.ReactNode }) {
 
   const elegirMascota = useCallback(
     (avatar: string) => {
-      const mia = { avatar: perfil.avatar, accesorio: perfil.accesorio, nombreMascota: perfil.nombreMascota };
+      // La mascota entera (con sus piezas y su nombre) pasa de un perfil a otro
+      const piezas = (p: Perfil) => ({ avatar: p.avatar, accesorio: p.accesorio, nombreMascota: p.nombreMascota, orejas: p.orejas, cuernos: p.cuernos, ojos: p.ojos });
+      const mia = piezas(perfil);
       const otro = almacen.perfiles.find((p) => p.id !== perfil.id && p.avatar === avatar);
-      const nueva = otro
-        ? { avatar, accesorio: otro.accesorio, nombreMascota: otro.nombreMascota }
-        : { avatar, accesorio: mia.accesorio, nombreMascota: mia.nombreMascota };
+      const nueva = otro ? piezas(otro) : { ...mia, avatar, orejas: 'auto' as const, cuernos: 'auto' as const, ojos: 'auto' as const, nombreMascota: '' };
       return aplicar({
         ...almacen,
         perfiles: almacen.perfiles.map((p) => (p.id === perfil.id ? { ...p, ...nueva } : p.id === otro?.id ? { ...p, ...mia } : p)),

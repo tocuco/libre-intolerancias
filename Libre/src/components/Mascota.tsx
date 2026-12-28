@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing } from 'react-native';
-import Avatar, { Accesorio, Mirada } from './Avatar';
+import { Animated, Easing, View } from 'react-native';
+import Avatar, { Aspecto, Mirada } from './Avatar';
 import { useMascota, Anim } from '../lib/MascotaContext';
 
 /**
@@ -8,14 +8,12 @@ import { useMascota, Anim } from '../lib/MascotaContext';
  * Toma el personaje del perfil activo y los ajustes de "Mi mascota".
  */
 export default function Mascota({
-  valor,
-  accesorio,
+  aspecto,
   tamano = 120,
   reactiva = true,
   forzarEstado,
 }: {
-  valor: string;
-  accesorio?: Accesorio;
+  aspecto: Aspecto;
   tamano?: number;
   /** false = no responde a las reacciones globales (p. ej. en las vistas previas) */
   reactiva?: boolean;
@@ -46,7 +44,10 @@ export default function Mascota({
       () => setMirada({ x: -1, y: 0 }),
       () => setMirada({ x: 1, y: 0 }),
       () => setMirada({ x: 0.4, y: -0.8 }),
-      () => mover(ocioY, [[-tamano * 0.11, 170], [0, 180], [-tamano * 0.05, 120], [0, 130]]),
+      // Rebotes: es el gesto que más repite
+      () => mover(ocioY, [[-tamano * 0.16, 220], [0, 200], [-tamano * 0.08, 150], [0, 140], [-tamano * 0.03, 90], [0, 90]]),
+      () => mover(ocioY, [[-tamano * 0.16, 220], [0, 200], [-tamano * 0.08, 150], [0, 140]]),
+      () => mover(ocioY, [[-tamano * 0.11, 170], [0, 180]]),
       () => mover(ocioGiro, [[10, 320], [10, 500], [0, 300]]),
       () => mover(ocioGiro, [[-7, 90], [7, 120], [-5, 100], [0, 90]]),
     ];
@@ -106,23 +107,37 @@ export default function Mascota({
   }, [pulso]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mostrado = forzarEstado ?? (reactiva ? estado : 'neutral');
+  const salto = Animated.add(y, ocioY);
   return (
-    <Animated.View
-      style={{
-        width: tamano,
-        height: tamano,
-        transform: [
-          { translateY: Animated.add(y, ocioY) },
-          { rotate: Animated.add(giro, ocioGiro).interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) },
-          { scale: escala },
-          // Al respirar se estira a lo alto y se encoge un poco a lo ancho
-          { scaleX: respiro.interpolate({ inputRange: [1, 1.05], outputRange: [1, 0.975] }) },
-          { scaleY: respiro },
-        ],
-      }}
-    >
-      <Avatar valor={valor} tamano={tamano} estado={mostrado} accesorio={accesorio} parpadeo={parpadeo} mirada={mirada} />
-    </Animated.View>
+    <View style={{ width: tamano, height: tamano }}>
+      {/* La sombra se queda en el suelo y encoge cuando la mascota salta */}
+      <Animated.View
+        style={{
+          position: 'absolute',
+          bottom: tamano * 0.03,
+          left: tamano * 0.25,
+          width: tamano * 0.5,
+          height: tamano * 0.07,
+          borderRadius: tamano,
+          backgroundColor: 'rgba(60,45,75,0.14)',
+          transform: [{ scaleX: salto.interpolate({ inputRange: [-tamano * 0.2, 0], outputRange: [0.65, 1], extrapolate: 'clamp' }) }],
+        }}
+      />
+      <Animated.View
+        style={{
+          transform: [
+            { translateY: salto },
+            { rotate: Animated.add(giro, ocioGiro).interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) },
+            { scale: escala },
+            // Al respirar se estira a lo alto y se encoge un poco a lo ancho
+            { scaleX: respiro.interpolate({ inputRange: [1, 1.05], outputRange: [1, 0.975] }) },
+            { scaleY: respiro },
+          ],
+        }}
+      >
+        <Avatar aspecto={aspecto} tamano={tamano} estado={mostrado} parpadeo={parpadeo} mirada={mirada} />
+      </Animated.View>
+    </View>
   );
 }
 

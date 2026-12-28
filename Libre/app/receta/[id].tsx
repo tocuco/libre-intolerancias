@@ -1,5 +1,4 @@
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
@@ -26,13 +25,17 @@ export default function RecetaScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={[colors.accentSoft, '#EDE6FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.foto}>
-          <Text style={styles.emoji}>{receta.emoji}</Text>
-        </LinearGradient>
-        <Text style={styles.nombre}>{receta.nombre}</Text>
-        <Text style={styles.meta}>
-          {receta.tiempoMin} min · {receta.dificultad} · {receta.costeAprox} · {receta.personasBase} personas
-        </Text>
+        <View style={styles.cabecera}>
+          <View style={styles.foto}>
+            <Text style={styles.emoji}>{receta.emoji}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.nombre}>{receta.nombre}</Text>
+            <Text style={styles.meta}>
+              {receta.tiempoMin} min · {receta.dificultad} · {receta.costeAprox} · {receta.personasBase} pers.
+            </Text>
+          </View>
+        </View>
 
         <View style={styles.seccionBox}>
           <View style={styles.seccionCab}>
@@ -79,20 +82,14 @@ export default function RecetaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { padding: 20, paddingBottom: 60 },
+  contenido: { paddingHorizontal: 16, paddingBottom: 30 },
   vacio: { textAlign: 'center', color: colors.textMutedOnDark, marginTop: 40 },
-  foto: {
-    width: '100%',
-    height: 140,
-    borderRadius: radius.xl,
-    ...sombra,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emoji: { fontSize: 54 },
-  nombre: { fontSize: 22, fontFamily: fuente.titulo, color: colors.textOnDark, marginTop: 16 },
-  meta: { fontSize: 13, color: colors.textMuted, marginTop: 6, marginBottom: 4 },
-  seccionBox: { marginTop: 16, backgroundColor: colors.card, ...sombra, borderRadius: radius.lg, padding: 16 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  foto: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 26, lineHeight: 34 },
+  nombre: { fontSize: 17, fontFamily: fuente.titulo, color: colors.textOnDark },
+  meta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  seccionBox: { marginTop: 10, backgroundColor: colors.card, ...sombra, borderRadius: radius.lg, padding: 14 },
   seccionCab: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   seccionTitulo: { fontSize: 15, fontWeight: '800', color: colors.textOnDark },
   texto: { fontSize: 14, color: colors.textDark, lineHeight: 22 },

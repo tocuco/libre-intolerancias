@@ -8,7 +8,7 @@ import Avatar from '../../src/components/Avatar';
 import Deslizable from '../../src/components/Deslizable';
 import SoftPressable from '../../src/components/SoftPressable';
 import Icono, { NombreIcono } from '../../src/components/Icono';
-import { colors, radius, sombra, fuente } from '../../src/theme';
+import { colors, radius, sombra } from '../../src/theme';
 
 const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
   { icono: 'heart', label: 'Mi mascota', ruta: '/mascota' },
@@ -26,11 +26,9 @@ export default function MasScreen() {
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <Deslizable>
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
-        <Text style={styles.titulo}>Más</Text>
-
         <View style={styles.resumenBox}>
           <View style={styles.resumenAvatar}>
-            <Avatar valor={perfil.avatar} accesorio={perfil.accesorio} tamano={64} />
+            <Avatar aspecto={perfil} tamano={52} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.resumenTitulo}>Perfil activo: {perfil.nombre}</Text>
@@ -83,18 +81,17 @@ export default function MasScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { padding: 20, paddingBottom: 60 },
-  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 16 },
+  contenido: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 30 },
   resumenBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     backgroundColor: colors.accentSoft,
     borderRadius: radius.lg,
-    padding: 16,
-    marginBottom: 20,
+    padding: 10,
+    marginBottom: 10,
   },
-  resumenAvatar: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  resumenAvatar: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   resumenAvatarEmoji: { fontSize: 26, lineHeight: 32 },
   resumenTitulo: { color: colors.accentDeep, fontWeight: '800', fontSize: 15 },
   resumenTexto: { color: colors.accentDeep, fontSize: 13, marginTop: 4, opacity: 0.85 },
@@ -102,7 +99,7 @@ const styles = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     gap: 12,

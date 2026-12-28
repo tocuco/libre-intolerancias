@@ -7,10 +7,11 @@ import { nombreIntolerancia, IntoleranciaId } from '../data/intolerancias';
 import { Valoracion, marcarUtil, reportar } from '../lib/comunidad';
 import { colors, radius, sombra, fuente } from '../theme';
 import { bloquear, cargarBloqueados } from '../lib/moderacion';
+import Estrellas from './Estrellas';
+import Avatar from './Avatar';
+import { AVATARES } from '../lib/perfil';
 
 const ORO = '#E8A317';
-
-import Estrellas from './Estrellas';
 
 function hace(iso: string) {
   const dias = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
@@ -28,6 +29,9 @@ const RESPUESTAS = [
   { columna: 'opciones_sin_gluten', si: 'Hay sin gluten', no: 'No hay sin gluten', resumen: 'encontraron opciones sin gluten' },
   { columna: 'opciones_sin_lactosa', si: 'Hay sin lactosa', no: 'No hay sin lactosa', resumen: 'encontraron opciones sin lactosa' },
 ] as const;
+
+/** Quien no envió su mascota recibe siempre la misma, según su identificador. */
+const mascotaDe = (id: string) => ({ avatar: AVATARES[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATARES.length] });
 
 /** Las opiniones de la comunidad sobre un sitio: resumen arriba y cada experiencia debajo. */
 export default function Opiniones({
@@ -158,9 +162,7 @@ export default function Opiniones({
             return (
               <View key={v.id} style={styles.opinion}>
                 <View style={styles.cabecera}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarLetra}>{apodo.charAt(0).toUpperCase()}</Text>
-                  </View>
+                  <Avatar aspecto={v.mascota ?? mascotaDe(v.usuario_id)} tamano={46} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.apodo}>{apodo}</Text>
                     <Text style={styles.suave}>{hace(v.actualizado_en)}</Text>
@@ -238,8 +240,6 @@ const styles = StyleSheet.create({
   filtroTexto: { fontSize: 12, fontWeight: '600', color: colors.textDark },
   opinion: { backgroundColor: colors.card, ...sombra, borderRadius: radius.xl, padding: 18, marginTop: 12, gap: 10 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  avatarLetra: { fontSize: 17, fontFamily: fuente.titulo, color: colors.accentDeep },
   apodo: { fontSize: 14, fontWeight: '700', color: colors.textDark },
   comentario: { fontSize: 14, color: colors.textDark, lineHeight: 21 },
   etiquetas: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

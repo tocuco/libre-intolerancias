@@ -615,8 +615,8 @@ const styles = StyleSheet.create({
   botonAnadirTexto: { color: '#fff', fontWeight: '700', fontSize: 14 },
   filaBusqueda: { flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 },
   botonGps: {
-    width: 64,
-    height: 64,
+    width: 52,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bgAlt,

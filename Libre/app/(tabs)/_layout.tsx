@@ -11,7 +11,7 @@ import { colors, fuente, radius } from '../../src/theme';
 function Cabecera({ titulo }: { titulo: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.cabecera, { paddingTop: insets.top + 6 }]}>
+    <View style={[styles.cabecera, { paddingTop: insets.top + 4 }]}>
       <SoftPressable
         style={styles.inicio}
         escala={0.94}
@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingLeft: 16,
-    paddingRight: 96,
-    paddingBottom: 14,
+    paddingRight: 80,
+    paddingBottom: 8,
     backgroundColor: colors.bg,
   },
   inicio: {
@@ -68,9 +68,9 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.accentSoft,
     borderRadius: radius.pill,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
   },
   inicioTexto: { color: colors.accentDeep, fontSize: 14, fontFamily: fuente.semibold, lineHeight: 20 },
-  titulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textDark },
+  titulo: { fontSize: 16, fontFamily: fuente.titulo, color: colors.textDark },
 });

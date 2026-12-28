@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Avatar from './Avatar';
-import Mascota from './Mascota';
 import Icono from './Icono';
 import { Text } from './Texto';
 import { router } from 'expo-router';
@@ -35,26 +34,27 @@ export default function SelectorPerfil() {
 
   return (
     <>
-      <View style={styles.barra}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} style={styles.scroll}>
-          {perfiles.map((p) => (
-            <SoftPressable key={p.id} onPress={() => cambiarPerfil(p.id)} style={[styles.chip, p.id === perfil.id && styles.chipActivo]}>
-              {p.id === perfil.id ? (
-                <Mascota valor={p.avatar} accesorio={p.accesorio} tamano={50} reactiva={false} />
-              ) : (
-                <Avatar valor={p.avatar} accesorio={p.accesorio} tamano={50} />
-              )}
-              <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]} numberOfLines={1}>{p.nombre}</Text>
-            </SoftPressable>
-          ))}
-        </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} style={styles.scroll}>
+        {perfiles.map((p) => {
+          const activo = p.id === perfil.id;
+          return (
+            <Pressable key={p.id} onPress={() => cambiarPerfil(p.id)} style={styles.item}>
+              <View style={[styles.circulo, activo && styles.circuloActivo]}>
+                <Avatar aspecto={p} tamano={38} />
+              </View>
+              <Text style={[styles.texto, activo && styles.textoActivo]} numberOfLines={1}>{p.nombre}</Text>
+            </Pressable>
+          );
+        })}
         {perfiles.length < MAX_PERFILES && (
-          <SoftPressable onPress={() => setNuevo(true)} style={styles.anadir} haptica>
-            <Icono nombre="plus" tamano={22} color="#fff" grosor={2.8} />
-            <Text style={styles.anadirTexto}>Añadir{'\n'}perfil</Text>
-          </SoftPressable>
+          <Pressable onPress={() => setNuevo(true)} style={styles.item} accessibilityLabel="Añadir perfil">
+            <View style={[styles.circulo, styles.mas]}>
+              <Icono nombre="plus" tamano={18} color={colors.accentDeep} grosor={2.4} />
+            </View>
+            <Text style={styles.texto}>Añadir</Text>
+          </Pressable>
         )}
-      </View>
+      </ScrollView>
 
       <Modal visible={nuevo} transparent animationType="fade" onRequestClose={() => setNuevo(false)}>
         <KeyboardAvoidingView style={styles.fondo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -68,7 +68,7 @@ export default function SelectorPerfil() {
               onChangeText={setNombre}
               placeholder="Nombre (ej: Lucas)"
               placeholderTextColor={colors.textMuted}
-              maxLength={20}
+              maxLength={32}
               autoFocus
               returnKeyType="done"
               onSubmitEditing={crear}
@@ -89,26 +89,15 @@ export default function SelectorPerfil() {
 }
 
 const styles = StyleSheet.create({
-  // flexShrink: 0 evita que la lista de abajo, al llenarse, aplaste esta fila de chips.
-  barra: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  // paddingVertical da holgura para que el ScrollView horizontal no recorte los chips por abajo.
-  fila: { gap: 8, alignItems: 'center', paddingVertical: 3 },
-  chip: {
-    alignItems: 'center',
-    minWidth: 64,
-    paddingHorizontal: 6,
-    paddingTop: 4,
-    paddingBottom: 4,
-    borderRadius: radius.lg,
-    backgroundColor: '#FFFFFF',
-  },
-  chipActivo: { backgroundColor: colors.accent },
-  anadir: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: '#8B5CF6' },
-  anadirTexto: { color: '#fff', fontSize: 11.5, fontWeight: '700', lineHeight: 14, textAlign: 'center' },
-  // lineHeight explícito evita que se corten los descendentes ("p" de perfil) en Android.
-  texto: { color: colors.textDark, fontSize: 11.5, fontWeight: '600', lineHeight: 15, maxWidth: 76 },
-  textoActivo: { color: '#fff' },
+  // flexShrink: 0 evita que la lista de abajo, al llenarse, aplaste esta fila.
+  scroll: { flexGrow: 0, flexShrink: 0 },
+  fila: { gap: 10, paddingVertical: 2 },
+  item: { alignItems: 'center', width: 54 },
+  circulo: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: 'transparent' },
+  circuloActivo: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  mas: { borderColor: colors.borderOnDark, borderStyle: 'dashed' },
+  texto: { color: colors.textMuted, fontSize: 10.5, fontWeight: '500', lineHeight: 14, maxWidth: 54 },
+  textoActivo: { color: colors.textDark, fontWeight: '700' },
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   caja: { backgroundColor: colors.bg, borderRadius: radius.xl, padding: 20, ...sombra },
   titulo: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textDark },

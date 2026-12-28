@@ -13,10 +13,10 @@ const POR_PESO: Record<string, string> = {
 };
 
 /** La letra pequeña crece más que los titulares, para que todo se lea sin esfuerzo. */
-export const agrandar = (t: number) => Math.round(t * (t < 18 ? 1.15 : 1.06) * 2) / 2;
+export const agrandar = (t: number) => Math.round(t * (t < 18 ? 1.06 : 1) * 2) / 2;
 
 /**
- * Text con la tipografía de la app y la letra ampliada. Traduce `fontWeight` a la familia Nunito
+ * Text con la tipografía de la app y la letra ampliada. Traduce `fontWeight` a la familia tipográfica de la app
  * correspondiente (en Android los pesos no se aplican a fuentes personalizadas).
  */
 export function Text({ style, ...props }: TextProps) {

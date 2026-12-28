@@ -3,8 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
-import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold } from '@expo-google-fonts/nunito';
-import { Fredoka_500Medium } from '@expo-google-fonts/fredoka';
+import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
 import { PerfilProvider } from '../src/lib/PerfilContext';
 import { ListaCompraProvider } from '../src/lib/ListaCompraContext';
 import { MascotaProvider } from '../src/lib/MascotaContext';
@@ -16,11 +15,10 @@ Appearance.setColorScheme?.('light');
 
 export default function RootLayout() {
   const [fuentesListas, errorFuentes] = useFonts({
-    Nunito_400Regular,
-    Nunito_500Medium,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Fredoka_500Medium,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
   });
 
   // Si las fuentes fallan se sigue con la tipografía del sistema en vez de bloquear la app
@@ -38,8 +36,8 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: colors.bg },
             headerShadowVisible: false,
             headerTitleAlign: 'center',
-            headerTitleStyle: { color: colors.textOnDark, fontFamily: fuente.tituloSuave, fontSize: 18 },
-            contentStyle: { backgroundColor: colors.bg, paddingTop: 16 },
+            headerTitleStyle: { color: colors.textOnDark, fontFamily: fuente.tituloSuave, fontSize: 16 },
+            contentStyle: { backgroundColor: colors.bg, paddingTop: 4 },
             animation: 'ios_from_right',
             animationDuration: 320,
           }}

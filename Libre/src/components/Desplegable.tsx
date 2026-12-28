@@ -55,17 +55,17 @@ export default function Desplegable({
 }
 
 const styles = StyleSheet.create({
-  caja: { backgroundColor: colors.card, borderRadius: radius.xl, marginBottom: 10, overflow: 'hidden', ...sombraSuave },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  caja: { backgroundColor: colors.card, borderRadius: radius.xl, marginBottom: 7, overflow: 'hidden', ...sombraSuave },
+  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 12 },
   icono: {
-    width: 38,
-    height: 38,
+    width: 30,
+    height: 30,
     borderRadius: radius.md,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titulo: { fontSize: 15, fontFamily: fuente.semibold, color: colors.textDark },
+  titulo: { fontSize: 14, fontFamily: fuente.semibold, color: colors.textDark },
   resumen: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   cuerpo: { paddingHorizontal: 14, paddingBottom: 16 },
 });

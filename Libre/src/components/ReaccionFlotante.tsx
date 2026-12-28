@@ -14,12 +14,12 @@ export default function MascotaEsquina() {
   const { perfil } = usePerfil();
   const ruta = usePathname();
   const insets = useSafeAreaInsets();
-  // En el mapa no se pone: taparía el mapa
-  if (ruta === '/' || ruta === '/tiendas') return null;
+  // Ni en el mapa (lo taparía) ni en "Mi mascota" (ya se ve en grande)
+  if (ruta === '/' || ruta === '/tiendas' || ruta === '/mascota') return null;
   return (
     <View pointerEvents="box-none" style={[styles.caja, { top: insets.top + 2 }]}>
       <Pressable onPress={() => reaccionar('toque')} hitSlop={8}>
-        <Mascota valor={perfil.avatar} accesorio={perfil.accesorio} tamano={84} />
+        <Mascota aspecto={perfil} tamano={68} />
       </Pressable>
     </View>
   );

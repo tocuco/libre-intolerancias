@@ -1,110 +1,100 @@
+import { useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, TextInput, Switch } from 'react-native';
-import { Text } from '../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Avatar, { ACCESORIOS, nombreAvatar, Estado } from '../src/components/Avatar';
+import { Text } from '../src/components/Texto';
+import Avatar, { ACCESORIOS, Aspecto, CUERNOS, OJOS, OREJAS, aspectoDe, nombreAvatar } from '../src/components/Avatar';
 import Mascota from '../src/components/Mascota';
-import SoftPressable from '../src/components/SoftPressable';
-import Aparece from '../src/components/Aparece';
+import Desplegable from '../src/components/Desplegable';
 import { usePerfil } from '../src/lib/PerfilContext';
 import { AVATARES } from '../src/lib/perfil';
-import { Anim, useMascota } from '../src/lib/MascotaContext';
+import { useMascota } from '../src/lib/MascotaContext';
 import { colors, fuente, radius } from '../src/theme';
 
-const PRUEBAS: { texto: string; estado: Estado; anim: Anim }[] = [
-  { texto: 'Alegría', estado: 'celebrando', anim: 'saltar' },
-  { texto: 'Enfado', estado: 'enfadado', anim: 'temblar' },
-  { texto: 'Pena', estado: 'triste', anim: 'caer' },
-  { texto: 'Sorpresa', estado: 'sorprendido', anim: 'inclinar' },
-  { texto: 'Duda', estado: 'pensando', anim: 'inclinar' },
-];
+const PESTANAS = ['Mascota', 'Orejas', 'Cuernos', 'Ojos', 'Complementos'] as const;
 
-/** Mi mascota: primero su nombre, luego qué tipo de mascota es, sus complementos y cómo se comporta. */
+/** Mi mascota: la vista arriba, siempre visible, y debajo una pestaña por cada cosa que se puede cambiar. */
 export default function MascotaScreen() {
   const { perfil, perfiles, actualizarPerfil, elegirMascota } = usePerfil();
   const { config, actualizar, probar } = useMascota();
+  const [pestana, setPestana] = useState<(typeof PESTANAS)[number]>('Mascota');
+  const actual = aspectoDe(perfil);
+
+  /** Una tarjeta con la mascota tal como quedaría. */
+  const opcion = (clave: string, aspecto: Aspecto, texto: string, activa: boolean, elegir: () => void, nota?: string) => (
+    <Pressable key={clave} onPress={elegir} style={[styles.opcion, activa && styles.opcionActiva]}>
+      <Avatar aspecto={aspecto} tamano={68} />
+      <Text style={styles.opcionTexto} numberOfLines={1}>{texto}</Text>
+      {nota ? <Text style={styles.nota} numberOfLines={1}>{nota}</Text> : null}
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Aparece>
-          <View style={styles.escenario}>
-            <Pressable onPress={() => probar('feliz', 'saltar')}>
-              <Mascota valor={perfil.avatar} accesorio={perfil.accesorio} tamano={190} />
-            </Pressable>
-            <Text style={styles.ayuda}>Tócala para saludarla</Text>
-          </View>
-        </Aparece>
-
-        <Text style={styles.paso}>1 · Su nombre</Text>
+      <View style={styles.escenario}>
+        <Pressable onPress={() => probar('feliz', 'saltar')}>
+          <Mascota aspecto={perfil} tamano={136} />
+        </Pressable>
         <TextInput
-          style={styles.input}
+          style={styles.nombre}
           value={perfil.nombreMascota}
           onChangeText={(t) => actualizarPerfil({ ...perfil, nombreMascota: t.slice(0, 16) })}
-          placeholder={`¿Cómo se llama? (${nombreAvatar(perfil.avatar)})`}
-          placeholderTextColor={colors.textMuted}
+          placeholder={nombreAvatar(perfil.avatar)}
+          placeholderTextColor={colors.textDark}
           maxLength={16}
+          accessibilityLabel="Nombre de la mascota"
         />
-        <Text style={styles.nota}>Puedes cambiarlo cuando quieras.</Text>
+        <Text style={styles.nota}>La mascota de {perfil.nombre}. Toca el nombre para cambiarlo.</Text>
+      </View>
 
-        <Text style={styles.paso}>2 · Tipo de mascota</Text>
-        <Text style={styles.nota}>Una para cada perfil. Esta es la de {perfil.nombre}; si eliges la de otro, se intercambian.</Text>
-        <View style={styles.rejilla}>
-          {AVATARES.map((a) => {
-            const dueno = perfiles.find((p) => p.id !== perfil.id && p.avatar === a);
-            return (
-              <Pressable key={a} onPress={() => elegirMascota(a)} style={[styles.opcion, a === perfil.avatar && styles.opcionActiva]}>
-                <Avatar valor={a} tamano={88} />
-                <Text style={styles.opcionTexto} numberOfLines={1}>{nombreAvatar(a)}</Text>
-                {dueno && <Text style={styles.dueno} numberOfLines={1}>de {dueno.nombre}</Text>}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={styles.paso}>3 · Complementos</Text>
-        <View style={styles.chips}>
-          {ACCESORIOS.map((a) => {
-            const activo = perfil.accesorio === a.id;
-            return (
-              <Pressable key={a.id} onPress={() => actualizarPerfil({ ...perfil, accesorio: a.id })} style={[styles.chip, activo && styles.chipActivo]}>
-                <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{a.nombre}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={styles.paso}>4 · Cómo se comporta</Text>
-        <View style={styles.fila}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.filaTitulo}>Reacciona a lo que haces</Text>
-            <Text style={styles.nota}>Se alegra con una buena reseña, se enfada con una mala, se preocupa con un producto no apto…</Text>
-          </View>
-          <Switch value={config.reacciones} onValueChange={(v) => actualizar({ reacciones: v })} />
-        </View>
-        <View style={styles.fila}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.filaTitulo}>Vibración suave</Text>
-            <Text style={styles.nota}>Un toque en el móvil cuando reacciona</Text>
-          </View>
-          <Switch value={config.vibracion} onValueChange={(v) => actualizar({ vibracion: v })} />
-        </View>
-
-        <View style={styles.fila}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.filaTitulo}>Sonidos</Text>
-            <Text style={styles.nota}>Al puntuar, añadir sitios y publicar. En silencio no suenan.</Text>
-          </View>
-          <Switch value={config.sonidos} onValueChange={(v) => actualizar({ sonidos: v })} />
-        </View>
-
-        <Text style={styles.paso}>Ver cómo reacciona</Text>
-        <View style={styles.chips}>
-          {PRUEBAS.map((p) => (
-            <SoftPressable key={p.texto} style={styles.prueba} haptica onPress={() => probar(p.estado, p.anim)}>
-              <Text style={styles.pruebaTexto}>{p.texto}</Text>
-            </SoftPressable>
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pestanas}>
+          {PESTANAS.map((p) => (
+            <Pressable key={p} onPress={() => setPestana(p)} style={[styles.pestana, pestana === p && styles.pestanaActiva]}>
+              <Text style={[styles.pestanaTexto, pestana === p && { color: '#fff' }]}>{p}</Text>
+            </Pressable>
           ))}
+        </ScrollView>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
+        <View style={styles.rejilla}>
+          {pestana === 'Mascota' &&
+            AVATARES.map((a) => {
+              const dueno = perfiles.find((p) => p.id !== perfil.id && p.avatar === a);
+              return opcion(a, { avatar: a }, nombreAvatar(a), a === perfil.avatar, () => elegirMascota(a), dueno ? `de ${dueno.nombre}` : undefined);
+            })}
+          {pestana === 'Orejas' &&
+            OREJAS.map((o) =>
+              opcion(o.id, { ...perfil, orejas: o.id }, o.nombre, actual.orejas === o.id, () => actualizarPerfil({ ...perfil, orejas: o.id }))
+            )}
+          {pestana === 'Cuernos' &&
+            CUERNOS.map((c) =>
+              opcion(c.id, { ...perfil, cuernos: c.id }, c.nombre, actual.cuernos === c.id, () => actualizarPerfil({ ...perfil, cuernos: c.id }))
+            )}
+          {pestana === 'Ojos' &&
+            OJOS.map((o) =>
+              opcion(o.id, { ...perfil, ojos: o.id }, o.nombre, actual.ojos === o.id, () => actualizarPerfil({ ...perfil, ojos: o.id }))
+            )}
+          {pestana === 'Complementos' &&
+            ACCESORIOS.map((c) =>
+              opcion(c.id, { ...perfil, accesorio: c.id }, c.nombre, actual.accesorio === c.id, () => actualizarPerfil({ ...perfil, accesorio: c.id }))
+            )}
         </View>
+
+        <Desplegable titulo="Reacciones y sonidos" icono="heart" resumen="Para todas las mascotas">
+          {(
+            [
+              ['reacciones', 'Reacciona a lo que haces'],
+              ['vibracion', 'Vibración suave'],
+              ['sonidos', 'Sonidos'],
+            ] as const
+          ).map(([clave, texto]) => (
+            <View key={clave} style={styles.fila}>
+              <Text style={styles.filaTitulo}>{texto}</Text>
+              <Switch value={config[clave]} onValueChange={(v) => actualizar({ [clave]: v })} />
+            </View>
+          ))}
+        </Desplegable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -112,23 +102,18 @@ export default function MascotaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { padding: 20, paddingBottom: 40 },
-  escenario: { alignItems: 'center', backgroundColor: colors.accentSoft, borderRadius: radius.xl, paddingVertical: 18 },
-  ayuda: { fontSize: 11.5, color: colors.accentDeep, marginTop: 2, opacity: 0.8 },
-  paso: { fontSize: 15, fontFamily: fuente.titulo, color: colors.textDark, marginTop: 22, marginBottom: 8 },
-  nota: { fontSize: 12, color: colors.textMuted, lineHeight: 17, marginTop: 4 },
-  input: { borderWidth: 1, borderColor: colors.borderOnDark, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.card, fontSize: 16, fontFamily: fuente.medium, color: colors.textDark },
-  rejilla: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 },
-  opcion: { width: '31.5%', alignItems: 'center', paddingVertical: 8, borderRadius: radius.lg, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card },
+  escenario: { alignItems: 'center', marginHorizontal: 14, backgroundColor: colors.accentSoft, borderRadius: radius.xl, paddingTop: 24, paddingBottom: 8 },
+  nombre: { fontSize: 18, fontFamily: fuente.titulo, color: colors.textDark, textAlign: 'center', minWidth: 160, paddingVertical: 2 },
+  nota: { fontSize: 10.5, color: colors.textMuted },
+  pestanas: { gap: 6, paddingHorizontal: 14, paddingVertical: 10 },
+  pestana: { paddingVertical: 7, paddingHorizontal: 13, borderRadius: radius.pill, backgroundColor: colors.bgAlt },
+  pestanaActiva: { backgroundColor: colors.accent },
+  pestanaTexto: { fontSize: 12.5, color: colors.textMuted, fontWeight: '600' },
+  contenido: { paddingHorizontal: 14, paddingBottom: 24, gap: 12 },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  opcion: { width: '31%', alignItems: 'center', paddingVertical: 6, borderRadius: radius.lg, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card },
   opcionActiva: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  dueno: { fontSize: 10, color: colors.textMuted, fontFamily: fuente.medium },
-  opcionTexto: { fontSize: 11.5, color: colors.textDark, marginTop: 2, fontFamily: fuente.medium },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.borderOnDark, backgroundColor: colors.card },
-  chipActivo: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipTexto: { color: colors.textMuted, fontSize: 13, fontFamily: fuente.semibold },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  filaTitulo: { fontSize: 14, fontFamily: fuente.medium, color: colors.textDark },
-  prueba: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 9, paddingHorizontal: 18 },
-  pruebaTexto: { color: '#fff', fontFamily: fuente.semibold, fontSize: 13 },
+  opcionTexto: { fontSize: 11.5, color: colors.textDark, fontWeight: '500' },
+  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6 },
+  filaTitulo: { fontSize: 13.5, color: colors.textDark },
 });

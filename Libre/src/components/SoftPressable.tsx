@@ -36,11 +36,11 @@ const CLAVES_EXTERIORES = new Set([
 
 // La sombra va en la base del botón, no en la cara que se hunde
 const CLAVES_SOMBRA = ['shadowColor', 'shadowOpacity', 'shadowRadius', 'shadowOffset', 'elevation'];
-const GROSOR = 5;
+const GROSOR = 3;
 
 /**
- * Botón "gominola": una base más oscura asoma por debajo de la cara de color, que lleva un brillo
- * suave arriba. Al pulsar, la cara se hunde sobre la base y vuelve rebotando.
+ * Botón suave con relieve: una base algo más oscura asoma por debajo de la cara de color, que lleva un
+ * brillo muy tenue arriba. Al pulsar, la cara se hunde sobre la base y vuelve rebotando.
  */
 export default function SoftPressable({
   style,
@@ -103,12 +103,12 @@ export default function SoftPressable({
     >
       {conRelieve ? (
         <Animated.View
-          style={[sombra as ViewStyle, estirar, { backgroundColor: tono(fondo as string, -0.22), borderRadius: curva, paddingBottom: GROSOR, transform: [{ scale: valor }] }]}
+          style={[sombra as ViewStyle, estirar, { backgroundColor: tono(fondo as string, -0.11), borderRadius: curva, paddingBottom: GROSOR, transform: [{ scale: valor }] }]}
         >
           <Animated.View style={[interior as ViewStyle, estirar, { transform: [{ translateY: hundir }] }]}>
             <LinearGradient
               pointerEvents="none"
-              colors={['rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']}
+              colors={['rgba(255,255,255,0.18)', 'rgba(255,255,255,0)']}
               style={[styles.brillo, { borderTopLeftRadius: curva, borderTopRightRadius: curva }]}
             />
             {children}

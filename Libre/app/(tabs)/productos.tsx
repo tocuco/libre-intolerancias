@@ -20,7 +20,7 @@ import { consultarProductos, supabaseConfigurado, OrdenDb } from '../../src/lib/
 import { guardarEnCache } from '../../src/lib/productCache';
 import { evaluarCompatibilidad } from '../../src/lib/compatibilidad';
 import { usePerfil } from '../../src/lib/PerfilContext';
-import { colors, fuente, radius, sombra } from '../../src/theme';
+import { colors, radius, sombra } from '../../src/theme';
 
 const CATEGORIAS_DB = [
   { id: 'todas', label: 'Todas' },
@@ -211,7 +211,6 @@ export default function ProductosScreen() {
       <SobreTeclado>
       <Deslizable>
       <View style={styles.contenido}>
-        <Text style={styles.titulo}>Productos para {perfil.nombre}</Text>
         <SelectorPerfil />
 
         <Text style={styles.resultados}>
@@ -318,11 +317,10 @@ export default function ProductosScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 12 },
+  contenido: { flex: 1, paddingHorizontal: 14, paddingTop: 2, paddingBottom: 6 },
   filaBusqueda: { flexDirection: 'row', gap: 10, marginTop: 10 },
   botonFiltros: {
-    width: 64,
+    width: 52,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.lg,
