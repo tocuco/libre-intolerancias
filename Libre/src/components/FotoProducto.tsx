@@ -6,7 +6,7 @@ import Flotando from './Flotando';
 import type { Producto } from '../data/productos';
 import { emojiProducto, tinteProducto } from '../lib/imagenProducto';
 import { radius } from '../theme';
-import { fotoRecortada } from '../lib/fotoRecortada';
+import { fotoRecortada, sinRecorteLimpio } from '../lib/fotoRecortada';
 
 /**
  * Foto real si el producto la tiene (Open Food Facts); si no, ilustración con emoji y color de
@@ -24,7 +24,9 @@ export default function FotoProducto({
   const [fallo, setFallo] = useState(false);
   const alto = tamano === '100%' ? 150 : tamano;
   const ancho = tamano;
-  const conFoto = Boolean(producto.imagen) && !fallo;
+  // En las listas solo salen fotos limpias; la original con fondo se reserva para la ficha (tamaño '100%')
+  const oculta = tamano !== '100%' && sinRecorteLimpio(producto.imagen);
+  const conFoto = Boolean(producto.imagen) && !fallo && !oculta;
   // Si la recortada no carga (sin publicar o sin conexión) se vuelve a la foto original
   const [sinRecorte, setSinRecorte] = useState<string | null>(null);
   const recortada = sinRecorte === producto.imagen ? null : fotoRecortada(producto.imagen);
