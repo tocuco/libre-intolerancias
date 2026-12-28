@@ -95,7 +95,10 @@ export default function SoftPressable({
         onPressOut?.(e);
       }}
     >
-      <Animated.View style={[interior as ViewStyle, volumen, { flexGrow: 1, transform: [{ translateY: hundir }, { scale: valor }] }]}>
+      {/* Sin flexGrow salvo con alto fijo: en el móvil, React Native estiraba el botón hasta llenar la pantalla */}
+      <Animated.View
+        style={[interior as ViewStyle, volumen, exterior.height != null && { flexGrow: 1 }, { transform: [{ translateY: hundir }, { scale: valor }] }]}
+      >
         {children}
       </Animated.View>
     </Pressable>

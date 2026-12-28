@@ -643,6 +643,7 @@ const styles = StyleSheet.create({
   filaBusqueda: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6 },
   botonGps: {
     width: 64,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bgAlt,
