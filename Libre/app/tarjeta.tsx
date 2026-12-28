@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '../src/components/Texto';
@@ -11,6 +11,8 @@ import { MAX_PERFILES, Perfil } from '../src/lib/perfil';
 import { IDIOMAS, IdiomaId, mensajeRestaurante } from '../src/lib/mensajesRestaurante';
 import { colors, fuente, radius, sombraSuave } from '../src/theme';
 
+const HORAS = ['13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '20:00', '20:30', '21:00', '21:30', '22:00', '22:30'];
+
 /** Mensaje para el restaurante: para enviarlo antes de ir o enseñarlo en la mesa. */
 export default function TarjetaScreen() {
   const { perfil, perfiles, anadirPerfil } = usePerfil();
@@ -18,18 +20,41 @@ export default function TarjetaScreen() {
   const [idioma, setIdioma] = useState<IdiomaId>('es');
   const [quienes, setQuienes] = useState<string[]>([perfil.id]);
   const [nuevo, setNuevo] = useState<string | null>(null);
+  // La reserva viene marcada cuando se llega desde un restaurante
+  const [conReserva, setConReserva] = useState(!!sitio);
+  const [comensales, setComensales] = useState<number | null>(null);
+  const [dia, setDia] = useState(0);
+  const [hora, setHora] = useState('14:00');
+  const [aNombre, setANombre] = useState<string | null>(null);
 
   const personas = perfiles.filter((p) => quienes.includes(p.id));
   const conAlgo = personas.filter((p) => p.intolerancias.length > 0 || p.dietas.length > 0);
   const sinNada = personas.filter((p) => !conAlgo.includes(p));
-  const enviar = mensajeRestaurante(idioma, conAlgo, sitio);
+  const nombreReserva = aNombre ?? (perfil.nombre === 'Yo' ? '' : perfil.nombre);
+  const cuantos = comensales ?? personas.length;
+  const dias = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+  const reserva = conReserva ? { personas: cuantos, fecha: dias[dia], hora, nombre: nombreReserva.trim() || '…' } : undefined;
+  const enviar = mensajeRestaurante(idioma, conAlgo, sitio, false, reserva);
+  const faltaNombre = conReserva && !nombreReserva.trim();
+  // Algunos sitios traen varios teléfonos: se usa el primero
+  const telefono = (tel ?? '').split(/[;,/]/)[0].trim();
   const mesa = mensajeRestaurante(idioma, conAlgo, sitio, true);
   // Solo los móviles españoles tienen WhatsApp seguro
-  const movil = (tel ?? '').replace(/\D/g, '').replace(/^(00)?34/, '');
+  const movil = telefono.replace(/\D/g, '').replace(/^(00)?34/, '');
   const conWhatsApp = /^[67]\d{8}$/.test(movil);
 
   const alternar = (p: Perfil) =>
     setQuienes((q) => (q.includes(p.id) ? (q.length > 1 ? q.filter((i) => i !== p.id) : q) : [...q, p.id]));
+
+  /** No se deja enviar una reserva sin nombre. */
+  const conNombre = (accion: () => void) => () => {
+    if (faltaNombre) Alert.alert('Falta el nombre', 'Escribe a nombre de quién es la reserva.');
+    else accion();
+  };
 
   async function crear() {
     const nombre = (nuevo ?? '').trim();
@@ -87,7 +112,49 @@ export default function TarjetaScreen() {
             ))}
           </View>
 
-          {conAlgo.length === 0 ? (
+          <Pressable onPress={() => setConReserva((v) => !v)} style={[styles.persona, conReserva && styles.personaActiva, { alignSelf: 'flex-start' }]}>
+            <Text style={[styles.chipTexto, conReserva && { color: colors.accentDeep }]}>{conReserva ? '✓ ' : ''}Pedir reserva en el mismo mensaje</Text>
+          </Pressable>
+          {conReserva && (
+            <View style={styles.tarjeta}>
+              <View style={styles.filaReserva}>
+                <Text style={styles.rotulo}>Personas</Text>
+                <Pressable style={styles.paso} onPress={() => setComensales(Math.max(1, cuantos - 1))} accessibilityLabel="Menos personas">
+                  <Text style={styles.pasoTexto}>−</Text>
+                </Pressable>
+                <Text style={styles.numero}>{cuantos}</Text>
+                <Pressable style={styles.paso} onPress={() => setComensales(Math.min(30, cuantos + 1))} accessibilityLabel="Más personas">
+                  <Text style={styles.pasoTexto}>＋</Text>
+                </Pressable>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {dias.map((d, i) => (
+                  <Pressable key={i} onPress={() => setDia(i)} style={[styles.chip, styles.gris, dia === i && styles.chipActivo]}>
+                    <Text style={[styles.chipTexto, dia === i && { color: '#fff' }]}>
+                      {i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : `${'DLMXJVS'[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {HORAS.map((h) => (
+                  <Pressable key={h} onPress={() => setHora(h)} style={[styles.chip, styles.gris, hora === h && styles.chipActivo]}>
+                    <Text style={[styles.chipTexto, hora === h && { color: '#fff' }]}>{h}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <TextInput
+                style={[styles.input, { flex: 0, paddingVertical: 10 }]}
+                value={nombreReserva}
+                onChangeText={setANombre}
+                placeholder="A nombre de…"
+                placeholderTextColor={colors.textMuted}
+                maxLength={40}
+              />
+            </View>
+          )}
+
+          {conAlgo.length === 0 && !conReserva ? (
             <View style={styles.tarjeta}>
               <Text style={styles.frase}>Marca primero las intolerancias para crear el mensaje.</Text>
               <SoftPressable style={styles.boton} onPress={() => router.navigate('/perfil')} haptica>
@@ -102,23 +169,34 @@ export default function TarjetaScreen() {
                 </Text>
               )}
               <View style={styles.tarjeta}>
-                <Text style={styles.frase}>{mesa}</Text>
+                <Text style={styles.frase}>{conReserva ? enviar : mesa}</Text>
               </View>
-              <SoftPressable style={styles.boton} haptica onPress={() => Share.share({ message: enviar }).catch(() => {})}>
-                <Text style={styles.botonTexto}>Enviar al restaurante</Text>
+              <SoftPressable style={styles.boton} haptica onPress={conNombre(() => Share.share({ message: enviar }).catch(() => {}))}>
+                <Text style={styles.botonTexto}>{conReserva ? 'Enviar petición de reserva' : 'Enviar al restaurante'}</Text>
               </SoftPressable>
               {conWhatsApp && (
                 <SoftPressable
                   style={[styles.boton, { backgroundColor: '#3FA96B' }]}
                   haptica
-                  onPress={() => Linking.openURL(`https://wa.me/34${movil}?text=${encodeURIComponent(enviar)}`).catch(() => {})}
+                  onPress={conNombre(() => Linking.openURL(`https://wa.me/34${movil}?text=${encodeURIComponent(enviar)}`).catch(() => {}))}
                 >
                   <Text style={styles.botonTexto}>Enviar por WhatsApp{sitio ? ` a ${sitio}` : ''}</Text>
                 </SoftPressable>
               )}
-              <Text style={styles.aviso}>Arriba, el texto para enseñar en la mesa. Al enviarlo se añade el saludo de reserva.</Text>
+              <Text style={styles.aviso}>
+                {conReserva
+                  ? 'La mesa no está reservada hasta que el restaurante te conteste que sí.'
+                  : 'Arriba, el texto para enseñar en la mesa. Al enviarlo se añade un saludo.'}
+              </Text>
             </>
           )}
+          {telefono ? (
+            <SoftPressable style={[styles.boton, { backgroundColor: colors.lavanda }]} haptica onPress={() => Linking.openURL(`tel:${telefono.replace(/[^+\d]/g, '')}`).catch(() => {})}>
+              <Text style={styles.botonTexto}>Llamar al restaurante · {telefono}</Text>
+            </SoftPressable>
+          ) : sitio ? (
+            <Text style={styles.aviso}>No tenemos el teléfono de este sitio.</Text>
+          ) : null}
         </ScrollView>
       </SobreTeclado>
     </SafeAreaView>
@@ -140,6 +218,12 @@ const styles = StyleSheet.create({
   tarjeta: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, gap: 10, ...sombraSuave },
   frase: { fontSize: 17, color: colors.textDark, lineHeight: 25 },
   aviso: { fontSize: 11.5, color: colors.textMuted, textAlign: 'center', backgroundColor: colors.card, borderRadius: radius.md, padding: 6 },
+  gris: { backgroundColor: colors.bgAlt },
+  filaReserva: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rotulo: { flex: 1, fontSize: 13.5, fontWeight: '600', color: colors.textDark },
+  paso: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  pasoTexto: { fontSize: 18, color: colors.accentDeep, fontWeight: '700' },
+  numero: { fontSize: 18, fontFamily: fuente.semibold, color: colors.textDark, minWidth: 24, textAlign: 'center' },
   boton: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
   botonTexto: { color: '#fff', fontSize: 14, fontWeight: '700' },
 });

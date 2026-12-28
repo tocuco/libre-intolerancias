@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Keyboard } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, Keyboard, Linking } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WebView as WebViewType, WebViewMessageEvent } from 'react-native-webview';
@@ -633,8 +633,17 @@ export default function TiendasScreen() {
               style={[styles.boton, styles.botonClaro]}
               onPress={() => router.push({ pathname: '/tarjeta', params: { sitio: restSel.nombre, tel: restSel.telefono ?? '' } })}
             >
-              <Text style={[styles.botonTexto, { color: colors.accentDeep }]}>Avisar de mis intolerancias</Text>
+              <Text style={[styles.botonTexto, { color: colors.accentDeep }]}>Reservar y avisar</Text>
             </SoftPressable>
+            {restSel.telefono ? (
+              <SoftPressable
+                haptica
+                style={[styles.boton, styles.botonClaro]}
+                onPress={() => Linking.openURL(`tel:${restSel.telefono!.split(/[;,/]/)[0].replace(/[^+\d]/g, '')}`).catch(() => {})}
+              >
+                <Text style={[styles.botonTexto, { color: colors.accentDeep }]}>Llamar</Text>
+              </SoftPressable>
+            ) : null}
             <View style={styles.dosBotones}>
               <SoftPressable
                 haptica

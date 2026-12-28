@@ -333,7 +333,7 @@ export default function RestauranteScreen() {
             onPress={() => router.push({ pathname: '/tarjeta', params: { sitio: restaurante.nombre, tel: restaurante.telefono ?? '' } })}
           >
             <Icono nombre="shield" tamano={18} color={colors.accent} />
-            <Text style={styles.accionTexto}>Avisar de mis intolerancias</Text>
+            <Text style={styles.accionTexto}>Reservar y avisar</Text>
           </Pressable>
         </View>
 

@@ -81,7 +81,7 @@ function Navegacion() {
           <Stack.Screen name="mascota" options={{ title: 'Mi icono' }} />
           <Stack.Screen name="fondos" options={{ title: 'Fondo de la app' }} />
           <Stack.Screen name="comunidad" options={{ title: 'Comunidad' }} />
-          <Stack.Screen name="tarjeta" options={{ title: 'Para el camarero' }} />
+          <Stack.Screen name="tarjeta" options={{ title: 'Reservar y avisar' }} />
           <Stack.Screen name="opinar" options={{ title: 'Cuenta tu experiencia' }} />
         </Stack>
     </>

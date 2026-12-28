@@ -95,14 +95,71 @@ function alimentosDe(t: Idioma, p: Perfil): string[] {
   return lista;
 }
 
-/** `enMesa`: sin saludo, para enseñar la pantalla al camarero. */
-export function mensajeRestaurante(id: IdiomaId, personas: Perfil[], sitio?: string, enMesa = false): string {
+export interface Reserva {
+  personas: number;
+  fecha: Date;
+  hora: string;
+  nombre: string;
+}
+
+// Petición de reserva, pregunta por las opciones y cierre, en cada idioma
+const RESERVA: Record<IdiomaId, { dias: string; pide: (r: Reserva, cuando: string) => string; detalle: string; pregunta: string }> = {
+  es: {
+    dias: 'domingo|lunes|martes|miércoles|jueves|viernes|sábado',
+    pide: (r, d) => `Quería reservar mesa para ${r.personas} ${r.personas === 1 ? 'persona' : 'personas'} el ${d} a las ${r.hora}, a nombre de ${r.nombre}.`,
+    detalle: 'Antes de confirmar, es importante que sepan esto:',
+    pregunta: '¿Tienen opciones que podamos tomar sin riesgo? Si es así, ¿pueden confirmarnos la reserva?',
+  },
+  ca: {
+    dias: 'diumenge|dilluns|dimarts|dimecres|dijous|divendres|dissabte',
+    pide: (r, d) => `Voldria reservar taula per a ${r.personas} ${r.personas === 1 ? 'persona' : 'persones'} el ${d} a les ${r.hora}, a nom de ${r.nombre}.`,
+    detalle: 'Abans de confirmar, és important que sàpiguen això:',
+    pregunta: 'Tenen opcions que puguem prendre sense risc? Si és així, ens poden confirmar la reserva?',
+  },
+  en: {
+    dias: 'Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday',
+    pide: (r, d) => `I would like to book a table for ${r.personas} ${r.personas === 1 ? 'person' : 'people'} on ${d} at ${r.hora}, under the name ${r.nombre}.`,
+    detalle: 'Before confirming, it is important that you know this:',
+    pregunta: 'Do you have options we can safely eat? If so, could you please confirm the booking?',
+  },
+  fr: {
+    dias: 'dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi',
+    pide: (r, d) => `Je souhaiterais réserver une table pour ${r.personas} ${r.personas === 1 ? 'personne' : 'personnes'} le ${d} à ${r.hora}, au nom de ${r.nombre}.`,
+    detalle: 'Avant de confirmer, il est important que vous sachiez ceci :',
+    pregunta: 'Avez-vous des plats que nous pouvons manger sans risque ? Si oui, pouvez-vous confirmer la réservation ?',
+  },
+  it: {
+    dias: 'domenica|lunedì|martedì|mercoledì|giovedì|venerdì|sabato',
+    pide: (r, d) => `Vorrei prenotare un tavolo per ${r.personas} ${r.personas === 1 ? 'persona' : 'persone'} ${d} alle ${r.hora}, a nome di ${r.nombre}.`,
+    detalle: 'Prima di confermare, è importante che sappiate questo:',
+    pregunta: 'Avete piatti che possiamo mangiare senza rischi? In tal caso, potete confermare la prenotazione?',
+  },
+  de: {
+    dias: 'Sonntag|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag',
+    pide: (r, d) => `Ich möchte einen Tisch für ${r.personas} ${r.personas === 1 ? 'Person' : 'Personen'} am ${d} um ${r.hora} Uhr auf den Namen ${r.nombre} reservieren.`,
+    detalle: 'Bevor Sie bestätigen, sollten Sie Folgendes wissen:',
+    pregunta: 'Haben Sie Gerichte, die wir unbedenklich essen können? Falls ja, könnten Sie die Reservierung bitte bestätigen?',
+  },
+};
+
+/** `enMesa`: sin saludo, para enseñar la pantalla al camarero. Con `reserva`, pide además la mesa. */
+export function mensajeRestaurante(id: IdiomaId, personas: Perfil[], sitio?: string, enMesa = false, reserva?: Reserva): string {
   const t = IDIOMAS.find((i) => i.id === id) ?? IDIOMAS[0];
   const varias = personas.length > 1 ? 1 : 0;
   const lineas = varias
     ? personas.map((p) => `• ${p.nombre === 'Yo' ? t.yo : p.nombre}: ${alimentosDe(t, p).join(', ')}`)
     : personas.flatMap((p) => alimentosDe(t, p).map((a) => `• ${a}`));
+  const saludo = sitio ? `${t.hola}, ${sitio}:` : `${t.hola}:`;
+  if (reserva && !enMesa) {
+    const r = RESERVA[t.id];
+    const f = reserva.fecha;
+    const cuando = `${r.dias.split('|')[f.getDay()]} ${f.getDate()}/${f.getMonth() + 1}`;
+    const texto = [saludo, '', r.pide(reserva, cuando)];
+    // Sin nada que avisar es una reserva normal
+    if (lineas.length > 0) texto.push('', r.detalle, ...lineas, '', r.pregunta);
+    return [...texto, '', t.gracias].join('\n');
+  }
   const cuerpo = [(enMesa ? t.mesa : t.antes)[varias], '', ...lineas, '', t.pregunta, '', t.gracias];
-  if (!enMesa) cuerpo.unshift(sitio ? `${t.hola}, ${sitio}:` : `${t.hola}:`, '');
+  if (!enMesa) cuerpo.unshift(saludo, '');
   return cuerpo.join('\n');
 }
