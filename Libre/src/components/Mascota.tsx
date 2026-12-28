@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
-import Avatar, { Mirada } from './Avatar';
+import Avatar, { Accesorio, Mirada } from './Avatar';
 import { useMascota, Anim } from '../lib/MascotaContext';
 
 /**
@@ -9,17 +9,19 @@ import { useMascota, Anim } from '../lib/MascotaContext';
  */
 export default function Mascota({
   valor,
+  accesorio,
   tamano = 120,
   reactiva = true,
   forzarEstado,
 }: {
   valor: string;
+  accesorio?: Accesorio;
   tamano?: number;
   /** false = no responde a las reacciones globales (p. ej. en las vistas previas) */
   reactiva?: boolean;
   forzarEstado?: import('./Avatar').Estado;
 }) {
-  const { config, estado, anim, pulso } = useMascota();
+  const { estado, anim, pulso } = useMascota();
   const y = useRef(new Animated.Value(0)).current;
   const giro = useRef(new Animated.Value(0)).current;
   const escala = useRef(new Animated.Value(1)).current;
@@ -119,7 +121,7 @@ export default function Mascota({
         ],
       }}
     >
-      <Avatar valor={valor} tamano={tamano} estado={mostrado} accesorio={config.accesorio} parpadeo={parpadeo} mirada={mirada} />
+      <Avatar valor={valor} tamano={tamano} estado={mostrado} accesorio={accesorio} parpadeo={parpadeo} mirada={mirada} />
     </Animated.View>
   );
 }

@@ -30,7 +30,7 @@ export default function MasScreen() {
 
         <View style={styles.resumenBox}>
           <View style={styles.resumenAvatar}>
-            <Avatar valor={perfil.avatar} tamano={60} />
+            <Avatar valor={perfil.avatar} accesorio={perfil.accesorio} tamano={64} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.resumenTitulo}>Perfil activo: {perfil.nombre}</Text>

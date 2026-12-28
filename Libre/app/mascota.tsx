@@ -20,7 +20,7 @@ const PRUEBAS: { texto: string; estado: Estado; anim: Anim }[] = [
 
 /** Mi mascota: primero su nombre, luego qué tipo de mascota es, sus complementos y cómo se comporta. */
 export default function MascotaScreen() {
-  const { perfil, actualizarPerfil } = usePerfil();
+  const { perfil, perfiles, actualizarPerfil, elegirMascota } = usePerfil();
   const { config, actualizar, probar } = useMascota();
 
   return (
@@ -29,7 +29,7 @@ export default function MascotaScreen() {
         <Aparece>
           <View style={styles.escenario}>
             <Pressable onPress={() => probar('feliz', 'saltar')}>
-              <Mascota valor={perfil.avatar} tamano={150} />
+              <Mascota valor={perfil.avatar} accesorio={perfil.accesorio} tamano={190} />
             </Pressable>
             <Text style={styles.ayuda}>Tócala para saludarla</Text>
           </View>
@@ -38,8 +38,8 @@ export default function MascotaScreen() {
         <Text style={styles.paso}>1 · Su nombre</Text>
         <TextInput
           style={styles.input}
-          value={config.nombre}
-          onChangeText={(t) => actualizar({ nombre: t.slice(0, 16) })}
+          value={perfil.nombreMascota}
+          onChangeText={(t) => actualizarPerfil({ ...perfil, nombreMascota: t.slice(0, 16) })}
           placeholder={`¿Cómo se llama? (${nombreAvatar(perfil.avatar)})`}
           placeholderTextColor={colors.textMuted}
           maxLength={16}
@@ -47,26 +47,26 @@ export default function MascotaScreen() {
         <Text style={styles.nota}>Puedes cambiarlo cuando quieras.</Text>
 
         <Text style={styles.paso}>2 · Tipo de mascota</Text>
-        <Text style={styles.nota}>Cada perfil tiene la suya. Esta es la de {perfil.nombre}.</Text>
+        <Text style={styles.nota}>Una para cada perfil. Esta es la de {perfil.nombre}; si eliges la de otro, se intercambian.</Text>
         <View style={styles.rejilla}>
-          {AVATARES.map((a) => (
-            <Pressable
-              key={a}
-              onPress={() => actualizarPerfil({ ...perfil, avatar: a })}
-              style={[styles.opcion, a === perfil.avatar && styles.opcionActiva]}
-            >
-              <Avatar valor={a} tamano={62} />
-              <Text style={styles.opcionTexto} numberOfLines={1}>{nombreAvatar(a)}</Text>
-            </Pressable>
-          ))}
+          {AVATARES.map((a) => {
+            const dueno = perfiles.find((p) => p.id !== perfil.id && p.avatar === a);
+            return (
+              <Pressable key={a} onPress={() => elegirMascota(a)} style={[styles.opcion, a === perfil.avatar && styles.opcionActiva]}>
+                <Avatar valor={a} tamano={88} />
+                <Text style={styles.opcionTexto} numberOfLines={1}>{nombreAvatar(a)}</Text>
+                {dueno && <Text style={styles.dueno} numberOfLines={1}>de {dueno.nombre}</Text>}
+              </Pressable>
+            );
+          })}
         </View>
 
         <Text style={styles.paso}>3 · Complementos</Text>
         <View style={styles.chips}>
           {ACCESORIOS.map((a) => {
-            const activo = config.accesorio === a.id;
+            const activo = perfil.accesorio === a.id;
             return (
-              <Pressable key={a.id} onPress={() => actualizar({ accesorio: a.id })} style={[styles.chip, activo && styles.chipActivo]}>
+              <Pressable key={a.id} onPress={() => actualizarPerfil({ ...perfil, accesorio: a.id })} style={[styles.chip, activo && styles.chipActivo]}>
                 <Text style={[styles.chipTexto, activo && { color: '#fff' }]}>{a.nombre}</Text>
               </Pressable>
             );
@@ -118,9 +118,10 @@ const styles = StyleSheet.create({
   paso: { fontSize: 15, fontFamily: fuente.titulo, color: colors.textDark, marginTop: 22, marginBottom: 8 },
   nota: { fontSize: 12, color: colors.textMuted, lineHeight: 17, marginTop: 4 },
   input: { borderWidth: 1, borderColor: colors.borderOnDark, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.card, fontSize: 16, fontFamily: fuente.medium, color: colors.textDark },
-  rejilla: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginTop: 8 },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 },
   opcion: { width: '31.5%', alignItems: 'center', paddingVertical: 8, borderRadius: radius.lg, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card },
   opcionActiva: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  dueno: { fontSize: 10, color: colors.textMuted, fontFamily: fuente.medium },
   opcionTexto: { fontSize: 11.5, color: colors.textDark, marginTop: 2, fontFamily: fuente.medium },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.borderOnDark, backgroundColor: colors.card },

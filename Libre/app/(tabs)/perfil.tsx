@@ -110,9 +110,8 @@ export default function PerfilScreen() {
     const edadLimpia = parseInt(edad, 10);
     const edadFinal = Number.isNaN(edadLimpia) ? null : Math.min(120, Math.max(0, edadLimpia));
     await actualizarPerfil({
-      id: perfil.id,
+      ...perfil,
       nombre: nombre.trim() || perfil.nombre,
-      avatar: perfil.avatar,
       edad: edadFinal,
       intolerancias,
       toleraSinLactosa,
@@ -146,7 +145,7 @@ export default function PerfilScreen() {
         <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.yo}>
             <Pressable onPress={() => router.push('/mascota')} hitSlop={6}>
-              <Avatar valor={perfil.avatar} tamano={110} />
+              <Avatar valor={perfil.avatar} accesorio={perfil.accesorio} tamano={120} />
             </Pressable>
             <View style={{ flex: 1 }}>
               <Text style={styles.yoNombre}>{nombre || perfil.nombre}</Text>

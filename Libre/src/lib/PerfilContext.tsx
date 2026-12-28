@@ -22,6 +22,8 @@ interface PerfilContextValue {
   /** Crea un perfil nuevo y lo activa. Devuelve null si se alcanzó el máximo. */
   anadirPerfil: (nombre: string) => Promise<Perfil | null>;
   eliminarPerfil: (id: string) => Promise<void>;
+  /** Cambia la mascota del perfil activo. Si la tenía otro perfil, se las intercambian. */
+  elegirMascota: (avatar: string) => Promise<void>;
 }
 
 const PerfilContext = createContext<PerfilContextValue | undefined>(undefined);
@@ -91,6 +93,21 @@ export function PerfilProvider({ children }: { children: React.ReactNode }) {
 
   const perfil = almacen.perfiles.find((p) => p.id === almacen.activoId) ?? almacen.perfiles[0];
 
+  const elegirMascota = useCallback(
+    (avatar: string) => {
+      const mia = { avatar: perfil.avatar, accesorio: perfil.accesorio, nombreMascota: perfil.nombreMascota };
+      const otro = almacen.perfiles.find((p) => p.id !== perfil.id && p.avatar === avatar);
+      const nueva = otro
+        ? { avatar, accesorio: otro.accesorio, nombreMascota: otro.nombreMascota }
+        : { avatar, accesorio: mia.accesorio, nombreMascota: mia.nombreMascota };
+      return aplicar({
+        ...almacen,
+        perfiles: almacen.perfiles.map((p) => (p.id === perfil.id ? { ...p, ...nueva } : p.id === otro?.id ? { ...p, ...mia } : p)),
+      });
+    },
+    [almacen, aplicar, perfil]
+  );
+
   return (
     <PerfilContext.Provider
       value={{
@@ -101,6 +118,7 @@ export function PerfilProvider({ children }: { children: React.ReactNode }) {
         cambiarPerfil,
         anadirPerfil,
         eliminarPerfil,
+        elegirMascota,
       }}
     >
       {children}

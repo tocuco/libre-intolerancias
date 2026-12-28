@@ -10,20 +10,20 @@ import { Platform, ViewStyle } from 'react-native';
  */
 export const colors = {
   // Fondos y superficies
-  bg: '#F6FAF9',
+  bg: '#F5FBFA',
   bgAlt: '#EEF6F4',
   surface2: '#F2F7F6',
   card: '#FFFFFF',
 
   // Marca
-  accent: '#20A08C',
-  accentSoft: '#DDF2EE',
-  accentDeep: '#1F6F66',
+  accent: '#0DB49B',
+  accentSoft: '#D3F6EF',
+  accentDeep: '#0C7566',
   logo: '#58BCAB',
   logoClaro: '#9ADBCD',
   coral: '#FF6F5B',
-  lavanda: '#7A4E86',
-  frambuesa: '#D4607F',
+  lavanda: '#8B46C8',
+  frambuesa: '#EC4C82',
   frambuesaSoft: '#FCE8ED',
   melocoton: '#FFC3A6',
   crema: '#FFF8F3',

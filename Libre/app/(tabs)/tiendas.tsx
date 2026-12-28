@@ -27,7 +27,6 @@ import {
   textoUltimaOpinion,
 } from '../../src/lib/comunidad';
 import { ScrollView as Fila } from 'react-native-gesture-handler';
-import Deslizable from '../../src/components/Deslizable';
 import Aparece from '../../src/components/Aparece';
 import SoftPressable from '../../src/components/SoftPressable';
 import BarraBusqueda from '../../src/components/BarraBusqueda';
@@ -329,64 +328,8 @@ export default function TiendasScreen() {
   const km = seleccion && usuario ? distanciaKm(usuario.lat, usuario.lon, seleccion.lat, seleccion.lon) : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <SobreTeclado>
-      <Deslizable style={styles.cabecera}>
-        <Text style={styles.titulo}>{modo === 'supermercados' ? 'Dónde comprar' : 'Dónde comer'}</Text>
-        <View style={styles.selectorModo}>
-          <SoftPressable
-            style={[styles.modoBtn, modo === 'supermercados' && styles.modoBtnActivo]}
-            onPress={() => setModo('supermercados')}
-            haptica
-          >
-            <Icono nombre="store" tamano={16} color={modo === 'supermercados' ? '#fff' : colors.textMutedOnDark} grosor={2.1} />
-            <Text style={[styles.modoTexto, modo === 'supermercados' && styles.modoTextoActivo]}>Tiendas</Text>
-          </SoftPressable>
-          <SoftPressable
-            style={[styles.modoBtn, modo === 'restaurantes' && styles.modoBtnActivo]}
-            onPress={() => setModo('restaurantes')}
-            haptica
-          >
-            <Icono nombre="pot" tamano={16} color={modo === 'restaurantes' ? '#fff' : colors.textMutedOnDark} grosor={2.1} />
-            <Text style={[styles.modoTexto, modo === 'restaurantes' && styles.modoTextoActivo]}>Restaurantes</Text>
-          </SoftPressable>
-        </View>
-        {modo === 'restaurantes' && (
-          <Fila horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip texto="Todos" activo={!dieta} onPress={() => setDieta(null)} />
-            {FILTROS_DIETA.map((d) => (
-              <Chip key={d.id} texto={d.texto} activo={dieta === d.id} onPress={() => setDieta(dieta === d.id ? null : d.id)} />
-            ))}
-          </Fila>
-        )}
-        {modo === 'restaurantes' && (
-          <View style={styles.leyenda}>
-            {(['reciente', 'antigua', 'web', 'sin_datos'] as const).map((f) => (
-              <View key={f} style={styles.leyendaItem}>
-                <View style={[styles.leyendaPunto, { backgroundColor: FIABILIDAD_INFO[f].color }]} />
-                <Text style={styles.leyendaTexto}>{FIABILIDAD_INFO[f].leyenda}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-        {modo === 'supermercados' && (
-          <Fila horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip texto="Todas" activo={filtro === null} onPress={() => setFiltro(null)} />
-            {[...FILTROS_DIETA.filter((d) => d.id !== 'vegetariano'), { id: 'dietetica', texto: 'Dietética y eco' }, { id: 'panaderia', texto: 'Panaderías' }].map((f) => (
-              <Chip key={f.id} texto={f.texto} activo={filtro === f.id} onPress={() => setFiltro(filtro === f.id ? null : f.id)} />
-            ))}
-            {CADENAS.filter((c) => c.id !== 'otros').map((c) => (
-              <Chip
-                key={c.id}
-                texto={c.nombre}
-                color={c.color}
-                activo={filtro === c.id}
-                onPress={() => setFiltro(filtro === c.id ? null : c.id)}
-              />
-            ))}
-          </Fila>
-        )}
-      </Deslizable>
 
       <View style={{ flex: 1 }}>
         {WebView ? (
@@ -433,6 +376,43 @@ export default function TiendasScreen() {
                     ? 'Aún no hay información aquí. Busca un sitio y deja la primera reseña'
                     : `${restaurantes.length} locales ${verTodos && !dieta ? 'por aquí' : 'con opciones'}`)}
           </Text>
+        </View>
+
+        {/* Controles flotando sobre el mapa */}
+        <View style={styles.arriba} pointerEvents="box-none">
+          <View style={styles.filaModo} pointerEvents="box-none">
+            <SoftPressable style={styles.inicio} onPress={() => router.navigate('/')} haptica accessibilityLabel="Volver al inicio">
+              <Icono nombre="home" tamano={22} color={colors.accentDeep} grosor={2.2} />
+            </SoftPressable>
+            <View style={styles.selectorModo}>
+              {([['restaurantes', 'Comer', 'pot'], ['supermercados', 'Comprar', 'store']] as const).map(([id, texto, icono]) => (
+                <Pressable key={id} style={[styles.modoBtn, modo === id && styles.modoBtnActivo]} onPress={() => setModo(id)}>
+                  <Icono nombre={icono} tamano={16} color={modo === id ? '#fff' : colors.textMutedOnDark} grosor={2.1} />
+                  <Text style={[styles.modoTexto, modo === id && styles.modoTextoActivo]}>{texto}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <Fila horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {modo === 'restaurantes' ? (
+              <>
+                <Chip texto="Todos" activo={!dieta} onPress={() => setDieta(null)} />
+                {FILTROS_DIETA.map((d) => (
+                  <Chip key={d.id} texto={d.texto} activo={dieta === d.id} onPress={() => setDieta(dieta === d.id ? null : d.id)} />
+                ))}
+              </>
+            ) : (
+              <>
+                <Chip texto="Todas" activo={filtro === null} onPress={() => setFiltro(null)} />
+                {[...FILTROS_DIETA.filter((d) => d.id !== 'vegetariano'), { id: 'dietetica', texto: 'Dietética y eco' }, { id: 'panaderia', texto: 'Panaderías' }].map((f) => (
+                  <Chip key={f.id} texto={f.texto} activo={filtro === f.id} onPress={() => setFiltro(filtro === f.id ? null : f.id)} />
+                ))}
+                {CADENAS.filter((c) => c.id !== 'otros').map((c) => (
+                  <Chip key={c.id} texto={c.nombre} color={c.color} activo={filtro === c.id} onPress={() => setFiltro(filtro === c.id ? null : c.id)} />
+                ))}
+              </>
+            )}
+          </Fila>
         </View>
 
         {modo === 'restaurantes' && resultados && (
@@ -522,6 +502,7 @@ export default function TiendasScreen() {
                 <Text style={styles.hojaMeta}>
                   {[restSel.tipo_cocina, restSel.ciudad].filter(Boolean).join(' · ') || 'Restaurante de la comunidad'}
                 </Text>
+                <Text style={styles.hojaMeta}>{FIABILIDAD_INFO[fiabilidad(restSel)].leyenda}</Text>
                 {restSel.num_valoraciones > 0 ? (
                   <Text style={styles.hojaMeta}>
                     {`${restSel.media_estrellas.toFixed(1)} de 5 · ${restSel.num_valoraciones} valoración${
@@ -610,19 +591,11 @@ function Chip({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  cabecera: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
-  titulo: { fontSize: 23, fontFamily: fuente.titulo, color: colors.textOnDark, marginBottom: 10 },
-  selectorModo: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  modoBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 7,
-    paddingVertical: 9,
-    borderRadius: radius.pill,
-    backgroundColor: colors.bgAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  arriba: { position: 'absolute', top: 8, left: 0, right: 0, gap: 6 },
+  filaModo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
+  inicio: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...sombra },
+  selectorModo: { flex: 1, flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.pill, backgroundColor: '#FFFFFF', ...sombra },
+  modoBtn: { flex: 1, flexDirection: 'row', gap: 6, paddingVertical: 7, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   modoBtnActivo: { backgroundColor: colors.accent },
   modoTexto: { color: colors.textMutedOnDark, fontSize: 13, fontWeight: '700' },
   modoTextoActivo: { color: '#fff' },
@@ -640,7 +613,7 @@ const styles = StyleSheet.create({
     ...sombra,
   },
   botonAnadirTexto: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  filaBusqueda: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6 },
+  filaBusqueda: { flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 },
   botonGps: {
     width: 64,
     height: 64,
@@ -649,22 +622,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgAlt,
     borderRadius: radius.md,
   },
-  chips: { gap: 8, paddingTop: 10, paddingBottom: 4 },
-  leyenda: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingTop: 10 },
-  leyendaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  leyendaPunto: { width: 10, height: 10, borderRadius: 5 },
-  leyendaTexto: { color: colors.textMutedOnDark, fontSize: 11 },
+  chips: { gap: 6, paddingHorizontal: 10, paddingBottom: 6 },
   resultado: { flexDirection: 'row', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: colors.border },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: colors.bgAlt,
+    backgroundColor: '#FFFFFF',
   },
   chipTexto: { color: colors.textMutedOnDark, fontSize: 12, fontWeight: '600' },
   estado: {
     position: 'absolute',
-    top: 8,
+    top: 106,
     alignSelf: 'center',
     flexDirection: 'row',
     gap: 8,
@@ -676,7 +645,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     maxWidth: '92%',
   },
-  sinRed: { position: 'absolute', left: 16, right: 16, top: 70, backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, alignItems: 'center', gap: 6, ...sombra },
+  sinRed: { position: 'absolute', left: 16, right: 16, top: 150, backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, alignItems: 'center', gap: 6, ...sombra },
   sinRedTitulo: { fontSize: 15, fontFamily: fuente.titulo, color: colors.textDark },
   sinRedTexto: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
   sinRedBoton: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 10, paddingHorizontal: 22, marginTop: 6 },

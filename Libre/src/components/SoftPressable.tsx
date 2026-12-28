@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Animated, Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { tono } from '../theme';
 import { sonar } from '../lib/sonido';
 
@@ -33,9 +34,13 @@ const CLAVES_EXTERIORES = new Set([
   'zIndex',
 ]);
 
+// La sombra va en la base del botón, no en la cara que se hunde
+const CLAVES_SOMBRA = ['shadowColor', 'shadowOpacity', 'shadowRadius', 'shadowOffset', 'elevation'];
+const GROSOR = 5;
+
 /**
- * Botón "burbuja": si tiene color de fondo se dibuja con relieve (borde inferior más oscuro), se hunde
- * al pulsar y vuelve rebotando.
+ * Botón "gominola": una base más oscura asoma por debajo de la cara de color, que lleva un brillo
+ * suave arriba. Al pulsar, la cara se hunde sobre la base y vuelve rebotando.
  */
 export default function SoftPressable({
   style,
@@ -43,6 +48,7 @@ export default function SoftPressable({
   escala = 0.96,
   haptica = false,
   relieve = true,
+  llenar = false,
   onPress,
   onPressIn,
   onPressOut,
@@ -55,6 +61,8 @@ export default function SoftPressable({
   haptica?: boolean;
   /** false = botón plano aunque tenga fondo */
   relieve?: boolean;
+  /** Ocupa todo el alto de su hueco. Solo si el contenedor tiene un alto definido por flex. */
+  llenar?: boolean;
 }) {
   const valor = useRef(new Animated.Value(1)).current;
   const animar = (a: number) =>
@@ -63,19 +71,17 @@ export default function SoftPressable({
   const plano = (StyleSheet.flatten(style) ?? {}) as Record<string, unknown>;
   const exterior: Record<string, unknown> = {};
   const interior: Record<string, unknown> = {};
-  for (const k of Object.keys(plano)) (CLAVES_EXTERIORES.has(k) ? exterior : interior)[k] = plano[k];
+  const sombra: Record<string, unknown> = {};
+  for (const k of Object.keys(plano)) {
+    (CLAVES_EXTERIORES.has(k) ? exterior : CLAVES_SOMBRA.includes(k) ? sombra : interior)[k] = plano[k];
+  }
 
   const fondo = interior.backgroundColor;
   const conRelieve = relieve && typeof fondo === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(fondo);
-  const volumen: ViewStyle | null = conRelieve
-    ? {
-        borderBottomWidth: 4,
-        borderBottomColor: tono(fondo as string, -0.2),
-        borderTopWidth: 1.5,
-        borderTopColor: tono(fondo as string, 0.45),
-      }
-    : null;
-  const hundir = valor.interpolate({ inputRange: [escala, 1], outputRange: [conRelieve ? 3 : 0, 0] });
+  const curva = typeof interior.borderRadius === 'number' ? interior.borderRadius : 0;
+  // Sin flexGrow salvo que haga falta: en el móvil, React Native estiraba el botón hasta llenar la pantalla
+  const estirar = llenar || exterior.height != null ? { flexGrow: 1 } : null;
+  const hundir = valor.interpolate({ inputRange: [escala, 1], outputRange: [GROSOR - 1, 0] });
 
   return (
     <Pressable
@@ -84,7 +90,7 @@ export default function SoftPressable({
         if (haptica) sonar('toque');
         onPress?.(e);
       }}
-      style={exterior as ViewStyle}
+      style={[exterior as ViewStyle, llenar && { flexGrow: 1 }]}
       onPressIn={(e) => {
         animar(escala);
         if (haptica) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -95,12 +101,28 @@ export default function SoftPressable({
         onPressOut?.(e);
       }}
     >
-      {/* Sin flexGrow salvo con alto fijo: en el móvil, React Native estiraba el botón hasta llenar la pantalla */}
-      <Animated.View
-        style={[interior as ViewStyle, volumen, exterior.height != null && { flexGrow: 1 }, { transform: [{ translateY: hundir }, { scale: valor }] }]}
-      >
-        {children}
-      </Animated.View>
+      {conRelieve ? (
+        <Animated.View
+          style={[sombra as ViewStyle, estirar, { backgroundColor: tono(fondo as string, -0.22), borderRadius: curva, paddingBottom: GROSOR, transform: [{ scale: valor }] }]}
+        >
+          <Animated.View style={[interior as ViewStyle, estirar, { transform: [{ translateY: hundir }] }]}>
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']}
+              style={[styles.brillo, { borderTopLeftRadius: curva, borderTopRightRadius: curva }]}
+            />
+            {children}
+          </Animated.View>
+        </Animated.View>
+      ) : (
+        <Animated.View style={[interior as ViewStyle, sombra as ViewStyle, estirar, { transform: [{ scale: valor }] }]}>
+          {children}
+        </Animated.View>
+      )}
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  brillo: { position: 'absolute', left: 0, right: 0, top: 0, height: '55%' },
+});

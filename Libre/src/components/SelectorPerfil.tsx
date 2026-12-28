@@ -35,22 +35,26 @@ export default function SelectorPerfil() {
 
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} style={styles.scroll}>
-        {perfiles.map((p) => (
-          <SoftPressable key={p.id} onPress={() => cambiarPerfil(p.id)} style={[styles.chip, p.id === perfil.id && styles.chipActivo]}>
-            {p.id === perfil.id ? <Mascota valor={p.avatar} tamano={44} reactiva={false} /> : <Avatar valor={p.avatar} tamano={44} />}
-            <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]} numberOfLines={1}>{p.nombre}</Text>
-          </SoftPressable>
-        ))}
+      <View style={styles.barra}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} style={styles.scroll}>
+          {perfiles.map((p) => (
+            <SoftPressable key={p.id} onPress={() => cambiarPerfil(p.id)} style={[styles.chip, p.id === perfil.id && styles.chipActivo]}>
+              {p.id === perfil.id ? (
+                <Mascota valor={p.avatar} accesorio={p.accesorio} tamano={50} reactiva={false} />
+              ) : (
+                <Avatar valor={p.avatar} accesorio={p.accesorio} tamano={50} />
+              )}
+              <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]} numberOfLines={1}>{p.nombre}</Text>
+            </SoftPressable>
+          ))}
+        </ScrollView>
         {perfiles.length < MAX_PERFILES && (
-          <SoftPressable onPress={() => setNuevo(true)} style={styles.chip} haptica>
-            <View style={styles.mas}>
-              <Icono nombre="plus" tamano={22} color={colors.accentDeep} grosor={2.6} />
-            </View>
-            <Text style={styles.texto}>Añadir</Text>
+          <SoftPressable onPress={() => setNuevo(true)} style={styles.anadir} haptica>
+            <Icono nombre="plus" tamano={22} color="#fff" grosor={2.8} />
+            <Text style={styles.anadirTexto}>Añadir{'\n'}perfil</Text>
           </SoftPressable>
         )}
-      </ScrollView>
+      </View>
 
       <Modal visible={nuevo} transparent animationType="fade" onRequestClose={() => setNuevo(false)}>
         <KeyboardAvoidingView style={styles.fondo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -86,7 +90,8 @@ export default function SelectorPerfil() {
 
 const styles = StyleSheet.create({
   // flexShrink: 0 evita que la lista de abajo, al llenarse, aplaste esta fila de chips.
-  scroll: { flexGrow: 0, flexShrink: 0 },
+  barra: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   // paddingVertical da holgura para que el ScrollView horizontal no recorte los chips por abajo.
   fila: { gap: 8, alignItems: 'center', paddingVertical: 3 },
   chip: {
@@ -99,7 +104,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   chipActivo: { backgroundColor: colors.accent },
-  mas: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  anadir: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.lg, backgroundColor: '#8B5CF6' },
+  anadirTexto: { color: '#fff', fontSize: 11.5, fontWeight: '700', lineHeight: 14, textAlign: 'center' },
   // lineHeight explícito evita que se corten los descendentes ("p" de perfil) en Android.
   texto: { color: colors.textDark, fontSize: 11.5, fontWeight: '600', lineHeight: 15, maxWidth: 76 },
   textoActivo: { color: '#fff' },

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,12 +19,12 @@ type Boton = { icono: NombreIcono; titulo: string; sub: string; ruta: string; co
 
 /** Los seis accesos de la app, en dos columnas. Escanear va aparte, más grande. */
 const BOTONES: Boton[] = [
-  { icono: 'pin', titulo: 'Dónde comer', sub: 'Mapa con reseñas', ruta: '/tiendas', color: '#B3345F', fondo: '#FCE4EB' },
-  { icono: 'search', titulo: 'Productos', sub: 'Con alérgenos', ruta: '/productos', color: '#1F6F66', fondo: '#DDF2EE' },
-  { icono: 'pot', titulo: 'Recetas', sub: 'Ideas para hoy', ruta: '/recetas', color: '#A5600D', fondo: '#FFEBC7' },
-  { icono: 'list', titulo: 'Mi lista', sub: 'La compra', ruta: '/lista', color: '#4E6B1F', fondo: '#E7F4D8' },
-  { icono: 'user', titulo: 'Mi perfil', sub: 'Intolerancias', ruta: '/perfil', color: '#7A4E86', fondo: '#EEE3F5' },
-  { icono: 'more', titulo: 'Más', sub: 'Etiquetas y ayuda', ruta: '/mas', color: '#43586B', fondo: '#E7EDF3' },
+  { icono: 'pin', titulo: 'Dónde comer', sub: 'Mapa con reseñas', ruta: '/tiendas', color: '#C81E5C', fondo: '#FFD6E5' },
+  { icono: 'search', titulo: 'Productos', sub: 'Con alérgenos', ruta: '/productos', color: '#0A7A68', fondo: '#C5F2E8' },
+  { icono: 'pot', titulo: 'Recetas', sub: 'Ideas para hoy', ruta: '/recetas', color: '#A85A00', fondo: '#FFE3A8' },
+  { icono: 'list', titulo: 'Mi lista', sub: 'La compra', ruta: '/lista', color: '#3F7A0E', fondo: '#DBF3BD' },
+  { icono: 'user', titulo: 'Mi perfil', sub: 'Intolerancias', ruta: '/perfil', color: '#7A2FB0', fondo: '#EAD9FF' },
+  { icono: 'more', titulo: 'Más', sub: 'Etiquetas y ayuda', ruta: '/mas', color: '#1D5FA8', fondo: '#D3E7FF' },
 ];
 
 /**
@@ -33,6 +33,8 @@ const BOTONES: Boton[] = [
 export default function InicioScreen() {
   const { perfil } = usePerfil();
   const { reaccionar } = useMascota();
+  // En pantallas bajas se quita el subtítulo de los botones para que quepa todo sin desplazar
+  const compacto = useWindowDimensions().height < 800;
   const resumen = perfil.intolerancias.slice(0, 3).map(nombreIntolerancia).join(' · ');
   const hora = new Date().getHours();
   const saludo = hora < 6 ? 'Buenas noches' : hora < 13 ? 'Buenos días' : hora < 21 ? 'Buenas tardes' : 'Buenas noches';
@@ -43,13 +45,13 @@ export default function InicioScreen() {
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filas = [BOTONES.slice(0, 3), BOTONES.slice(3, 6)];
+  const filas = [BOTONES.slice(0, 2), BOTONES.slice(2, 4), BOTONES.slice(4, 6)];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false} bounces={false}>
         <Aparece>
-          <LinearGradient colors={['#D6F1EB', '#EDE6FA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+          <LinearGradient colors={['#C2F3E9', '#EBDBFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <View style={styles.heroTexto}>
               <View style={styles.saludoFila}>
                 <Marca tamano={20} />
@@ -71,7 +73,7 @@ export default function InicioScreen() {
               )}
             </View>
             <Pressable onPress={() => reaccionar('toque')} hitSlop={8} style={styles.heroMascota}>
-              <Mascota valor={perfil.avatar} tamano={104} />
+              <Mascota valor={perfil.avatar} accesorio={perfil.accesorio} tamano={compacto ? 100 : 132} />
             </Pressable>
           </LinearGradient>
         </Aparece>
@@ -112,16 +114,17 @@ export default function InicioScreen() {
               {fila.map((b) => (
                 <Aparece key={b.ruta} style={styles.celda}>
                   <SoftPressable
+                    llenar
                     style={[styles.boton, { backgroundColor: b.fondo }]}
                     onPress={() => router.push(b.ruta as never)}
                     escala={0.96}
                     haptica
                   >
-                    <View style={styles.botonIcono}>
-                      <Icono nombre={b.icono} tamano={23} color={b.color} grosor={2.2} />
+                    <View style={[styles.botonIcono, compacto && styles.botonIconoCompacto]}>
+                      <Icono nombre={b.icono} tamano={compacto ? 27 : 32} color={b.color} grosor={2.2} />
                     </View>
                     <Text style={[styles.botonTitulo, { color: b.color }]} numberOfLines={1} adjustsFontSizeToFit>{b.titulo}</Text>
-                    <Text style={styles.botonSub} numberOfLines={1} adjustsFontSizeToFit>{b.sub}</Text>
+                    {!compacto && <Text style={styles.botonSub} numberOfLines={1} adjustsFontSizeToFit>{b.sub}</Text>}
                   </SoftPressable>
                 </Aparece>
               ))}
@@ -136,7 +139,7 @@ export default function InicioScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   // El ScrollView solo actúa en pantallas muy pequeñas o con la letra del sistema muy grande
-  contenido: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, gap: 8 },
+  contenido: { flexGrow: 1, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8, gap: 9 },
   hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, paddingVertical: 6, paddingLeft: 14, paddingRight: 6 },
   heroTexto: { flex: 1, paddingRight: 4 },
   saludoFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -161,7 +164,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#E5567D',
+    backgroundColor: '#F23F7A',
     borderRadius: radius.lg,
     paddingVertical: 9,
     paddingHorizontal: 12,
@@ -171,7 +174,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#20A08C',
+    backgroundColor: '#0DB49B',
     borderRadius: radius.lg,
     paddingVertical: 9,
     paddingHorizontal: 12,
@@ -180,11 +183,13 @@ const styles = StyleSheet.create({
   escanearIcono: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   escanearTitulo: { color: '#fff', fontSize: 16, fontFamily: fuente.titulo, lineHeight: 20 },
   escanearSub: { color: 'rgba(255,255,255,0.95)', fontSize: 11.5 },
-  panel: { gap: 8 },
-  fila: { flexDirection: 'row', gap: 8 },
+  // El panel se reparte el alto que sobra: los botones crecen con la pantalla
+  panel: { flexGrow: 1, gap: 8 },
+  fila: { flexGrow: 1, flexDirection: 'row', gap: 10, minHeight: 80 },
   celda: { flex: 1 },
-  boton: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: radius.lg, paddingHorizontal: 4, paddingVertical: 9, ...sombraSuave },
-  botonIcono: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  botonTitulo: { fontSize: 13, fontFamily: fuente.titulo, lineHeight: 17 },
-  botonSub: { fontSize: 10, color: 'rgba(34,58,55,0.75)' },
+  boton: { alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.lg, paddingHorizontal: 6, paddingVertical: 5, ...sombraSuave },
+  botonIcono: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  botonIconoCompacto: { width: 40, height: 40 },
+  botonTitulo: { fontSize: 17, fontFamily: fuente.titulo, lineHeight: 21 },
+  botonSub: { fontSize: 11.5, color: 'rgba(34,58,55,0.75)' },
 });

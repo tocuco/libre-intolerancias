@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import type { Accesorio, Estado } from '../components/Avatar';
+import type { Estado } from '../components/Avatar';
 import { activarSonidos, sonar, Sonido } from './sonido';
 
 /**
  * La mascota acompaña al usuario por toda la app y reacciona, sin palabras, a lo que hace.
- * Las reacciones están elegidas para cada situación; el usuario solo decide su nombre, su aspecto
- * y si quiere que reaccione.
+ * Las reacciones están elegidas para cada situación; aquí van los ajustes comunes (reacciones,
+ * vibración y sonidos). El nombre, el aspecto y los complementos son de cada perfil.
  */
 export type Anim = 'ninguna' | 'saltar' | 'temblar' | 'inclinar' | 'latir' | 'caer' | 'girar';
 export type Evento =
@@ -58,15 +58,12 @@ const AL_TOCAR: Reaccion[] = [
 ];
 
 export interface ConfigMascota {
-  /** Vacío = el nombre del personaje */
-  nombre: string;
-  accesorio: Accesorio;
   reacciones: boolean;
   vibracion: boolean;
   sonidos: boolean;
 }
 
-export const CONFIG_INICIAL: ConfigMascota = { nombre: '', accesorio: 'ninguno', reacciones: true, vibracion: true, sonidos: true };
+export const CONFIG_INICIAL: ConfigMascota = { reacciones: true, vibracion: true, sonidos: true };
 
 const CLAVE = 'libre:mascota';
 const DURACION_MS = 2600;
@@ -105,8 +102,6 @@ export function MascotaProvider({ children }: { children: ReactNode }) {
         if (!raw) return;
         const g = JSON.parse(raw) as Partial<ConfigMascota>;
         setConfig({
-          nombre: typeof g.nombre === 'string' ? g.nombre : '',
-          accesorio: g.accesorio ?? 'ninguno',
           reacciones: g.reacciones !== false,
           vibracion: g.vibracion !== false,
           sonidos: g.sonidos !== false,

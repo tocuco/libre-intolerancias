@@ -43,7 +43,8 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Inicio', headerShown: false }} />
       <Tabs.Screen name="productos" options={{ title: 'Productos' }} />
-      <Tabs.Screen name="tiendas" options={{ title: 'Mapa' }} />
+      {/* Sin cabecera: el mapa ocupa toda la pantalla y lleva su propio botón de inicio */}
+      <Tabs.Screen name="tiendas" options={{ title: 'Mapa', headerShown: false }} />
       <Tabs.Screen name="recetas" options={{ title: 'Recetas' }} />
       <Tabs.Screen name="perfil" options={{ title: 'Mi perfil' }} />
       <Tabs.Screen name="mas" options={{ title: 'Más' }} />

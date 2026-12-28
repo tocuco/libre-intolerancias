@@ -19,7 +19,7 @@ export const MAPA_HTML = `<!doctype html>
 <style>
   html,body,#m{height:100%;margin:0;background:#F5F3EF;overflow:hidden}
   #m{-webkit-tap-highlight-color:transparent;font-family:Poppins,Roboto,sans-serif}
-  #modo{position:absolute;right:12px;top:48px;z-index:10;border:0;border-radius:999px;padding:8px 14px;
+  #modo{position:absolute;right:12px;bottom:84px;z-index:10;border:0;border-radius:999px;padding:8px 14px;
     background:#fff;color:#182B24;font:600 12px Poppins,Roboto,sans-serif;box-shadow:0 2px 8px rgba(24,43,36,.2)}
   .maplibregl-ctrl-attrib{font-size:8px !important;background:rgba(255,255,255,.7) !important}
 </style>
