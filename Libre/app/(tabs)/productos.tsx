@@ -4,7 +4,7 @@ import { View, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PRODUCTOS, Producto } from '../../src/data/productos';
 import { CADENAS } from '../../src/data/cadenas';
 import { DIETAS, DietaId, cumpleDietas } from '../../src/data/intolerancias';
@@ -77,6 +77,14 @@ export default function ProductosScreen() {
   const { perfil } = usePerfil();
   const [texto, setTexto] = useState('');
   const [textoBuscado, setTextoBuscado] = useState('');
+  // Lo que se escribe en el buscador del inicio o de la lista llega aquí
+  const { q, t } = useLocalSearchParams<{ q?: string; t?: string }>();
+  useEffect(() => {
+    if (q === undefined) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTexto(q);
+    setTextoBuscado(q);
+  }, [q, t]);
   const [verFiltros, setVerFiltros] = useState(false);
   const [estado, setEstado] = useState(perfil.intolerancias.length > 0 ? 'sin_no_aptos' : 'todos');
   const [categoria, setCategoria] = useState('todas');

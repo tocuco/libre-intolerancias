@@ -9,6 +9,7 @@
  * se puede migrar este id.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { olvidarFavoritos } from './favoritos';
 import { CATALOGO_API_URL, SERVIDOR_ACTIVO } from '../config';
 import type { Aspecto } from '../components/Avatar';
 import { IntoleranciaId } from '../data/intolerancias';
@@ -240,7 +241,8 @@ export async function borrarMisDatos(): Promise<boolean> {
       enServidor = false;
     }
   }
-  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales', 'libre:experiencias']);
+  olvidarFavoritos();
+  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales', 'libre:experiencias', 'libre:favoritos']);
   usuarioMem = null;
   return enServidor;
 }

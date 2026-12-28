@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from './Texto';
+import Flotando from './Flotando';
 import type { Producto } from '../data/productos';
 import { emojiProducto, tinteProducto } from '../lib/imagenProducto';
 import { radius } from '../theme';
@@ -32,6 +33,7 @@ export default function FotoProducto({
         style,
       ]}
     >
+      <Flotando alto={alto}>
       {conFoto ? (
         <Image
           source={producto.imagen}
@@ -44,6 +46,7 @@ export default function FotoProducto({
       ) : (
         <Text style={{ fontSize: typeof tamano === 'number' ? tamano * 0.5 : 64 }}>{emojiProducto(producto)}</Text>
       )}
+      </Flotando>
     </View>
   );
 }

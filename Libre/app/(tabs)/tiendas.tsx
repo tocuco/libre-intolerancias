@@ -33,6 +33,8 @@ import SoftPressable from '../../src/components/SoftPressable';
 import BarraBusqueda from '../../src/components/BarraBusqueda';
 import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono from '../../src/components/Icono';
+import Corazon from '../../src/components/Corazon';
+import { useFavoritos } from '../../src/lib/favoritos';
 import { colors, fuente, radius, sombra } from '../../src/theme';
 import { VIEWBOX_LANZAMIENTO } from '../../src/config';
 import { DietaLocal, MAX_MARCADORES, actualizarZona, resumenZonas } from '../../src/lib/datosLocales';
@@ -89,6 +91,12 @@ const colorApto = (e: string) =>
 
 export default function TiendasScreen() {
   const { perfil } = usePerfil();
+  const favoritos = useFavoritos();
+  // Los favoritos van en su propia capa: se ven siempre, sin agrupar ni filtrar
+  const marcasFavoritos = useMemo(
+    () => (favoritos.map((f) => [f.id, f.lat, f.lon, f.nombre.slice(0, 36)])),
+    [favoritos]
+  );
   const web = useRef<WebViewType>(null);
   const listo = useRef(false);
   const ultimosMarcadores = useRef('');
@@ -174,6 +182,11 @@ export default function TiendasScreen() {
     ultimosMarcadores.current = texto;
     run(`setTiendas(${texto})`);
   }, [marcadores]);
+
+  useEffect(() => {
+    if (!listo.current) return;
+    run(`setFavoritos(${JSON.stringify(modo === 'restaurantes' ? marcasFavoritos : [])})`);
+  }, [marcasFavoritos, modo]);
 
   useEffect(() => {
     if (!listo.current) return;
@@ -294,16 +307,17 @@ export default function TiendasScreen() {
         ultimosMarcadores.current = JSON.stringify(marcadores);
         run(`setTiendas(${ultimosMarcadores.current})`);
         run(`setZonas(${JSON.stringify(lejos ? resumenZonas(modo) : [])})`);
+        run(`setFavoritos(${JSON.stringify(modo === 'restaurantes' ? marcasFavoritos : [])})`);
         centrarEnUsuario();
       } else if (m.type === 'bounds') {
         alCambiarBounds(m);
         buscarNovedades(m);
       } else if (m.type === 'select') {
         if (modo === 'supermercados') setSeleccion(tiendas.find((t) => t.id === m.id) ?? null);
-        else setRestSel((actual) => restaurantes.find((r) => r.id === m.id) ?? (actual?.id === m.id ? actual : null));
+        else setRestSel((actual) => restaurantes.find((r) => r.id === m.id) ?? favoritos.find((r) => r.id === m.id) ?? (actual?.id === m.id ? actual : null));
       }
     },
-    [alCambiarBounds, buscarNovedades, centrarEnUsuario, tiendas, restaurantes, modo, marcadores, lejos, reintentarMapa]
+    [alCambiarBounds, buscarNovedades, centrarEnUsuario, tiendas, restaurantes, modo, marcadores, lejos, reintentarMapa, favoritos, marcasFavoritos]
   );
 
   const buscarLugar = async () => {
@@ -574,7 +588,10 @@ export default function TiendasScreen() {
             <View style={styles.hojaCabecera}>
               <View style={[styles.punto, { backgroundColor: FIABILIDAD_INFO[fiabilidad(restSel)].color }]} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.hojaNombre}>{restSel.nombre}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Text style={[styles.hojaNombre, { flexShrink: 1 }]}>{restSel.nombre}</Text>
+                  <Corazon sitio={restSel} />
+                </View>
                 <Text style={styles.hojaMeta}>
                   {[restSel.tipo_cocina, restSel.ciudad].filter(Boolean).join(' · ') || 'Restaurante de la comunidad'}
                 </Text>
@@ -611,6 +628,13 @@ export default function TiendasScreen() {
                 <Text style={styles.analisisNota}>Según su web. Confírmalo siempre en el restaurante.</Text>
               </View>
             )}
+            <SoftPressable
+              haptica
+              style={[styles.boton, styles.botonClaro]}
+              onPress={() => router.push({ pathname: '/tarjeta', params: { sitio: restSel.nombre, tel: restSel.telefono ?? '' } })}
+            >
+              <Text style={[styles.botonTexto, { color: colors.accentDeep }]}>Avisar de mis intolerancias</Text>
+            </SoftPressable>
             <View style={styles.dosBotones}>
               <SoftPressable
                 haptica

@@ -14,6 +14,8 @@ import SelectorPerfil from '../../src/components/SelectorPerfil';
 import SoftPressable from '../../src/components/SoftPressable';
 import Mascota from '../../src/components/Mascota';
 import NombreModal from '../../src/components/NombreModal';
+import BuscadorProductos from '../../src/components/BuscadorProductos';
+import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono, { NombreIcono } from '../../src/components/Icono';
 import { colors, radius, sombraSuave, fuente } from '../../src/theme';
 
@@ -21,11 +23,9 @@ type Boton = { icono: NombreIcono; titulo: string; ruta: string; color: string; 
 
 const BOTONES: Boton[] = [
   { icono: 'pin', titulo: 'Dónde comer', ruta: '/tiendas', color: '#A8476A', fondo: '#F9E3EA' },
-  { icono: 'search', titulo: 'Productos', ruta: '/productos', color: '#2F7269', fondo: '#E0F1ED' },
   { icono: 'pot', titulo: 'Recetas', ruta: '/recetas', color: '#96662A', fondo: '#FBEDD3' },
   { icono: 'list', titulo: 'Mi lista', ruta: '/lista', color: '#587636', fondo: '#EBF3DE' },
   { icono: 'star', titulo: 'Comunidad', ruta: '/comunidad', color: '#A5572F', fondo: '#FCE7DC' },
-  { icono: 'shield', titulo: 'Camarero', ruta: '/tarjeta', color: '#8A3F3F', fondo: '#F8E2E2' },
   { icono: 'user', titulo: 'Mi perfil', ruta: '/perfil', color: '#6E568F', fondo: '#EEE8F7' },
   { icono: 'more', titulo: 'Más', ruta: '/mas', color: '#45678F', fondo: '#E5EDF8' },
 ];
@@ -74,10 +74,11 @@ export default function InicioScreen() {
     AsyncStorage.setItem(CLAVE_SALUDO, '1').catch(() => {});
   }
 
-  const filas = [0, 2, 4, 6].map((i) => BOTONES.slice(i, i + 2));
+  const filas = [0, 2, 4].map((i) => BOTONES.slice(i, i + 2));
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <SobreTeclado>
       <View style={styles.contenido}>
         <View style={styles.bienvenida}>
           <Pressable onPress={() => reaccionar('toque')} onLongPress={() => router.push('/mascota')} accessibilityLabel="Mi icono">
@@ -145,7 +146,10 @@ export default function InicioScreen() {
             </SoftPressable>
           </View>
         </View>
+
+        <BuscadorProductos />
       </View>
+      </SobreTeclado>
 
       {preguntar && (
         <NombreModal

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, TextInput, Modal, Alert, ActivityIndicator, Linking } from 'react-native';
 import { Text } from '../../src/components/Texto';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { INTOLERANCIAS, IntoleranciaId } from '../../src/data/intolerancias';
 import { usePerfil } from '../../src/lib/PerfilContext';
@@ -27,6 +27,7 @@ import Icono from '../../src/components/Icono';
 import SoftPressable from '../../src/components/SoftPressable';
 import Opiniones from '../../src/components/Opiniones';
 import Avatar from '../../src/components/Avatar';
+import Corazon from '../../src/components/Corazon';
 import Desplegable from '../../src/components/Desplegable';
 import { textoOfensivo } from '../../src/lib/moderacion';
 import IconoAlimento from '../../src/components/IconoAlimento';
@@ -250,7 +251,10 @@ export default function RestauranteScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.contenido}>
-        <Text style={styles.nombre}>{restaurante.nombre}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={[styles.nombre, { flexShrink: 1 }]}>{restaurante.nombre}</Text>
+          <Corazon sitio={restaurante} tamano={26} />
+        </View>
         <Text style={styles.meta}>
           {[restaurante.tipo_cocina, restaurante.ciudad, restaurante.direccion].filter(Boolean).join(' · ')}
         </Text>
@@ -322,6 +326,16 @@ export default function RestauranteScreen() {
             <Text style={styles.resumenTexto}>{restaurante.horario}</Text>
           </View>
         ) : null}
+
+        <View style={styles.filaAcciones}>
+          <Pressable
+            style={styles.accion}
+            onPress={() => router.push({ pathname: '/tarjeta', params: { sitio: restaurante.nombre, tel: restaurante.telefono ?? '' } })}
+          >
+            <Icono nombre="shield" tamano={18} color={colors.accent} />
+            <Text style={styles.accionTexto}>Avisar de mis intolerancias</Text>
+          </Pressable>
+        </View>
 
         {restaurante.telefono ? (
           <View style={styles.filaAcciones}>

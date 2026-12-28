@@ -51,6 +51,8 @@ export const MAPA_HTML = `<!doctype html>
   };
   var CUBIERTOS = 'M7 3v7a2 2 0 0 0 4 0V3M9 3v18M17 21V3c-2.2 1-3.5 3.5-3.5 7v3H17';
   var BOLSA = 'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1';
+  var CORAZON = 'M12 19C6 15 4 12.3 4 9.4C4 7.2 5.700 5.600 7.700 5.600C9.500 5.600 11 6.700 12 8.200C13 6.700 14.500 5.600 16.300 5.600C18.300 5.600 20 7.200 20 9.400C20 12.3 18 15 12 19Z';
+  var favoritos = [];
 
   var map = null, listo = false, baseIds = [], modoSatelite = false;
   var datos = {}, zonas = [], pendiente = null, seleccionado = null, usuario = null;
@@ -96,6 +98,7 @@ export const MAPA_HTML = `<!doctype html>
       baseIds = map.getStyle().layers.map(function(l){ return l.id; });
       map.addImage('cubiertos', icono(CUBIERTOS), {pixelRatio: 2});
       map.addImage('bolsa', icono(BOLSA), {pixelRatio: 2});
+      map.addImage('corazon', icono(CORAZON), {pixelRatio: 2});
 
       // Fotos de satélite (ocultas hasta que se pidan)
       map.addSource('sat', {type:'raster', tileSize:256, maxzoom:19,
@@ -105,6 +108,7 @@ export const MAPA_HTML = `<!doctype html>
 
       map.addSource('sitios', {type:'geojson', data:vacio(), cluster:true, clusterRadius:44, clusterMaxZoom:13});
       map.addSource('sel', {type:'geojson', data:vacio()});
+      map.addSource('favs', {type:'geojson', data:vacio()});
       map.addSource('zonas', {type:'geojson', data:vacio(), cluster:true, clusterRadius:52, clusterProperties:{n:['+',['get','n']]}});
       map.addSource('yo', {type:'geojson', data:vacio()});
 
@@ -137,6 +141,15 @@ export const MAPA_HTML = `<!doctype html>
         'text-offset':[0,1.7], 'text-max-width':9, 'text-allow-overlap':true},
         paint:{'text-color':'#0B6B53', 'text-halo-color':'#fff', 'text-halo-width':2}});
 
+      // Favoritos: siempre encima, con corazón, a cualquier distancia
+      map.addLayer({id:'fav', type:'circle', source:'favs', paint:{'circle-color':'#E8476A', 'circle-stroke-color':'#fff',
+        'circle-stroke-width':2.5, 'circle-radius':['interpolate',['linear'],['zoom'],5,9,14,13,16,16]}});
+      map.addLayer({id:'fav-icono', type:'symbol', source:'favs', layout:{'icon-image':'corazon', 'icon-allow-overlap':true,
+        'icon-ignore-placement':true, 'icon-size':1}});
+      map.addLayer({id:'fav-nombre', type:'symbol', source:'favs', minzoom:11, layout:{
+        'text-field':['get','nombre'], 'text-font':fuentes, 'text-size':12, 'text-anchor':'top', 'text-offset':[0,1.4], 'text-max-width':8},
+        paint:{'text-color':'#B22A4D', 'text-halo-color':'#fff', 'text-halo-width':2}});
+
       // Vista lejana: totales por zona (se suman al juntarse)
       map.addLayer({id:'zona', type:'circle', source:'zonas', paint:{
         'circle-color':'#20A08C', 'circle-stroke-color':'#fff', 'circle-stroke-width':2.5,
@@ -150,9 +163,9 @@ export const MAPA_HTML = `<!doctype html>
       // Toque: un margen generoso alrededor del dedo para acertar a los puntos pequeños
       map.on('click', function(e){
         var caja = [[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]];
-        var fs = map.queryRenderedFeatures(caja, {layers:['cluster', 'pin', 'zona']});
+        var fs = map.queryRenderedFeatures(caja, {layers:['fav', 'cluster', 'pin', 'zona']});
         if (!fs.length) return;
-        var f = fs[0];
+        var f = fs.filter(function(x){ return x.layer.id === 'fav'; })[0] || fs[0];
         if (f.layer.id === 'zona') {
           // Se va a la ciudad con más locales del círculo, lo bastante cerca para verlos uno a uno
           var ir = function(c){ map.easeTo({center:c, zoom:9.8, duration:600}); };
@@ -176,6 +189,7 @@ export const MAPA_HTML = `<!doctype html>
       if (pendiente) { window.setTiendas(pendiente); pendiente = null; }
       if (usuario) window.setUsuario(usuario[0], usuario[1]);
       window.setZonas(zonas);
+      window.setFavoritos(favoritos);
       enviar({type:'listo'});
       emitirBounds();
     });
@@ -190,6 +204,11 @@ export const MAPA_HTML = `<!doctype html>
     })});
     if (seleccionado) window.resaltar(seleccionado);
   };
+  window.setFavoritos = function(lista){
+    favoritos = lista;
+    if (!listo) return;
+    map.getSource('favs').setData({type:'FeatureCollection', features: lista.map(function(x){ return punto(x[2], x[1], {id:x[0], nombre:x[3]}); })});
+  };
   window.setZonas = function(lista){
     zonas = lista;
     if (!listo) return;
@@ -198,7 +217,7 @@ export const MAPA_HTML = `<!doctype html>
   window.resaltar = function(id){
     seleccionado = id;
     if (!listo) return;
-    var x = id && datos[id];
+    var x = id && (datos[id] || favoritos.filter(function(f){ return f[0] === id; }).map(function(f){ return [f[0], f[1], f[2], '', f[3]]; })[0]);
     map.getSource('sel').setData(x ? {type:'FeatureCollection', features:[punto(x[2], x[1], {nombre:x[4]})]} : vacio());
   };
   window.setUsuario = function(lat, lon){

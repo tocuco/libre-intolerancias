@@ -5,7 +5,7 @@ import type { Accesorio } from '../components/Avatar';
 const KEY = 'libre:perfil';
 const KEY_ALMACEN = 'libre:perfiles';
 
-export const MAX_PERFILES = 4;
+export const MAX_PERFILES = 8;
 export const ID_PRINCIPAL = 'principal';
 
 /** Iconos de perfil elegibles (dibujados en components/Avatar.tsx). Cada perfil tiene el suyo. */

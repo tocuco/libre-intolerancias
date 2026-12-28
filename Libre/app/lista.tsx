@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useListaCompra } from '../src/lib/ListaCompraContext';
 import SoftPressable from '../src/components/SoftPressable';
 import Icono from '../src/components/Icono';
+import BuscadorProductos from '../src/components/BuscadorProductos';
+import SobreTeclado from '../src/components/SobreTeclado';
 import { colors, radius, sombra } from '../src/theme';
 
 export default function ListaScreen() {
@@ -11,6 +13,7 @@ export default function ListaScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
+      <SobreTeclado>
       <View style={styles.contenido}>
         {items.length === 0 ? (
           <View style={styles.vacioBox}>
@@ -18,8 +21,8 @@ export default function ListaScreen() {
               <Icono nombre="list" tamano={30} color={colors.accent} grosor={2} />
             </View>
             <Text style={styles.vacio}>
-              Tu lista de la compra está vacía. Añade productos o ingredientes de recetas desde sus
-              fichas.
+              Tu lista de la compra está vacía. Busca productos abajo, o añade ingredientes desde las
+              recetas.
             </Text>
           </View>
         ) : (
@@ -57,7 +60,11 @@ export default function ListaScreen() {
             </SoftPressable>
           </>
         )}
+        <View style={styles.pie}>
+          <BuscadorProductos />
+        </View>
       </View>
+      </SobreTeclado>
     </SafeAreaView>
   );
 }
@@ -65,6 +72,7 @@ export default function ListaScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: 'transparent' },
   contenido: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
+  pie: { marginTop: 'auto', paddingBottom: 8 },
   vacioBox: { alignItems: 'center', marginTop: 70, paddingHorizontal: 20, gap: 16 },
   vacioIcono: {
     width: 64, height: 64, borderRadius: radius.xl,
