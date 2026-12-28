@@ -38,14 +38,14 @@ export default function SelectorPerfil() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fila} style={styles.scroll}>
         {perfiles.map((p) => (
           <SoftPressable key={p.id} onPress={() => cambiarPerfil(p.id)} style={[styles.chip, p.id === perfil.id && styles.chipActivo]}>
-            {p.id === perfil.id ? <Mascota valor={p.avatar} tamano={62} reactiva={false} /> : <Avatar valor={p.avatar} tamano={62} />}
+            {p.id === perfil.id ? <Mascota valor={p.avatar} tamano={44} reactiva={false} /> : <Avatar valor={p.avatar} tamano={44} />}
             <Text style={[styles.texto, p.id === perfil.id && styles.textoActivo]} numberOfLines={1}>{p.nombre}</Text>
           </SoftPressable>
         ))}
         {perfiles.length < MAX_PERFILES && (
           <SoftPressable onPress={() => setNuevo(true)} style={styles.chip} haptica>
             <View style={styles.mas}>
-              <Icono nombre="plus" tamano={28} color={colors.accentDeep} grosor={2.6} />
+              <Icono nombre="plus" tamano={22} color={colors.accentDeep} grosor={2.6} />
             </View>
             <Text style={styles.texto}>Añadir</Text>
           </SoftPressable>
@@ -91,17 +91,17 @@ const styles = StyleSheet.create({
   fila: { gap: 8, alignItems: 'center', paddingVertical: 3 },
   chip: {
     alignItems: 'center',
-    minWidth: 82,
-    paddingHorizontal: 8,
-    paddingTop: 6,
-    paddingBottom: 6,
+    minWidth: 64,
+    paddingHorizontal: 6,
+    paddingTop: 4,
+    paddingBottom: 4,
     borderRadius: radius.lg,
     backgroundColor: '#FFFFFF',
   },
   chipActivo: { backgroundColor: colors.accent },
-  mas: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  mas: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   // lineHeight explícito evita que se corten los descendentes ("p" de perfil) en Android.
-  texto: { color: colors.textDark, fontSize: 13, fontWeight: '700', lineHeight: 18, maxWidth: 90 },
+  texto: { color: colors.textDark, fontSize: 11.5, fontWeight: '600', lineHeight: 15, maxWidth: 76 },
   textoActivo: { color: '#fff' },
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 },
   caja: { backgroundColor: colors.bg, borderRadius: radius.xl, padding: 20, ...sombra },

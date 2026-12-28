@@ -7,6 +7,7 @@ import { cadenaDe } from '../data/cadenas';
 import indiceJson from '../data/osm/indice.json';
 import menciones from '../data/webEspana.json';
 import { CARGADORES } from './osmCargadores';
+import { descargarNovedades, leerDescargada } from './mapaActualizado';
 import { horarioEnCastellano, tipoDeLocal } from './castellano';
 import type { EstadoApto, RestauranteResumen } from './comunidad';
 import type { Tienda } from './supermercados';
@@ -33,6 +34,13 @@ interface Provincia {
   norte: number;
   oeste: number;
   este: number;
+  fecha: string;
+  tiendas: number;
+  locales: number;
+  llat?: number;
+  llon?: number;
+  tlat?: number;
+  tlon?: number;
 }
 interface Datos {
   fecha: string;
@@ -57,10 +65,32 @@ function cargar(cod: string): Datos | null {
   }
   const lector = CARGADORES[cod];
   if (!lector) return null;
-  const d = lector() as Datos;
+  // La descargada manda si es más nueva que la que trae la app
+  const nueva = leerDescargada<Datos>(cod);
+  const d = nueva && nueva.fecha > fechaIncluida(cod) ? nueva : (lector() as Datos);
   enMemoria.set(cod, d);
   if (enMemoria.size > MAX_EN_MEMORIA) enMemoria.delete(enMemoria.keys().next().value as string);
   return d;
+}
+
+const fechaIncluida = (cod: string) => indice.find((p) => p.cod === cod)?.fecha ?? '';
+
+/** Busca datos más nuevos de las casillas que toca la zona. true = han cambiado y hay que repintar. */
+export async function actualizarZona(z: Zona): Promise<boolean> {
+  const cods = casillasDe(z).map((p) => p.cod);
+  const cambiadas = await descargarNovedades(cods, (cod) => enMemoria.get(cod)?.fecha ?? fechaIncluida(cod));
+  cambiadas.forEach((c) => enMemoria.delete(c));
+  return cambiadas.length > 0;
+}
+
+/** [lat, lon, cuántos] por casilla, para los círculos de la vista lejana. */
+export function resumenZonas(tipo: 'restaurantes' | 'supermercados'): [number, number, number][] {
+  return indice.flatMap((p): [number, number, number][] => {
+    const n = tipo === 'restaurantes' ? p.locales : p.tiendas;
+    const lat = tipo === 'restaurantes' ? p.llat : p.tlat;
+    const lon = tipo === 'restaurantes' ? p.llon : p.tlon;
+    return n > 0 && lat != null && lon != null ? [[lat, lon, n]] : [];
+  });
 }
 
 /** Distancia (aprox., en grados) de un punto a una casilla; 0 si está dentro. */
@@ -71,16 +101,19 @@ function distanciaA(p: Provincia, lat: number, lon: number) {
 }
 
 /** Casillas que tocan la zona, las más cercanas a su centro primero. */
-function provinciasDe(z: Zona): Datos[] {
+function casillasDe(z: Zona): Provincia[] {
   const lat = (z.sur + z.norte) / 2;
   const lon = (z.oeste + z.este) / 2;
   return indice
     .filter((p) => p.sur <= z.norte && p.norte >= z.sur && p.oeste <= z.este && p.este >= z.oeste)
     .sort((a, b) => distanciaA(a, lat, lon) - distanciaA(b, lat, lon))
-    .slice(0, MAX_PROVINCIAS)
+    .slice(0, MAX_PROVINCIAS);
+}
+
+const provinciasDe = (z: Zona): Datos[] =>
+  casillasDe(z)
     .map((p) => cargar(p.cod))
     .filter((d): d is Datos => d !== null);
-}
 
 /** Casillas alrededor de un punto (para buscar por nombre). */
 function provinciasCercanas(lat: number, lon: number, n = 3): Datos[] {
@@ -101,8 +134,13 @@ const dentro = (f: Fila, z: Zona) =>
 
 /** Las filas más cercanas a un punto (distancia aproximada, suficiente para ordenar). */
 function cercanas(filas: Fila[], lat: number, lon: number, limite: number): Fila[] {
-  const d = (f: Fila) => (Number(f[1]) - lat) ** 2 + ((Number(f[2]) - lon) * 0.75) ** 2;
-  return filas.length <= limite ? filas : [...filas].sort((a, b) => d(a) - d(b)).slice(0, limite);
+  if (filas.length <= limite) return filas;
+  // La distancia se calcula una vez por fila, no en cada comparación
+  return filas
+    .map((f) => [(Number(f[1]) - lat) ** 2 + ((Number(f[2]) - lon) * 0.75) ** 2, f] as const)
+    .sort((a, b) => a[0] - b[0])
+    .slice(0, limite)
+    .map((x) => x[1]);
 }
 
 const enZona = (filas: Fila[], z: Zona, limite: number) =>
@@ -154,7 +192,8 @@ export function supermercadosLocales(zona: Zona): Tienda[] {
 }
 
 // [id, lat, lon, nombre, cocina, calle, ciudad, teléfono, web, gluten, lactosa, vegano, vegetariano, horario, tipo]
-function aRestaurante(f: Fila): RestauranteResumen {
+/** `ficha`: con el horario traducido, que solo se enseña al abrir el local (traducir miles frenaba el mapa). */
+function aRestaurante(f: Fila, fecha = fechaDatos(), ficha = false): RestauranteResumen {
   const flags = dietasDe(f, 9);
   const web = texto(f, 8);
   return {
@@ -165,11 +204,11 @@ function aRestaurante(f: Fila): RestauranteResumen {
     ciudad: texto(f, 6) || null,
     telefono: texto(f, 7) || null,
     sitio_web: web ? (/^https?:\/\//.test(web) ? web : `https://${web}`) : null,
-    horario: texto(f, 13) ? horarioEnCastellano(texto(f, 13)) : null,
+    horario: ficha && texto(f, 13) ? horarioEnCastellano(texto(f, 13)) : null,
     lat: Number(f[1]),
     lon: Number(f[2]),
     creado_por: 'osm',
-    creado_en: fechaDatos(),
+    creado_en: fecha,
     fuente: 'osm',
     analisis: Object.keys(flags).length > 0 ? { url: web, flags } : null,
     media_estrellas: 0,
@@ -184,7 +223,8 @@ export const esLocal = (id: string) => id.startsWith(PREFIJO) || id.startsWith('
 export function restaurantesLocales(zona: Zona, todos: boolean, dieta?: DietaLocal | null): RestauranteResumen[] {
   const todas = filasDe(zona, 'restaurantes');
   const filas = todos && !dieta ? todas : todas.filter((f) => conOpciones(dietasDe(f, 9), dieta));
-  return enZona(filas, zona, MAX_MARCADORES).map(aRestaurante);
+  const fecha = fechaDatos();
+  return enZona(filas, zona, MAX_MARCADORES).map((f) => aRestaurante(f, fecha));
 }
 
 /** Busca un local por su id: primero en lo ya cargado y, si no, casilla a casilla. */
@@ -192,13 +232,13 @@ export function restauranteLocal(id: string): RestauranteResumen | null {
   const buscar = (d: Datos) => d.restaurantes.find((r) => PREFIJO + r[0] === id);
   for (const d of enMemoria.values()) {
     const f = buscar(d);
-    if (f) return aRestaurante(f);
+    if (f) return aRestaurante(f, d.fecha, true);
   }
   for (const p of indice) {
     if (enMemoria.has(p.cod)) continue;
     const d = cargar(p.cod);
     const f = d && buscar(d);
-    if (f) return aRestaurante(f);
+    if (f) return aRestaurante(f, d.fecha, true);
   }
   return null;
 }
@@ -213,5 +253,5 @@ export function buscarRestaurantesLocales(consulta: string, lat: number, lon: nu
     lat,
     lon,
     20
-  ).map(aRestaurante);
+  ).map((f) => aRestaurante(f));
 }

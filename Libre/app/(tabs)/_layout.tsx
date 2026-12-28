@@ -34,7 +34,8 @@ export default function TabsLayout() {
     <Tabs
       backBehavior="initialRoute"
       screenOptions={{
-        animation: 'shift',
+        // Sin transición entre secciones: va más ligero y los botones responden siempre
+        animation: 'none',
         // Toda la navegación vive en los botones de la pantalla de inicio: no hay barra inferior
         tabBarStyle: { display: 'none' },
         header: ({ options }) => <Cabecera titulo={String(options.title ?? '')} />,

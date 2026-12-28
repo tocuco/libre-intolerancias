@@ -17,6 +17,7 @@ Al terminar genera:
 """
 import json
 import math
+import os
 import re
 import sys
 import unicodedata
@@ -38,7 +39,8 @@ import tempfile
 CACHE_NODOS = str(Path(tempfile.gettempdir()) / 'libre-nodos.cache')
 
 RAIZ = Path(__file__).resolve().parent.parent
-DESTINO = RAIZ / "src" / "data" / "osm"
+# La actualización semanal genera los datos en otra carpeta para publicarlos sin tocar el código
+DESTINO = Path(os.environ.get("LIBRE_DESTINO") or RAIZ / "src" / "data" / "osm")
 
 
 def dieta(v):
@@ -98,6 +100,15 @@ def centro(o):
     return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
 
+def punto_mas_denso(filas):
+    """Centro de la zona de 0,1° con más locales (normalmente, la ciudad principal de la casilla)."""
+    zonas = defaultdict(list)
+    for f in filas:
+        zonas[(math.floor(f[1] * 10), math.floor(f[2] * 10))].append(f)
+    mayor = max(zonas.values(), key=len)
+    return (round(sum(f[1] for f in mayor) / len(mayor), 3), round(sum(f[2] for f in mayor) / len(mayor), 3))
+
+
 def main(pbf):
     casillas = defaultdict(lambda: {"supermercados": [], "restaurantes": []})
     leidos = 0
@@ -147,11 +158,19 @@ def main(pbf):
         d["fecha"] = hoy
         (DESTINO / f"{clave}.json").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         la, lo = (int(x) for x in clave.split("_"))
-        indice.append({"cod": clave, "sur": la, "norte": la + 1, "oeste": lo, "este": lo + 1,
-                       "tiendas": len(d["supermercados"]), "locales": len(d["restaurantes"]), "fecha": hoy})
+        fila = {"cod": clave, "sur": la, "norte": la + 1, "oeste": lo, "este": lo + 1,
+                "tiendas": len(d["supermercados"]), "locales": len(d["restaurantes"]), "fecha": hoy}
+        # Punto con más locales de la casilla: ahí se pinta su círculo cuando el mapa está lejos
+        for nombre, letra in (("restaurantes", "l"), ("supermercados", "t")):
+            if d[nombre]:
+                fila[letra + "lat"], fila[letra + "lon"] = punto_mas_denso(d[nombre])
+        indice.append(fila)
         tot_t += len(d["supermercados"])
         tot_r += len(d["restaurantes"])
     (DESTINO / "indice.json").write_text(json.dumps(indice, separators=(",", ":")), encoding="utf-8")
+    if os.environ.get("LIBRE_DESTINO"):
+        print(f"Listo: {len(indice)} casillas, {tot_t} tiendas y {tot_r} bares y restaurantes.")
+        return
     lineas = "\n".join(f"  '{p['cod']}': () => require('../data/osm/{p['cod']}.json')," for p in indice)
     (RAIZ / "src" / "lib" / "osmCargadores.ts").write_text(
         "// GENERADO por scripts/extraer-osm-espana.py: no editar a mano.\n"

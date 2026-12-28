@@ -3,8 +3,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
-import { Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
-import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold } from '@expo-google-fonts/nunito';
+import { Fredoka_500Medium } from '@expo-google-fonts/fredoka';
 import { PerfilProvider } from '../src/lib/PerfilContext';
 import { ListaCompraProvider } from '../src/lib/ListaCompraContext';
 import { MascotaProvider } from '../src/lib/MascotaContext';
@@ -16,13 +16,11 @@ Appearance.setColorScheme?.('light');
 
 export default function RootLayout() {
   const [fuentesListas, errorFuentes] = useFonts({
+    Nunito_400Regular,
     Nunito_500Medium,
     Nunito_600SemiBold,
     Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
-    Fredoka_600SemiBold,
-    Fredoka_700Bold,
+    Fredoka_500Medium,
   });
 
   // Si las fuentes fallan se sigue con la tipografía del sistema en vez de bloquear la app

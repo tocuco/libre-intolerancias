@@ -1,4 +1,4 @@
-import { CATALOGO_API_URL } from '../config';
+import { CATALOGO_API_URL, SERVIDOR_ACTIVO } from '../config';
 import { CADENAS } from '../data/cadenas';
 import { IntoleranciaId } from '../data/intolerancias';
 import { Producto } from '../data/productos';
@@ -187,7 +187,7 @@ export interface FiltrosDb {
 let servidorCaidoHasta = 0;
 
 export async function consultarProductos(filtros: FiltrosDb): Promise<PaginaProductos> {
-  if (Date.now() > servidorCaidoHasta) {
+  if (SERVIDOR_ACTIVO && Date.now() > servidorCaidoHasta) {
     try {
       return await consultarServidor(filtros);
     } catch {

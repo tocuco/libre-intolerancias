@@ -35,7 +35,7 @@ import SobreTeclado from '../../src/components/SobreTeclado';
 import Icono from '../../src/components/Icono';
 import { colors, fuente, radius, sombra } from '../../src/theme';
 import { VIEWBOX_LANZAMIENTO } from '../../src/config';
-import { DietaLocal, MAX_MARCADORES } from '../../src/lib/datosLocales';
+import { DietaLocal, MAX_MARCADORES, actualizarZona, resumenZonas } from '../../src/lib/datosLocales';
 import { TIENDAS_TIPO } from '../../src/lib/castellano';
 
 // Carga tolerante: si la app instalada no incluye el módulo nativo (falta recompilar),
@@ -98,6 +98,8 @@ export default function TiendasScreen() {
     setClaveMapa((k) => k + 1);
   }, []);
   const abortRef = useRef<AbortController | null>(null);
+  // Área ya cargada: moverse dentro de ella no vuelve a leer ni a pintar nada
+  const cubierto = useRef<{ clave: string; b: Bounds; span: number } | null>(null);
   const ultimoBounds = useRef<(Bounds & { zoom: number }) | null>(null);
 
   const [modo, setModo] = useState<'supermercados' | 'restaurantes'>('restaurantes');
@@ -155,7 +157,8 @@ export default function TiendasScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') return;
-      const pos = await Location.getCurrentPositionAsync({});
+      // La última posición conocida es inmediata; el GPS preciso puede tardar muchos segundos
+      const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({}));
       const { latitude: lat, longitude: lon } = pos.coords;
       setUsuario({ lat, lon });
       run(`setUsuario(${lat},${lon});irA(${lat},${lon},14)`);
@@ -172,20 +175,36 @@ export default function TiendasScreen() {
       // móvil no vaya a tirones. Más lejos se pide acercar el mapa.
       if (span > (modo === 'supermercados' ? MAX_SPAN_SUPERS : MAX_SPAN_LOCALES)) {
         setLejos(true);
+        setTiendas([]);
+        setRestaurantes([]);
+        cubierto.current = null;
+        setCargando(false);
         return;
       }
       setLejos(false);
+      const clave = `${modo}|${dieta}`;
+      const c = cubierto.current;
+      if (c && c.clave === clave && span > c.span * 0.4 && b.sur >= c.b.sur && b.norte <= c.b.norte && b.oeste >= c.b.oeste && b.este <= c.b.este) return;
+      // Se carga con un margen alrededor para que los desplazamientos cortos sean instantáneos
+      const my = (b.norte - b.sur) * 0.25;
+      const mx = (b.este - b.oeste) * 0.25;
+      const area = { sur: b.sur - my, norte: b.norte + my, oeste: b.oeste - mx, este: b.este + mx };
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
       setCargando(true);
       setError(null);
       try {
-        if (modo === 'supermercados') {
-          setTiendas(await cargarSupermercados(b, ctrl.signal));
-        } else {
-          setRestaurantes(await cargarRestaurantes(b, verTodos, ctrl.signal, dieta));
-        }
+        const lista =
+          modo === 'supermercados'
+            ? await cargarSupermercados(area, ctrl.signal)
+            : await cargarRestaurantes(area, verTodos, ctrl.signal, dieta);
+        if (ctrl.signal.aborted) return;
+        if (modo === 'supermercados') setTiendas(lista as Tienda[]);
+        else setRestaurantes(lista as RestauranteResumen[]);
+        // Si la lista viene recortada por el máximo, al moverse hay que volver a pedirla
+        const completa = lista.length > 0 && lista.length < (modo === 'supermercados' ? MAX_TIENDAS : MAX_MARCADORES);
+        cubierto.current = completa ? { clave, b: area, span } : null;
       } catch {
         // Una petición cancelada por otra más reciente (al mover el mapa) no es un error
         if (!ctrl.signal.aborted) {
@@ -202,9 +221,26 @@ export default function TiendasScreen() {
   // Al volver de una ficha (p. ej. tras dejar una reseña) se refresca la zona visible
   useFocusEffect(
     useCallback(() => {
+      cubierto.current = null; // puede haber reseñas o sitios nuevos
       if (listo.current && ultimoBounds.current) alCambiarBounds(ultimoBounds.current);
     }, [alCambiarBounds])
   );
+
+  // Datos semanales: se piden las casillas que se están viendo y, si cambian, se repinta
+  const buscarNovedades = useCallback(
+    async (b: Bounds & { zoom: number }) => {
+      if (Math.max(b.norte - b.sur, b.este - b.oeste) > MAX_SPAN_LOCALES) return;
+      if (await actualizarZona(b)) {
+        cubierto.current = null;
+        alCambiarBounds(ultimoBounds.current ?? b);
+      }
+    },
+    [alCambiarBounds]
+  );
+
+  useEffect(() => {
+    if (listo.current) run(`setZonas(${JSON.stringify(lejos ? resumenZonas(modo) : [])})`);
+  }, [lejos, modo]);
 
   // Al cambiar de modo, limpia la selección y recarga la zona visible con el otro conjunto (reset intencionado).
   useEffect(() => {
@@ -229,15 +265,17 @@ export default function TiendasScreen() {
         // Tras reiniciar el mapa se vuelven a poner los marcadores
         ultimosMarcadores.current = JSON.stringify(marcadores);
         run(`setTiendas(${ultimosMarcadores.current})`);
+        run(`setZonas(${JSON.stringify(lejos ? resumenZonas(modo) : [])})`);
         centrarEnUsuario();
       } else if (m.type === 'bounds') {
         alCambiarBounds(m);
+        buscarNovedades(m);
       } else if (m.type === 'select') {
         if (modo === 'supermercados') setSeleccion(tiendas.find((t) => t.id === m.id) ?? null);
         else setRestSel((actual) => restaurantes.find((r) => r.id === m.id) ?? (actual?.id === m.id ? actual : null));
       }
     },
-    [alCambiarBounds, centrarEnUsuario, tiendas, restaurantes, modo, marcadores, reintentarMapa]
+    [alCambiarBounds, buscarNovedades, centrarEnUsuario, tiendas, restaurantes, modo, marcadores, lejos, reintentarMapa]
   );
 
   const buscarLugar = async () => {
@@ -385,15 +423,15 @@ export default function TiendasScreen() {
           {cargando && <ActivityIndicator color={colors.accent} size="small" />}
           <Text style={styles.estadoTexto}>
             {lejos
-              ? `Acerca el mapa (o busca una ciudad) para ver ${modo === 'supermercados' ? 'tiendas' : 'restaurantes'}`
+              ? `Toca un círculo o busca una ciudad para ver ${modo === 'supermercados' ? 'tiendas' : 'restaurantes'}`
               : error ??
                 (modo === 'supermercados'
-                  ? `${visibles.length} tiendas en esta zona`
+                  ? `${visibles.length} tiendas por aquí`
                   : restaurantes.length >= MAX_MARCADORES
                     ? 'Acerca el mapa para ver todos los restaurantes'
                   : restaurantes.length === 0 && !verTodos
                     ? 'Aún no hay información aquí. Busca un sitio y deja la primera reseña'
-                    : `${restaurantes.length} locales ${verTodos && !dieta ? 'en esta zona' : 'con opciones'}`)}
+                    : `${restaurantes.length} locales ${verTodos && !dieta ? 'por aquí' : 'con opciones'}`)}
           </Text>
         </View>
 

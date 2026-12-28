@@ -67,13 +67,13 @@ export const nutri: Record<string, string> = {
 
 /** Fredoka (redondeada, para titulares) y Nunito (texto), cargadas en app/_layout.tsx */
 export const fuente = {
-  titulo: 'Fredoka_700Bold',
-  tituloSuave: 'Fredoka_600SemiBold',
-  regular: 'Nunito_500Medium',
-  medium: 'Nunito_600SemiBold',
-  semibold: 'Nunito_700Bold',
-  bold: 'Nunito_800ExtraBold',
-  extrabold: 'Nunito_900Black',
+  titulo: 'Fredoka_500Medium',
+  tituloSuave: 'Fredoka_500Medium',
+  regular: 'Nunito_400Regular',
+  medium: 'Nunito_500Medium',
+  semibold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  extrabold: 'Nunito_700Bold',
 };
 
 /** Aclara (k>0) u oscurece (k<0) un color #rgb o #rrggbb. */

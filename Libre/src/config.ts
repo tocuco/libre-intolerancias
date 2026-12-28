@@ -7,6 +7,15 @@
  */
 export const CATALOGO_API_URL = 'https://libre-api.adriagimenez238.workers.dev';
 
+/**
+ * El servidor de arriba ya no existe: con false la app usa directamente los datos que lleva dentro, sin
+ * esperar conexiones que van a fallar. Poner a true cuando se despliegue uno y se actualice la dirección.
+ */
+export const SERVIDOR_ACTIVO: boolean = false;
+
+/** Datos del mapa que se renuevan cada semana (ver .github/workflows/mapa-semanal.yml). Vacío = no buscar. */
+export const URL_MAPA: string = 'https://raw.githubusercontent.com/tocuco/libre-intolerancias/datos-mapa';
+
 /** Zona de lanzamiento (toda España, con Canarias), como "oeste,norte,este,sur": prioriza las búsquedas de lugares. */
 export const VIEWBOX_LANZAMIENTO = '-18.3,43.9,4.5,27.5';
 

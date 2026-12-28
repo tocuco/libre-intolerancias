@@ -43,7 +43,7 @@ export default function InicioScreen() {
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filas = [BOTONES.slice(0, 2), BOTONES.slice(2, 4), BOTONES.slice(4, 6)];
+  const filas = [BOTONES.slice(0, 3), BOTONES.slice(3, 6)];
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -71,32 +71,32 @@ export default function InicioScreen() {
               )}
             </View>
             <Pressable onPress={() => reaccionar('toque')} hitSlop={8} style={styles.heroMascota}>
-              <Mascota valor={perfil.avatar} tamano={150} />
+              <Mascota valor={perfil.avatar} tamano={104} />
             </Pressable>
           </LinearGradient>
         </Aparece>
 
-        <Aparece retraso={60} style={styles.selector}>
+        <Aparece style={styles.selector}>
           <SelectorPerfil />
         </Aparece>
 
-        <Aparece retraso={90}>
+        <Aparece>
           <SoftPressable style={styles.opinar} onPress={() => router.push('/opinar')} escala={0.97} haptica>
             <View style={styles.escanearIcono}>
-              <Icono nombre="star" tamano={32} color="#fff" grosor={2.2} />
+              <Icono nombre="star" tamano={24} color="#fff" grosor={2.2} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.escanearTitulo}>Cuenta tu experiencia</Text>
-              <Text style={styles.escanearSub}>Elige un restaurante, o añádelo, y ponle estrellas</Text>
+              <Text style={styles.escanearSub}>Valora un restaurante o añádelo</Text>
             </View>
             <Icono nombre="chevron" tamano={20} color="#fff" grosor={2.6} />
           </SoftPressable>
         </Aparece>
 
-        <Aparece retraso={120}>
+        <Aparece>
           <SoftPressable style={styles.escanear} onPress={() => router.push('/escaner')} escala={0.97} haptica>
             <View style={styles.escanearIcono}>
-              <Icono nombre="barcode" tamano={32} color="#fff" grosor={2.2} />
+              <Icono nombre="barcode" tamano={24} color="#fff" grosor={2.2} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.escanearTitulo}>Escanear un producto</Text>
@@ -109,8 +109,8 @@ export default function InicioScreen() {
         <View style={styles.panel}>
           {filas.map((fila, r) => (
             <View key={r} style={styles.fila}>
-              {fila.map((b, i) => (
-                <Aparece key={b.ruta} retraso={140 + (r * 2 + i) * 40} style={styles.celda}>
+              {fila.map((b) => (
+                <Aparece key={b.ruta} style={styles.celda}>
                   <SoftPressable
                     style={[styles.boton, { backgroundColor: b.fondo }]}
                     onPress={() => router.push(b.ruta as never)}
@@ -118,7 +118,7 @@ export default function InicioScreen() {
                     haptica
                   >
                     <View style={styles.botonIcono}>
-                      <Icono nombre={b.icono} tamano={30} color={b.color} grosor={2.2} />
+                      <Icono nombre={b.icono} tamano={23} color={b.color} grosor={2.2} />
                     </View>
                     <Text style={[styles.botonTitulo, { color: b.color }]} numberOfLines={1} adjustsFontSizeToFit>{b.titulo}</Text>
                     <Text style={styles.botonSub} numberOfLines={1} adjustsFontSizeToFit>{b.sub}</Text>
@@ -135,35 +135,36 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  contenido: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 10 },
-  hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.xl, paddingVertical: 10, paddingLeft: 16, paddingRight: 8 },
+  // El ScrollView solo actúa en pantallas muy pequeñas o con la letra del sistema muy grande
+  contenido: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6, gap: 8 },
+  hero: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, paddingVertical: 6, paddingLeft: 14, paddingRight: 6 },
   heroTexto: { flex: 1, paddingRight: 4 },
   saludoFila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  saludo: { flex: 1, fontSize: 15, color: colors.accentDeep, fontWeight: '700' },
-  titulo: { fontSize: 32, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 6, lineHeight: 38 },
+  saludo: { flex: 1, fontSize: 13, color: colors.accentDeep, fontWeight: '600' },
+  titulo: { fontSize: 25, fontFamily: fuente.titulo, color: colors.accentDeep, marginTop: 2, lineHeight: 30 },
   pastilla: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    marginTop: 8,
+    marginTop: 6,
     backgroundColor: '#FFFFFF',
     borderRadius: radius.pill,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     maxWidth: '100%',
   },
-  pastillaTexto: { color: colors.accentDeep, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-  heroMascota: { marginVertical: -4 },
-  selector: { minHeight: 40 },
+  pastillaTexto: { color: colors.accentDeep, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  heroMascota: { marginVertical: -2 },
+  selector: {},
   opinar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: '#E5567D',
-    borderRadius: radius.xl,
-    paddingVertical: 16,
-    paddingHorizontal: 14,
+    borderRadius: radius.lg,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
     ...sombraSuave,
   },
   escanear: {
@@ -171,19 +172,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     backgroundColor: '#20A08C',
-    borderRadius: radius.xl,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    borderRadius: radius.lg,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
     ...sombraSuave,
   },
-  escanearIcono: { width: 54, height: 54, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  escanearTitulo: { color: '#fff', fontSize: 19, fontFamily: fuente.titulo, lineHeight: 24 },
-  escanearSub: { color: 'rgba(255,255,255,0.95)', fontSize: 13 },
-  panel: { gap: 10 },
-  fila: { flexDirection: 'row', gap: 10 },
+  escanearIcono: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  escanearTitulo: { color: '#fff', fontSize: 16, fontFamily: fuente.titulo, lineHeight: 20 },
+  escanearSub: { color: 'rgba(255,255,255,0.95)', fontSize: 11.5 },
+  panel: { gap: 8 },
+  fila: { flexDirection: 'row', gap: 8 },
   celda: { flex: 1 },
-  boton: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: radius.xl, paddingHorizontal: 8, paddingVertical: 14, ...sombraSuave },
-  botonIcono: { width: 56, height: 56, borderRadius: radius.lg, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  botonTitulo: { fontSize: 17, fontFamily: fuente.titulo, lineHeight: 22 },
-  botonSub: { fontSize: 12.5, color: 'rgba(34,58,55,0.75)' },
+  boton: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: radius.lg, paddingHorizontal: 4, paddingVertical: 9, ...sombraSuave },
+  botonIcono: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  botonTitulo: { fontSize: 13, fontFamily: fuente.titulo, lineHeight: 17 },
+  botonSub: { fontSize: 10, color: 'rgba(34,58,55,0.75)' },
 });

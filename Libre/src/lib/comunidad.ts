@@ -9,7 +9,7 @@
  * se puede migrar este id.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { CATALOGO_API_URL } from '../config';
+import { CATALOGO_API_URL, SERVIDOR_ACTIVO } from '../config';
 import { IntoleranciaId } from '../data/intolerancias';
 import { DietaLocal, buscarRestaurantesLocales, esLocal, restauranteLocal, restaurantesLocales } from './datosLocales';
 import { apodoLocal, conResenasLocales, guardarApodoLocal, guardarResenaLocal, guardarSitioLocal, resenasDe, sitiosLocales } from './resenasLocales';
@@ -144,7 +144,7 @@ const marcarCaido = () => {
 };
 
 async function pedir<T>(ruta: string, opciones?: RequestInit, signal?: AbortSignal): Promise<T> {
-  if (Date.now() < servidorCaidoHasta) throw new Error('Servidor no disponible');
+  if (!SERVIDOR_ACTIVO || Date.now() < servidorCaidoHasta) throw new Error('Servidor no disponible');
   let res: Response;
   // Sin señal propia (escrituras), a los 8 s se abandona para que ningún botón se quede esperando
   const limite = signal ? null : new AbortController();

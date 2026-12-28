@@ -4,7 +4,8 @@
  * de la app) y los sitios como una capa de puntos con agrupación y etiquetas que no se pisan. Así
  * aguanta miles de puntos y gestos fluidos, sin crear elementos HTML por cada sitio.
  *
- * RN → web: window.setTiendas([[id, lat, lon, color, nombre, emoji?], ...]), setUsuario(lat, lon), irA(lat, lon, zoom), resaltar(id), cambiarMapa()
+ * RN → web: window.setTiendas([[id, lat, lon, color, nombre, emoji?], ...]), setUsuario(lat, lon), irA(lat, lon, zoom), resaltar(id), cambiarMapa(),
+ *   setZonas([[lat, lon, cuántos], ...]) (círculos con totales cuando el mapa está lejos)
  *   (si llega emoji el marcador es de restaurante; si no, de supermercado)
  * web → RN: {type:'bounds', sur, oeste, norte, este, zoom} | {type:'select', id} | {type:'listo'} | {type:'sinRed'} | {type:'conRed'} | {type:'online'}
  * El zoom que se envía equivale al de Leaflet (MapLibre + 1), para conservar los umbrales de la app.
@@ -52,7 +53,7 @@ export const MAPA_HTML = `<!doctype html>
   var BOLSA = 'M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1';
 
   var map = null, listo = false, baseIds = [], modoSatelite = false;
-  var datos = {}, pendiente = null, seleccionado = null, usuario = null;
+  var datos = {}, zonas = [], pendiente = null, seleccionado = null, usuario = null;
   var fallos = 0, hayDatos = false;
 
   function icono(trazo){
@@ -77,7 +78,7 @@ export const MAPA_HTML = `<!doctype html>
     });
     try {
       map = new maplibregl.Map({
-        container: 'm', style: estilo, center: [2.0, 41.6], zoom: 8, maxZoom: 18.5,
+        container: 'm', style: estilo, center: [-3.7, 40.0], zoom: 4.8, maxZoom: 18.5,
         attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
         fadeDuration: 0, renderWorldCopies: false, pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
       });
@@ -104,6 +105,7 @@ export const MAPA_HTML = `<!doctype html>
 
       map.addSource('sitios', {type:'geojson', data:vacio(), cluster:true, clusterRadius:44, clusterMaxZoom:13});
       map.addSource('sel', {type:'geojson', data:vacio()});
+      map.addSource('zonas', {type:'geojson', data:vacio(), cluster:true, clusterRadius:52, clusterProperties:{n:['+',['get','n']]}});
       map.addSource('yo', {type:'geojson', data:vacio()});
 
       map.addLayer({id:'yo-halo', type:'circle', source:'yo', paint:{'circle-radius':16, 'circle-color':'#1A73E8', 'circle-opacity':0.18}});
@@ -135,13 +137,31 @@ export const MAPA_HTML = `<!doctype html>
         'text-offset':[0,1.7], 'text-max-width':9, 'text-allow-overlap':true},
         paint:{'text-color':'#0B6B53', 'text-halo-color':'#fff', 'text-halo-width':2}});
 
+      // Vista lejana: totales por zona (se suman al juntarse)
+      map.addLayer({id:'zona', type:'circle', source:'zonas', paint:{
+        'circle-color':'#20A08C', 'circle-stroke-color':'#fff', 'circle-stroke-width':2.5,
+        'circle-radius':['step',['get','n'],15,500,19,3000,24,15000,29]}});
+      map.addLayer({id:'zona-n', type:'symbol', source:'zonas', layout:{
+        'text-field':['case',['>=',['get','n'],1000],
+          ['concat',['to-string',['round',['/',['get','n'],1000]]],' mil'], ['to-string',['get','n']]],
+        'text-font':fuentes, 'text-size':11.5, 'text-allow-overlap':true},
+        paint:{'text-color':'#fff'}});
+
       // Toque: un margen generoso alrededor del dedo para acertar a los puntos pequeños
       map.on('click', function(e){
         var caja = [[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]];
-        var fs = map.queryRenderedFeatures(caja, {layers:['cluster', 'pin']});
+        var fs = map.queryRenderedFeatures(caja, {layers:['cluster', 'pin', 'zona']});
         if (!fs.length) return;
         var f = fs[0];
-        if (f.properties.cluster) {
+        if (f.layer.id === 'zona') {
+          // Se va a la ciudad con más locales del círculo, lo bastante cerca para verlos uno a uno
+          var ir = function(c){ map.easeTo({center:c, zoom:9.8, duration:600}); };
+          if (!f.properties.cluster) ir(f.geometry.coordinates);
+          else map.getSource('zonas').getClusterLeaves(f.properties.cluster_id, 100, 0).then(function(hojas){
+            hojas.sort(function(a, b){ return b.properties.n - a.properties.n; });
+            ir(hojas[0].geometry.coordinates);
+          });
+        } else if (f.properties.cluster) {
           map.getSource('sitios').getClusterExpansionZoom(f.properties.cluster_id).then(function(z){
             map.easeTo({center:f.geometry.coordinates, zoom:z + 0.5, duration:450});
           });
@@ -155,6 +175,7 @@ export const MAPA_HTML = `<!doctype html>
       listo = true;
       if (pendiente) { window.setTiendas(pendiente); pendiente = null; }
       if (usuario) window.setUsuario(usuario[0], usuario[1]);
+      window.setZonas(zonas);
       enviar({type:'listo'});
       emitirBounds();
     });
@@ -168,6 +189,11 @@ export const MAPA_HTML = `<!doctype html>
       return punto(x[2], x[1], {id:x[0], color:x[3], nombre:x[4], icono:x[5] ? 'cubiertos' : 'bolsa'});
     })});
     if (seleccionado) window.resaltar(seleccionado);
+  };
+  window.setZonas = function(lista){
+    zonas = lista;
+    if (!listo) return;
+    map.getSource('zonas').setData({type:'FeatureCollection', features: lista.map(function(z){ return punto(z[1], z[0], {n:z[2]}); })});
   };
   window.resaltar = function(id){
     seleccionado = id;

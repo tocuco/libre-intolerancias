@@ -1,0 +1,49 @@
+# Cada lunes regenera los bares, restaurantes y tiendas de España desde OpenStreetMap y los publica
+# en la rama `datos-mapa`, de donde los descarga la app (Libre/src/lib/mapaActualizado.ts).
+# GitHub solo ejecuta los horarios desde la rama principal, y en un fork hay que activar Actions.
+name: Mapa semanal
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install osmium
+      - name: Descargar España (Geofabrik)
+        run: curl -fL --retry 3 -o "$RUNNER_TEMP/spain.osm.pbf" https://download.geofabrik.de/europe/spain/spain-latest.osm.pbf
+      - name: Extraer locales
+        env:
+          LIBRE_DESTINO: ${{ runner.temp }}/mapa
+        run: python Libre/scripts/extraer-osm-espana.py "$RUNNER_TEMP/spain.osm.pbf"
+      - name: Comprobar que no está incompleto
+        run: |
+          python - "$RUNNER_TEMP/mapa/indice.json" <<'PY'
+          import json, sys
+          indice = json.load(open(sys.argv[1], encoding='utf-8'))
+          locales = sum(p['locales'] for p in indice)
+          tiendas = sum(p['tiendas'] for p in indice)
+          print(locales, 'locales y', tiendas, 'tiendas')
+          if locales < 90000 or tiendas < 30000:
+              sys.exit('Faltan datos: no se publica')
+          PY
+      - name: Publicar en la rama datos-mapa
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/mapa"
+          git init -q -b datos-mapa
+          git add .
+          git -c user.name="mapa-semanal" -c user.email="actions@users.noreply.github.com" commit -q -m "Datos del mapa (OpenStreetMap, ODbL)"
+          git push -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" datos-mapa

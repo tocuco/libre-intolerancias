@@ -35,9 +35,12 @@ export const guardarApodoLocal = (apodo: string) => AsyncStorage.setItem(CLAVE_A
 export async function conResenasLocales(lista: RestauranteResumen[]): Promise<RestauranteResumen[]> {
   const todas = await leerTodas();
   if (todas.length === 0) return lista;
+  // Agrupadas una sola vez: la lista puede tener miles de locales
+  const porSitio = new Map<string, Valoracion[]>();
+  for (const v of todas) porSitio.set(v.restaurante_id, [...(porSitio.get(v.restaurante_id) ?? []), v]);
   return lista.map((r) => {
-    const suyas = todas.filter((v) => v.restaurante_id === r.id);
-    if (suyas.length === 0) return r;
+    const suyas = porSitio.get(r.id);
+    if (!suyas) return r;
     return {
       ...r,
       num_valoraciones: suyas.length,
