@@ -7,8 +7,7 @@ import { CADENAS } from '../data/cadenas';
 import { Producto, PRODUCTOS } from '../data/productos';
 import { evaluarCompatibilidad } from './compatibilidad';
 import { aProducto } from './openFoodFacts';
-import type { DietaId } from '../data/intolerancias';
-import type { IntoleranciaId } from '../data/intolerancias';
+import type { DietaId, IntoleranciaId } from '../data/intolerancias';
 import type { FiltrosDb, PaginaProductos } from './supabase';
 
 const POR_PAGINA = 24;
