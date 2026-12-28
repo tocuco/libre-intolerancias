@@ -6,6 +6,7 @@ import Flotando from './Flotando';
 import type { Producto } from '../data/productos';
 import { emojiProducto, tinteProducto } from '../lib/imagenProducto';
 import { radius } from '../theme';
+import { fotoRecortada } from '../lib/fotoRecortada';
 
 /**
  * Foto real si el producto la tiene (Open Food Facts); si no, ilustración con emoji y color de
@@ -24,6 +25,9 @@ export default function FotoProducto({
   const alto = tamano === '100%' ? 150 : tamano;
   const ancho = tamano;
   const conFoto = Boolean(producto.imagen) && !fallo;
+  // Si la recortada no carga (sin publicar o sin conexión) se vuelve a la foto original
+  const [sinRecorte, setSinRecorte] = useState<string | null>(null);
+  const recortada = sinRecorte === producto.imagen ? null : fotoRecortada(producto.imagen);
 
   return (
     <View
@@ -36,12 +40,13 @@ export default function FotoProducto({
       <Flotando alto={alto}>
       {conFoto ? (
         <Image
-          source={producto.imagen}
+          source={recortada ?? producto.imagen}
+          recyclingKey={producto.id}
           style={styles.imagen}
           contentFit="contain"
           transition={220}
           cachePolicy="memory-disk"
-          onError={() => setFallo(true)}
+          onError={() => (recortada ? setSinRecorte(producto.imagen ?? null) : setFallo(true))}
         />
       ) : (
         <Text style={{ fontSize: typeof tamano === 'number' ? tamano * 0.5 : 64 }}>{emojiProducto(producto)}</Text>
