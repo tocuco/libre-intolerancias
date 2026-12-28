@@ -15,6 +15,7 @@ const OPCIONES: { icono: NombreIcono; label: string; ruta: string }[] = [
   { icono: 'camera', label: 'Cambiar el fondo', ruta: '/fondos' },
   { icono: 'star', label: 'Comunidad y mis puntos', ruta: '/comunidad' },
   { icono: 'shield', label: 'Tarjeta para el camarero', ruta: '/tarjeta' },
+  { icono: 'clock', label: 'Diario de síntomas', ruta: '/diario' },
   { icono: 'user', label: 'Perfiles e intolerancias', ruta: '/perfil' },
   { icono: 'camera', label: 'Leer una etiqueta con la cámara', ruta: '/etiqueta' },
   { icono: 'plus', label: 'Añadir un producto', ruta: '/aportar' },

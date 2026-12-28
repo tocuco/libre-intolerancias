@@ -10,6 +10,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { olvidarFavoritos } from './favoritos';
+import { CLAVE_DIARIO, olvidarDiario } from './diario';
 import { CATALOGO_API_URL, SERVIDOR_ACTIVO } from '../config';
 import type { Aspecto } from '../components/Avatar';
 import { IntoleranciaId } from '../data/intolerancias';
@@ -242,7 +243,8 @@ export async function borrarMisDatos(): Promise<boolean> {
     }
   }
   olvidarFavoritos();
-  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales', 'libre:experiencias', 'libre:favoritos']);
+  olvidarDiario();
+  await AsyncStorage.multiRemove([CLAVE_USUARIO, 'libre-resenas-locales', 'libre-apodo', 'libre-bloqueados', 'libre-sitios-locales', 'libre:experiencias', 'libre:favoritos', CLAVE_DIARIO]);
   usuarioMem = null;
   return enServidor;
 }

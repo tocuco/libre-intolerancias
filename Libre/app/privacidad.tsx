@@ -10,7 +10,7 @@ import { CONTACTO_EMAIL } from '../src/config';
 // revisión de un profesional antes de publicar la app.
 const APARTADOS: [string, string][] = [
   ['Responsable', '[PENDIENTE: nombre o empresa, NIF, dirección y correo de contacto]'],
-  ['Qué se guarda en tu móvil', 'Perfiles (nombre, edad, intolerancias, dietas, preferencias y ubicación escrita), lista de la compra y un identificador anónimo.'],
+  ['Qué se guarda en tu móvil', 'Perfiles (nombre, edad, intolerancias, dietas, preferencias y ubicación escrita), lista de la compra, favoritos, el diario de síntomas y un identificador anónimo. El diario no se envía a ningún sitio; solo sale si tú pulsas compartir.'],
   ['Qué sale de tu móvil', 'Al buscar productos se envían las intolerancias del perfil al servidor de Libre (Cloudflare) y a Open Food Facts, sin tu nombre. Al escanear, el código de barras. En el mapa, la zona que miras y lo que buscas.'],
   ['Lo que publicas', 'Tus reseñas y comentarios, tus votos, tu apodo, los restaurantes y productos que añades y tus avisos se guardan en el servidor, ligados al identificador anónimo. Las reseñas y productos los ven otros usuarios.'],
   ['Fotos de etiquetas', 'Se leen en el propio móvil. La foto no se envía.'],

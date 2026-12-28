@@ -9,6 +9,7 @@ import { nombreIntolerancia } from '../../src/data/intolerancias';
 import FotoProducto from '../../src/components/FotoProducto';
 import ParaQuien from '../../src/components/ParaQuien';
 import Salud from '../../src/components/Salud';
+import Alternativas from '../../src/components/Alternativas';
 import Veredicto from '../../src/components/Veredicto';
 import NutriScore from '../../src/components/NutriScore';
 import Icono from '../../src/components/Icono';
@@ -116,6 +117,7 @@ export default function ProductoScreen() {
         </View>
 
         <ParaQuien producto={producto} />
+        {tienePerfil && resultado.estado !== 'apto' && <Alternativas producto={producto} perfil={perfil} />}
         <Salud producto={producto} noApto={resultado.estado === 'no_apto'} />
 
         {producto.datosIncompletos && producto.codigoBarras && (
